@@ -1,0 +1,195 @@
+/* SmartShare Classroom — web server + meeting signaling server.
+ *
+ * Zero dependencies (Node 18+). Run:  node server.js   (PORT defaults to 8080)
+ *
+ * What it does
+ *   - Serves the site with security headers.
+ *   - Relays WebRTC signaling between everyone who opens the same meeting code,
+ *     so people on different devices join the same room.
+ *     Clients receive messages over Server-Sent Events and send with POST.
+ *   - Audio, video, chat, whiteboard and files then flow peer to peer over WebRTC;
+ *     the server never sees them.
+ *
+ * Environment variables (all optional)
+ *   PORT              Port to listen on.
+ *   STUN_URLS         Comma-separated STUN URLs. Default: stun:stun.l.google.com:19302
+ *   TURN_URLS         Comma-separated TURN URLs (needed for some strict networks).
+ *   TURN_USERNAME     TURN username.
+ *   TURN_CREDENTIAL   TURN password.
+ *   MAX_PEERS         Max people per room. Default 12.
+ */
+"use strict";
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+
+const PORT = Number(process.env.PORT) || 8080;
+const ROOT = __dirname;
+const MAX_PEERS = Number(process.env.MAX_PEERS) || 12;
+const MAX_ROOMS = 2000;
+const MAX_BODY = 64 * 1024;
+const ROOM_RE = /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/;
+const ID_RE = /^[0-9a-f]{16}$/;
+const SIGNAL_TYPES = new Set(["hello", "welcome", "signal"]);
+
+// ---------- ICE configuration ----------
+function iceServers() {
+  const list = [];
+  const stun = (process.env.STUN_URLS || "stun:stun.l.google.com:19302").split(",").map((s) => s.trim()).filter(Boolean);
+  if (stun.length) list.push({ urls: stun });
+  const turn = (process.env.TURN_URLS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (turn.length && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) {
+    list.push({ urls: turn, username: process.env.TURN_USERNAME, credential: process.env.TURN_CREDENTIAL });
+  }
+  return list;
+}
+
+// ---------- Static files ----------
+const TYPES = {
+  ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".md": "text/plain; charset=utf-8"
+};
+const PUBLIC_DIRS = ["css", "js", "assets"];
+const SECURITY_HEADERS = {
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
+};
+
+function serveStatic(req, res, urlPath) {
+  let rel = decodeURIComponent(urlPath).replace(/^\/+/, "");
+  if (rel === "") rel = "index.html";
+  const top = rel.split("/")[0];
+  const allowed = (/^[a-z]+\.html$/.test(rel)) || (PUBLIC_DIRS.includes(top) && rel.split("/").length === 2);
+  const file = path.join(ROOT, rel);
+  if (!allowed || !file.startsWith(ROOT + path.sep) || !TYPES[path.extname(file)]) return notFound(res);
+  fs.readFile(file, (err, data) => {
+    if (err) return notFound(res);
+    res.writeHead(200, Object.assign({
+      "Content-Type": TYPES[path.extname(file)],
+      "Cache-Control": rel.endsWith(".html") ? "no-cache" : "public, max-age=300"
+    }, SECURITY_HEADERS));
+    res.end(req.method === "HEAD" ? undefined : data);
+  });
+}
+function notFound(res) {
+  res.writeHead(404, Object.assign({ "Content-Type": "text/plain; charset=utf-8" }, SECURITY_HEADERS));
+  res.end("Not found");
+}
+function json(res, code, obj) {
+  res.writeHead(code, Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, SECURITY_HEADERS));
+  res.end(JSON.stringify(obj));
+}
+
+// ---------- Rooms ----------
+// rooms: code -> Map(peerId -> { res, secret, tokens, refill })
+const rooms = new Map();
+
+function sse(res, data, event) {
+  res.write((event ? "event: " + event + "\n" : "") + "data: " + JSON.stringify(data) + "\n\n");
+}
+function deliver(room, from, msg) {
+  const members = rooms.get(room);
+  if (!members) return;
+  if (msg.to) {
+    const m = members.get(msg.to);
+    if (m) sse(m.res, msg);
+    return;
+  }
+  members.forEach((m, id) => { if (id !== from) sse(m.res, msg); });
+}
+
+function openStream(req, res, q) {
+  const room = q.get("room") || "", id = q.get("id") || "";
+  if (!ROOM_RE.test(room) || !ID_RE.test(id)) return json(res, 400, { error: "Invalid room or id" });
+  let members = rooms.get(room);
+  if (!members) {
+    if (rooms.size >= MAX_ROOMS) return json(res, 503, { error: "Server busy" });
+    members = new Map();
+    rooms.set(room, members);
+  }
+  if (members.has(id)) return json(res, 409, { error: "Already connected" });
+  if (members.size >= MAX_PEERS) return json(res, 403, { error: "Room is full" });
+
+  const secret = crypto.randomBytes(24).toString("hex");
+  res.writeHead(200, Object.assign({
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-store",
+    "Connection": "keep-alive",
+    "X-Accel-Buffering": "no"
+  }, SECURITY_HEADERS));
+  res.write("retry: 3000\n\n");
+  members.set(id, { res, secret, tokens: 200, refill: Date.now() });
+  sse(res, { secret, peers: members.size - 1 }, "ready");
+
+  const ping = setInterval(() => res.write(": ping\n\n"), 20000);
+  req.on("close", () => {
+    clearInterval(ping);
+    const m = rooms.get(room);
+    if (!m || !m.has(id) || m.get(id).res !== res) return;
+    m.delete(id);
+    if (m.size === 0) rooms.delete(room);
+    else deliver(room, id, { type: "bye", from: id });
+  });
+}
+
+function readBody(req, cb) {
+  let size = 0;
+  const chunks = [];
+  req.on("data", (c) => {
+    size += c.length;
+    if (size > MAX_BODY) { req.destroy(); return; }
+    chunks.push(c);
+  });
+  req.on("end", () => {
+    try { cb(null, JSON.parse(Buffer.concat(chunks).toString("utf8"))); }
+    catch (e) { cb(e); }
+  });
+}
+
+function relay(req, res) {
+  const ct = req.headers["content-type"] || "";
+  if (!ct.startsWith("application/json")) return json(res, 415, { error: "JSON only" });
+  readBody(req, (err, body) => {
+    if (err || !body || typeof body !== "object") return json(res, 400, { error: "Bad request" });
+    const { room, id, secret, msg } = body;
+    const members = rooms.get(room);
+    const me = members && members.get(id);
+    if (!me || typeof secret !== "string" || secret.length !== me.secret.length ||
+        !crypto.timingSafeEqual(Buffer.from(secret), Buffer.from(me.secret))) {
+      return json(res, 403, { error: "Not in this room" });
+    }
+    // Simple rate limit: 200 messages, refilling 40 per second.
+    const now = Date.now();
+    me.tokens = Math.min(200, me.tokens + ((now - me.refill) / 1000) * 40);
+    me.refill = now;
+    if (me.tokens < 1) return json(res, 429, { error: "Slow down" });
+    me.tokens -= 1;
+
+    if (!msg || typeof msg !== "object" || !SIGNAL_TYPES.has(msg.type)) return json(res, 400, { error: "Unknown message" });
+    if (msg.to !== undefined && !ID_RE.test(msg.to)) return json(res, 400, { error: "Bad recipient" });
+    msg.from = id; // never trust the sender's own claim
+    deliver(room, id, msg);
+    json(res, 200, { ok: true });
+  });
+}
+
+// ---------- HTTP ----------
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  const p = url.pathname;
+  if (p === "/healthz") return json(res, 200, { ok: true, rooms: rooms.size });
+  if (p === "/api/config" && req.method === "GET") return json(res, 200, { signaling: true, iceServers: iceServers(), maxPeers: MAX_PEERS });
+  if (p === "/api/signal/stream" && req.method === "GET") return openStream(req, res, url.searchParams);
+  if (p === "/api/signal/send" && req.method === "POST") return relay(req, res);
+  if (req.method === "GET" || req.method === "HEAD") return serveStatic(req, res, p);
+  res.writeHead(405, SECURITY_HEADERS);
+  res.end();
+});
+server.keepAliveTimeout = 65000;
+server.requestTimeout = 0; // keep event streams open
+server.listen(PORT, () => console.log("SmartShare Classroom on http://localhost:" + PORT));

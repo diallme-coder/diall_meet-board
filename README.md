@@ -2,18 +2,35 @@
 
 An all-in-one online classroom: homework help, tutoring, video meetings, screen sharing, a shared whiteboard, document sharing, and dashboards for students, tutors, professionals and administrators.
 
-The site is plain HTML, CSS and JavaScript. It has no build step, no dependencies and no third-party scripts.
+The site is plain HTML, CSS and JavaScript. A small Node server (`server.js`) introduces people who open the same meeting code. It has no dependencies and no build step.
 
 ## Run it
 
 ```bash
-python3 -m http.server 8080
+node server.js          # Node 18+, no npm install needed
 # open http://localhost:8080
 ```
 
-Camera, microphone and screen sharing need **https** or **localhost**. Any static host works: GitHub Pages, Vercel, Netlify, or a Render static site.
+Click **Start Meeting** and share the code or invite link. **Anyone who opens the same code joins the same room, from any device.**
 
-**Try a meeting:** click **Start Meeting**, then open the same meeting link in a second browser tab. Video, audio, screen sharing, chat, whiteboard and files all work between the two tabs.
+Camera, microphone and screen sharing need **https** (or localhost), so deploy behind https. Render works out of the box: create a **Web Service** with start command `node server.js`.
+
+### How joining works
+
+1. Everyone who opens `meeting.html?room=<code>` connects to the server's signaling relay for that code.
+2. The server introduces them to each other and passes WebRTC setup messages. That is all it does.
+3. Audio, video and screen share run over WebRTC media tracks. Chat, whiteboard, hand raises and files run over a WebRTC data channel, directly between participants. **The server never sees media, messages or files.**
+
+If the site is opened without the server (for example on GitHub Pages), meetings fall back to **This browser only** mode, which connects tabs in the same browser. The lobby and room show which mode is active.
+
+### Server settings (environment variables)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `8080` | Port to listen on |
+| `STUN_URLS` | `stun:stun.l.google.com:19302` | STUN servers, comma-separated |
+| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | (none) | TURN relay for strict networks (some school and office Wi-Fi). Without it, a few networks can't connect directly |
+| `MAX_PEERS` | `12` | People per room. Mesh calls work best with up to about 6 on video |
 
 ## Feature status
 
@@ -22,15 +39,17 @@ Camera, microphone and screen sharing need **https** or **localhost**. Any stati
 | Homepage with Start Meeting, Join Meeting, Find Tutor, AI Homework Help | ✅ Works now | |
 | Camera and microphone with mute and preview | ✅ Works now | Devices stay off until the user turns them on |
 | Screen sharing with presenter view | ✅ Works now | `getDisplayMedia` |
-| Peer-to-peer video and audio | ✅ Works now (same device) | WebRTC. Signaling uses `BroadcastChannel`, which only reaches tabs in the same browser |
-| Whiteboard (pen, highlighter, text, eraser, colors, undo, clear, PNG export) | ✅ Works now | Live sync between tabs |
-| Meeting chat, raise hand, participant list | ✅ Works now | Between tabs |
-| Document sharing (PDF, images, text, up to 10 MB) | ✅ Works now | Files are sent peer to peer and never uploaded |
+| Joining the same room with a code, from any device | ✅ Works now | Needs `server.js` running. Falls back to same-browser tabs without it |
+| Peer-to-peer video and audio | ✅ Works now | WebRTC, with STUN by default. Add TURN for strict networks |
+| Whiteboard (pen, highlighter, text, eraser, colors, undo, clear, PNG export) | ✅ Works now | Live sync. Late joiners get the current board |
+| Meeting chat, raise hand, participant list | ✅ Works now | Over the WebRTC data channel |
+| Document sharing (PDF, images, text, up to 10 MB) | ✅ Works now | Sent peer to peer in chunks and never uploaded |
 | Math step solver (linear equations, fractions) | ✅ Works now | Runs in the browser, no `eval` |
 | Tutor search and filters | ✅ Works now | Uses sample tutor profiles |
 | Booking requests, homework history | ✅ Works now (this tab only) | Stored in `sessionStorage` |
 | Dashboards for all 4 roles | 🟦 Sample data | Layout and interactions are done; data comes from `js/data.js` |
-| Meetings across devices | 🟧 Needs backend | WebSocket signaling server plus STUN/TURN |
+| TURN relay for very strict networks | 🟧 Needs a TURN provider | Set the `TURN_*` variables |
+| Large meetings (more than ~6 cameras) | 🟧 Needs a media server (SFU) | |
 | Sign-in, accounts, role-based access | 🟧 Needs backend | |
 | AI tutor answers | 🟧 Needs backend | Server-side AI API (`HOMEWORK_API` in `js/homework.js`) |
 | Bookings sent to tutors, payments, email | 🟧 Needs backend | |
@@ -43,6 +62,7 @@ In the interface, every feature carries one of the badges **Works now**, **Needs
 ## Project structure
 
 ```
+server.js         Web server + meeting signaling relay (zero dependencies)
 index.html        Homepage
 meeting.html      Lobby, meeting room, and the screen shown after leaving
 tutors.html       Find a tutor
@@ -64,7 +84,8 @@ js/data.js        SAMPLE DATA (replace with API calls)
 
 - A strict Content Security Policy on every page: scripts and styles load only from this site. There is no inline script and no `eval`.
 - No analytics, trackers, CDNs or web fonts are loaded from other sites. The referrer policy is `no-referrer`.
-- Room codes come from `crypto.getRandomValues` and are checked against a strict pattern.
+- Room codes come from `crypto.getRandomValues` and are checked against a strict pattern, in the browser and on the server.
+- Signaling server: each connection gets a random secret that is required to send; the sender's identity is set by the server, not the message. Messages are size-limited (64 KB) and rate-limited, rooms are capped, and only whitelisted site files are served (no path traversal).
 - All user text (names, chat, file names) is written as text or escaped before it is shown.
 - Whiteboard strokes and files from other participants are validated (type allow-list, size limit, shape checks) before use.
 - Camera and microphone tracks are stopped, not just muted, so the device light turns off. All media stops when you leave or close the tab.
@@ -80,9 +101,9 @@ js/data.js        SAMPLE DATA (replace with API calls)
 
 ## Backend integration plan
 
-1. **Signaling and cross-device calls.** Replace the `Signal` object in `js/meeting.js` with a WebSocket client that has the same `open` / `send` / `close` interface. Messages are already plain JSON (`hello`, `welcome`, `signal`, `state`, `chat`, `stroke`, `doc`, `bye`). Add STUN/TURN servers to `ICE_SERVERS` and issue TURN credentials from the server. For more than about 6 people, use an SFU such as LiveKit, mediasoup or Janus.
+1. **Cross-device meetings: done** (`server.js`). Next steps: add a TURN provider (`TURN_*` variables) and, for more than about 6 people on video, an SFU such as LiveKit, mediasoup or Janus. To run several server instances, move room membership into Redis pub/sub.
 2. **Auth and roles.** Add sign-in with sessions in secure, HttpOnly cookies, require MFA for tutors and admins, and enforce roles on the server. Then gate `dashboard.html` behind it.
 3. **AI tutor.** Create `POST /api/homework-help` that accepts `{ subject, level, mode, question }` and returns `{ steps: [], hint }`. Set `HOMEWORK_API = "/api/homework-help"` in `js/homework.js`. Keep the AI provider key on the server, and add rate limiting and content filtering.
 4. **Data.** Replace `js/data.js` with API calls for tutors, sessions, assignments, bookings, users, verification and reports.
 5. **Recording and storage.** Add a media server for recording, object storage with signed URLs, and retention rules from the admin settings.
-6. **Headers.** When served from a real backend, send the CSP as an HTTP header as well, together with `Strict-Transport-Security`, `X-Content-Type-Options: nosniff` and `Permissions-Policy: camera=(self), microphone=(self), display-capture=(self)`.
+6. **Headers: done.** `server.js` sends CSP, HSTS, `nosniff`, `Referrer-Policy` and `Permissions-Policy` on every response.

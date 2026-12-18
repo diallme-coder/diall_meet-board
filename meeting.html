@@ -59,12 +59,13 @@
               <button class="btn btn-outline" type="button" id="copy-link-lobby">Copy invite link</button>
             </div>
           </form>
-          <div class="notice notice-info mt-20">
-            <strong>How to test now:</strong> open this same meeting link in a second browser tab. Video, audio, screen sharing, chat, whiteboard and files work between tabs on this device.
+          <div class="notice notice-info mt-20" id="mode-online" hidden>
+            <span class="badge badge-live">Works now</span>
+            <strong>Anyone with this code joins this same room</strong>, from any phone, tablet or computer. Share the invite link or the code.
           </div>
-          <div class="notice notice-backend mt-20">
-            <span class="badge badge-backend">Needs backend</span>
-            Joining from another computer or phone needs a signaling server plus STUN/TURN servers. See the <a href="https://github.com/diallme-coder/diall_meet-board#backend-integration-plan" rel="noopener">integration plan</a>.
+          <div class="notice notice-backend mt-20" id="mode-local" hidden>
+            <span class="badge badge-backend">Needs server</span>
+            This copy of the site is running without its meeting server, so only tabs in this browser can join. Run <code>node server.js</code> or use the hosted site to let others join with the code.
           </div>
         </div>
       </div>
@@ -77,6 +78,7 @@
           <span class="live-dot" aria-hidden="true"></span>
           <span>Meeting <strong id="room-code" class="code"></strong></span>
           <span class="room-timer" id="room-timer" aria-label="Meeting duration">00:00</span>
+          <span class="conn conn-ok" id="conn-status" role="status">Online</span>
         </div>
         <div class="view-switch" role="group" aria-label="Main stage view">
           <button type="button" class="view-btn" data-view="grid" aria-pressed="true">Gallery</button>
@@ -174,8 +176,9 @@
               <li><span class="badge badge-live">Works now</span> Screen sharing and presenter view</li>
               <li><span class="badge badge-live">Works now</span> Whiteboard with live sync</li>
               <li><span class="badge badge-live">Works now</span> Chat, raise hand and file sharing</li>
-              <li><span class="badge badge-live">Works now</span> Peer-to-peer calls between tabs on this device</li>
-              <li><span class="badge badge-backend">Needs backend</span> Joining from other devices (signaling + TURN)</li>
+              <li><span class="badge badge-live">Works now</span> Anyone with the code joins this room, on any device</li>
+              <li><span class="badge badge-live">Works now</span> Calls, chat and files go directly between people, not through the server</li>
+              <li><span class="badge badge-backend">Needs backend</span> TURN relay for very strict networks</li>
               <li><span class="badge badge-backend">Needs backend</span> Recording and cloud storage</li>
               <li><span class="badge badge-backend">Needs backend</span> Live captions and transcripts</li>
               <li><span class="badge badge-backend">Needs backend</span> Waiting room and host controls</li>

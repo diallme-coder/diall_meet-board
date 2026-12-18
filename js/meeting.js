@@ -1,19 +1,20 @@
 /* SmartShare Classroom — meeting room.
  *
- * WORKS NOW (browser only):
- *   - Camera / microphone capture with mute, screen sharing (getUserMedia / getDisplayMedia)
- *   - Peer-to-peer WebRTC audio/video/screen between tabs on the same device
- *   - Chat, whiteboard, raise hand, document sharing between those tabs
+ * How people end up in the same room:
+ *   - Online mode (served by server.js): everyone who opens the same meeting code is
+ *     introduced through the server's signaling relay, from any device or network.
+ *   - Local mode (static hosting, no server): BroadcastChannel connects tabs of the same browser.
  *
- * NEEDS BACKEND:
- *   Signaling here uses BroadcastChannel, which only reaches tabs of the same browser.
- *   Swap `Signal` for a WebSocket client (see README "Backend integration plan") and add
- *   STUN/TURN servers to ICE_SERVERS to let people join from other devices.
+ * After that, everything is peer to peer over WebRTC:
+ *   media tracks for audio, camera and screen; one data channel for chat, whiteboard,
+ *   hand raises and files. The server never sees media, messages or files.
  */
 (function () {
   "use strict";
 
-  const ICE_SERVERS = []; // e.g. [{ urls: "stun:stun.example.org" }, { urls: "turn:turn.example.org", username, credential }]
+  const APP_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-start", "doc-end", "doc-remove"];
+  let iceServers = []; // filled from /api/config in online mode
+  const CHUNK = 16 * 1024;
   const MAX_FILE_BYTES = 10 * 1024 * 1024;
   const MAX_CHAT = 1000;
   const ALLOWED_MIME = {
@@ -76,20 +77,24 @@
   function icon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + name + '"/></svg>'; }
 
   // =====================================================================
-  // Signaling (BroadcastChannel). Replace with WebSocket for cross-device.
+  // Signaling: only introductions and WebRTC setup (hello, welcome, signal, bye).
   // =====================================================================
-  const Signal = (function () {
+  function accept(m, onMessage) {
+    if (!m || typeof m !== "object" || typeof m.from !== "string" || m.from === myId) return;
+    if (m.to && m.to !== myId) return;
+    onMessage(m);
+  }
+
+  // Same-browser tabs only (used when there is no server, e.g. GitHub Pages).
+  function LocalSignal() {
     let ch = null;
     return {
-      open: function (onMessage) {
+      mode: "local",
+      open: function (onMessage, onReady) {
         if (!("BroadcastChannel" in window)) return false;
         ch = new BroadcastChannel("ssc-room-" + code);
-        ch.onmessage = function (e) {
-          const m = e.data;
-          if (!m || typeof m !== "object" || typeof m.from !== "string" || m.from === myId) return;
-          if (m.to && m.to !== myId) return;
-          onMessage(m);
-        };
+        ch.onmessage = function (e) { accept(e.data, onMessage); };
+        onReady();
         return true;
       },
       send: function (msg) {
@@ -97,10 +102,151 @@
         msg.from = myId;
         try { ch.postMessage(msg); } catch (err) { console.warn("Signal send failed", err); }
       },
-      close: function () { if (ch) ch.close(); ch = null; }
+      close: function () { if (ch) { ch.postMessage({ type: "bye", from: myId }); ch.close(); } ch = null; }
     };
-  })();
-  const send = Signal.send;
+  }
+
+  // Any device: Server-Sent Events in, POST out, through server.js.
+  function ServerSignal() {
+    let es = null, secret = null, outbox = [], readyCount = 0, closed = false;
+    function post(msg) {
+      return fetch("api/signal/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        keepalive: true,
+        body: JSON.stringify({ room: code, id: myId, secret: secret, msg: msg })
+      }).catch(function (err) { console.warn("Signal send failed", err); });
+    }
+    return {
+      mode: "online",
+      open: function (onMessage, onReady) {
+        let warned = false;
+        function connect() { // (re)open the event stream
+        es = new EventSource("api/signal/stream?room=" + encodeURIComponent(code) + "&id=" + myId);
+        es.addEventListener("ready", function (e) {
+          try { secret = JSON.parse(e.data).secret; } catch (err) { return; }
+          readyCount++;
+          setConnStatus(true);
+          outbox.splice(0).forEach(post);
+          onReady(readyCount > 1); // true = reconnected, introduce ourselves again
+        });
+        es.onmessage = function (e) {
+          let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+          accept(m, onMessage);
+        };
+        es.onerror = function () {
+          if (closed) return;
+          secret = null;
+          setConnStatus(false);
+          if (es.readyState === 2) { // closed for good (e.g. room full): retry ourselves
+            if (!warned) { warned = true; SSC.toast("Can't reach the meeting server. Retrying…"); }
+            setTimeout(function () { if (!closed) connect(); }, 4000);
+          }
+        };
+        }
+        connect();
+        return true;
+      },
+      send: function (msg) {
+        if (secret) post(msg); else if (outbox.length < 200) outbox.push(msg);
+      },
+      close: function () { closed = true; if (es) es.close(); es = null; }
+    };
+  }
+
+  let Signal = LocalSignal();
+  const signal = function (msg) { Signal.send(msg); };
+
+  function setConnStatus(ok) {
+    const el = $("conn-status");
+    if (!el) return;
+    el.textContent = ok ? "Online" : "Reconnecting…";
+    el.className = "conn " + (ok ? "conn-ok" : "conn-bad");
+  }
+
+  // Detect whether the signaling server is available.
+  const modeReady = fetch("api/config", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (cfg) {
+      if (cfg && cfg.signaling && typeof EventSource === "function") {
+        Signal = ServerSignal();
+        if (Array.isArray(cfg.iceServers)) iceServers = cfg.iceServers;
+      }
+    })
+    .catch(function () {})
+    .then(paintMode);
+
+  function paintMode() {
+    const online = Signal.mode === "online";
+    $("mode-online").hidden = !online;
+    $("mode-local").hidden = online;
+    if (!online) {
+      $("conn-status").textContent = "This browser only";
+      $("conn-status").className = "conn conn-bad";
+    }
+  }
+
+  // =====================================================================
+  // Peer data channels: chat, whiteboard, state and files.
+  // =====================================================================
+  function sendTo(p, msg) {
+    if (p.dc && p.dc.readyState === "open") {
+      try { p.dc.send(JSON.stringify(msg)); } catch (err) { console.warn("Data send failed", err); }
+    } else if (p.queue.length < 500) {
+      p.queue.push(msg);
+    }
+  }
+  function sendAll(msg) { peers.forEach(function (p) { sendTo(p, msg); }); }
+
+  function setupChannel(p, dc) {
+    p.dc = dc;
+    dc.binaryType = "arraybuffer";
+    dc.bufferedAmountLowThreshold = 1024 * 1024;
+    dc.onopen = function () {
+      p.queue.splice(0).forEach(function (m) { sendTo(p, m); });
+      // Bring the other person up to date.
+      sendTo(p, { type: "state", state: stateMsg() });
+      board.getState().forEach(function (s) { sendTo(p, { type: "stroke", stroke: s }); });
+      docs.filter(function (d) { return d.by === myId; }).forEach(function (d) { queueDoc(p, d); });
+    };
+    dc.onmessage = function (e) { onData(p, e.data); };
+  }
+
+  function onData(p, data) {
+    if (typeof data !== "string") { onDocChunk(p, data); return; }
+    if (data.length > 300000) return;
+    let m; try { m = JSON.parse(data); } catch (err) { return; }
+    if (!m || typeof m !== "object") return;
+    if (APP_TYPES.indexOf(m.type) < 0) return;
+    m.from = p.id; // identity comes from the connection, not the message
+    onMessage(m);
+  }
+
+  // Files are sent in 16 KB chunks, one file at a time per person.
+  function queueDoc(p, d) {
+    p.sendChain = (p.sendChain || Promise.resolve()).then(function () { return sendDoc(p, d); }).catch(function (err) { console.warn(err); });
+  }
+  async function sendDoc(p, d) {
+    const dc = p.dc;
+    if (!dc || dc.readyState !== "open") return;
+    dc.send(JSON.stringify({ type: "doc-start", doc: { id: d.id, name: d.name, mime: d.mime, size: d.size, byName: me.name } }));
+    for (let off = 0; off < d.buffer.byteLength; off += CHUNK) {
+      if (dc.readyState !== "open") return;
+      if (dc.bufferedAmount > 4 * 1024 * 1024) {
+        await new Promise(function (resolve) { dc.addEventListener("bufferedamountlow", resolve, { once: true }); });
+      }
+      dc.send(d.buffer.slice(off, off + CHUNK));
+    }
+    dc.send(JSON.stringify({ type: "doc-end", id: d.id }));
+  }
+  function onDocChunk(p, buf) {
+    const inc = p.incoming;
+    if (!inc || !(buf instanceof ArrayBuffer)) return;
+    inc.received += buf.byteLength;
+    if (inc.received > inc.meta.size || inc.received > MAX_FILE_BYTES) { p.incoming = null; return; }
+    inc.parts.push(buf);
+  }
 
   // =====================================================================
   // Media helpers
@@ -191,7 +337,7 @@
     let p = peers.get(id);
     if (!p) {
       p = { id: id, name: "Guest", role: "Guest", mic: false, cam: false, hand: false, sharing: false,
-            pc: null, pending: [], camStream: new MediaStream(), screenStream: new MediaStream(), tile: null };
+            pc: null, pending: [], dc: null, queue: [], incoming: null, camStream: new MediaStream(), screenStream: new MediaStream(), tile: null };
       peers.set(id, p);
     }
     if (info) applyState(p, info);
@@ -216,12 +362,12 @@
 
   function createPC(peer, initiator) {
     if (peer.pc) { try { peer.pc.close(); } catch (e) {} }
-    const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+    const pc = new RTCPeerConnection({ iceServers: iceServers });
     peer.pc = pc;
     peer.camStream = new MediaStream();
     peer.screenStream = new MediaStream();
     pc.onicecandidate = function (e) {
-      if (e.candidate) send({ type: "signal", to: peer.id, candidate: e.candidate.toJSON() });
+      if (e.candidate) signal({ type: "signal", to: peer.id, candidate: e.candidate.toJSON() });
     };
     pc.ontrack = function (e) {
       const idx = pc.getTransceivers().indexOf(e.transceiver);
@@ -231,13 +377,17 @@
       if (peer.sharing) pickPresenter();
     };
     pc.onconnectionstatechange = function () {
-      if (pc.connectionState === "failed") SSC.toast("Connection to " + peer.name + " failed.");
+      if (pc.connectionState === "failed" && peer.pc === pc) {
+        SSC.toast("Couldn't connect to " + peer.name + ". Their network may need a TURN relay server.", 6000);
+      }
     };
+    pc.ondatachannel = function (e) { if (e.channel.label === "app") setupChannel(peer, e.channel); };
     if (initiator) {
       pc.addTransceiver("audio", { direction: "sendrecv" });
       pc.addTransceiver("video", { direction: "sendrecv" });
       pc.addTransceiver("video", { direction: "sendrecv" });
       attachLocal(pc);
+      setupChannel(peer, pc.createDataChannel("app", { ordered: true }));
     }
     return pc;
   }
@@ -246,7 +396,7 @@
     const pc = createPC(peer, true);
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
-    send({ type: "signal", to: peer.id, sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+    signal({ type: "signal", to: peer.id, sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
   }
 
   async function flushCandidates(peer) {
@@ -265,7 +415,7 @@
           attachLocal(pc);
           const answer = await pc.createAnswer();
           await pc.setLocalDescription(answer);
-          send({ type: "signal", to: peer.id, sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+          signal({ type: "signal", to: peer.id, sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
           await flushCandidates(peer);
         } else if (m.sdp.type === "answer" && peer.pc) {
           await peer.pc.setRemoteDescription(m.sdp);
@@ -298,7 +448,7 @@
   function stateMsg() {
     return { name: me.name, role: me.role, mic: me.mic, cam: me.cam, hand: me.hand, sharing: me.sharing };
   }
-  function broadcastState() { if (joined) send({ type: "state", state: stateMsg() }); }
+  function broadcastState() { if (joined) sendAll({ type: "state", state: stateMsg() }); }
 
   function onMessage(m) {
     if (!joined) return;
@@ -309,12 +459,8 @@
         updateTile(p);
         systemChat(p.name + " joined");
         announce(p.name + " joined the meeting");
-        send({ type: "welcome", to: m.from, state: stateMsg() });
-        // Existing participants send what a newcomer needs.
-        if (!board.isEmpty()) send({ type: "board-state", to: m.from, strokes: board.getState() });
-        docs.filter(function (d) { return d.by === myId; }).forEach(function (d) {
-          send({ type: "doc", to: m.from, doc: { id: d.id, name: d.name, mime: d.mime, size: d.size, buffer: d.buffer, byName: me.name } });
-        });
+        signal({ type: "welcome", to: m.from, state: stateMsg() });
+        // The whiteboard and shared files follow over the data channel once it opens.
         callPeer(p).catch(function (err) { console.warn(err); });
         break;
       }
@@ -345,8 +491,24 @@
       case "stroke": board.addRemote(m.stroke); break;
       case "board-remove": if (typeof m.id === "string") board.remove(m.id); break;
       case "board-clear": board.clear(); SSC.toast(ensurePeer(m.from).name + " cleared the whiteboard"); break;
-      case "board-state": if (board.isEmpty()) board.setState(m.strokes); break;
-      case "doc": receiveDoc(m.from, m.doc); break;
+      case "doc-start": {
+        const p = peers.get(m.from), d = m.doc;
+        if (!p || !d || typeof d !== "object") return;
+        if (!ALLOWED_MIME[d.mime] || typeof d.size !== "number" || d.size <= 0 || d.size > MAX_FILE_BYTES) return;
+        p.incoming = { meta: d, parts: [], received: 0 };
+        break;
+      }
+      case "doc-end": {
+        const p = peers.get(m.from), inc = p && p.incoming;
+        if (!inc || inc.meta.id !== m.id) return;
+        p.incoming = null;
+        if (inc.received !== inc.meta.size) return;
+        const buf = new Uint8Array(inc.received);
+        let off = 0;
+        inc.parts.forEach(function (part) { buf.set(new Uint8Array(part), off); off += part.byteLength; });
+        receiveDoc(m.from, Object.assign({}, inc.meta, { buffer: buf.buffer }));
+        break;
+      }
       case "doc-remove": removeDoc(m.id, m.from); break;
     }
   }
@@ -539,7 +701,7 @@
     const text = input.value.trim().slice(0, MAX_CHAT);
     if (!text) return;
     const ts = Date.now();
-    send({ type: "chat", text: text, ts: ts });
+    sendAll({ type: "chat", text: text, ts: ts });
     addChat(me.name, text, true, ts);
     input.value = "";
   });
@@ -549,7 +711,7 @@
   // =====================================================================
   const board = Whiteboard.create($("board"), {
     author: myId,
-    onStroke: function (s) { send({ type: "stroke", stroke: s }); }
+    onStroke: function (s) { sendAll({ type: "stroke", stroke: s }); }
   });
   const COLORS = [["#0b1f3a", "navy", "Navy"], ["#2563eb", "blue", "Blue"], ["#dc2626", "red", "Red"],
                   ["#059669", "green", "Green"], ["#ea580c", "orange", "Orange"], ["#7c3aed", "purple", "Purple"]];
@@ -585,12 +747,12 @@
   $("board-size").addEventListener("input", function (e) { board.settings.size = Number(e.target.value); });
   $("board-undo").addEventListener("click", function () {
     const id = board.undoMine();
-    if (id) send({ type: "board-remove", id: id });
+    if (id) sendAll({ type: "board-remove", id: id });
   });
   $("board-clear").addEventListener("click", function () {
     if (!window.confirm("Clear the whiteboard for everyone?")) return;
     board.clear();
-    send({ type: "board-clear" });
+    sendAll({ type: "board-clear" });
   });
   $("board-export").addEventListener("click", function () { board.exportPNG("whiteboard-" + code + ".png"); });
 
@@ -612,7 +774,7 @@
     if (file.size > MAX_FILE_BYTES) { SSC.toast("Files must be 10 MB or smaller."); return; }
     const buffer = await file.arrayBuffer();
     const doc = addDoc({ id: newDocId(), name: file.name.slice(0, 120), mime: mime, size: file.size, buffer: buffer, by: myId, byName: me.name });
-    send({ type: "doc", doc: { id: doc.id, name: doc.name, mime: doc.mime, size: doc.size, buffer: buffer, byName: me.name } });
+    peers.forEach(function (p) { if (p.dc && p.dc.readyState === "open") queueDoc(p, doc); });
     openDoc(doc.id);
     announce("You shared " + doc.name);
   });
@@ -651,7 +813,7 @@
     const o = e.target.closest("[data-open]");
     if (o) openDoc(o.dataset.open);
     const r = e.target.closest("[data-remove]");
-    if (r) { removeDoc(r.dataset.remove, myId); send({ type: "doc-remove", id: r.dataset.remove }); }
+    if (r) { removeDoc(r.dataset.remove, myId); sendAll({ type: "doc-remove", id: r.dataset.remove }); }
   });
   function openDoc(id) {
     const d = docs.find(function (x) { return x.id === id; });
@@ -701,15 +863,17 @@
       const h = Math.floor(s / 3600), mm = String(Math.floor(s / 60) % 60).padStart(2, "0"), ss = String(s % 60).padStart(2, "0");
       $("room-timer").textContent = (h ? h + ":" : "") + mm + ":" + ss;
     }, 1000);
-    if (!Signal.open(onMessage)) SSC.toast("This browser can't connect tabs. You can still use the room on your own.");
-    send({ type: "hello", state: stateMsg() });
+    const opened = Signal.open(onMessage, function () {
+      // First connect, and again after any reconnect: introduce ourselves to the room.
+      signal({ type: "hello", state: stateMsg() });
+    });
+    if (!opened) SSC.toast("This browser can't connect tabs. You can still use the room on your own.");
     announce("You joined meeting " + code);
     $("ctl-mic").focus();
   }
 
   function leave() {
-    send({ type: "bye" });
-    Signal.close();
+    Signal.close(); // the others are told we left
     peers.forEach(function (p) { if (p.pc) { try { p.pc.close(); } catch (e) {} } });
     peers.clear();
     ["audio", "video", "screen"].forEach(stopTrack);
@@ -723,7 +887,7 @@
     $("ended-title").focus();
   }
   window.addEventListener("pagehide", function () {
-    if (joined) send({ type: "bye" });
+    if (joined) Signal.close();
     ["audio", "video", "screen"].forEach(stopTrack);
   });
 
@@ -734,7 +898,7 @@
   $("display-name").addEventListener("input", refreshLocalUI);
   $("lobby-mic").addEventListener("click", toggleMic);
   $("lobby-cam").addEventListener("click", toggleCam);
-  $("lobby-form").addEventListener("submit", function (e) {
+  $("lobby-form").addEventListener("submit", async function (e) {
     e.preventDefault();
     const name = cleanName($("display-name").value);
     if (!$("display-name").value.trim()) {
@@ -747,6 +911,7 @@
     me.role = cleanRole($("role-select").value);
     SSC.store("name", name);
     SSC.store("role", me.role);
+    await modeReady;
     join();
   });
   function copyLink() {
