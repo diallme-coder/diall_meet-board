@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://jictreknoeqqfnzwzpvy.supabase.co; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="SmartShare Classroom — homework help, tutoring, screen sharing, video meetings and presentations in one place.">
   <title>SmartShare Classroom — Learn, teach and present in one place</title>
@@ -108,24 +108,32 @@
       <div class="container">
         <div class="section-head">
           <h2 id="roles-title">A dashboard for every role</h2>
-          <p>Students, tutors, professionals and administrators each get a workspace built for what they do.</p>
+          <p>Five roles, each with its own dashboard, menu and permissions, enforced by the database.</p>
         </div>
-        <div class="grid grid-4">
-          <a class="card card-link role-card" href="dashboard.html#student">
+        <div class="grid grid-3">
+          <a class="card card-link role-card" href="auth.html?mode=signup">
             <h3>Student</h3>
-            <p>Upcoming sessions, assignments, progress by subject and saved homework help.</p>
+            <p>Request tutoring, join private lessons, upload homework and get feedback.</p>
           </a>
-          <a class="card card-link role-card" href="dashboard.html#tutor">
-            <h3>Tutor</h3>
-            <p>Today's schedule, booking requests, students and earnings.</p>
+          <a class="card card-link role-card" href="auth.html?mode=signup">
+            <h3>Tutor / Teacher</h3>
+            <p>After approval: accept requests, schedule lessons, review homework.</p>
           </a>
-          <a class="card card-link role-card" href="dashboard.html#professional">
+          <a class="card card-link role-card" href="auth.html?mode=signup">
             <h3>Professional</h3>
-            <p>Meetings, presentation decks, recordings and team rooms.</p>
+            <p>Host private meetings and presentations, invite people, share recordings.</p>
           </a>
-          <a class="card card-link role-card" href="dashboard.html#admin">
+          <a class="card card-link role-card" href="app.html">
             <h3>Administrator</h3>
-            <p>Users, tutor verification, live rooms, reports and security settings.</p>
+            <p>Manage users, roles and tutor approvals. Two-factor sign-in required.</p>
+          </a>
+          <a class="card card-link role-card" href="app.html">
+            <h3>Super Admin</h3>
+            <p>Full platform management, including who becomes an administrator.</p>
+          </a>
+          <a class="card card-link role-card" href="auth.html?mode=signup">
+            <h3>Create your account →</h3>
+            <p>Sign up with email or Google. Verify your email and you're in.</p>
           </a>
         </div>
       </div>
@@ -174,7 +182,7 @@
 
   <footer id="site-footer"></footer>
   <script src="js/common.js"></script>
-  <script src="js/policy.js"></script>
+  <script src="js/config.js"></script>
   <script src="js/home.js"></script>
 </body>
 </html>

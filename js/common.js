@@ -12,8 +12,8 @@
     { href: "meeting.html", label: "Meetings" },
     { href: "tutors.html", label: "Find a Tutor" },
     { href: "homework.html", label: "AI Homework Help" },
-    { href: "dashboard.html", label: "Dashboards" },
-    { href: "admin.html", label: "Admin" }
+    { href: "app.html", label: "Dashboard", signedIn: true },
+    { href: "auth.html", label: "Sign in", signedIn: false }
   ];
 
   function currentPage() {
@@ -21,6 +21,7 @@
     return p === "" ? "index.html" : p;
   }
 
+  function signedIn() { try { return !!localStorage.getItem("ssc:auth"); } catch (e) { return false; } }
   function renderHeader() {
     const el = document.getElementById("site-header");
     if (!el) return;
@@ -31,7 +32,7 @@
         '<a class="brand" href="index.html"><span class="brand-mark">' + ICONS.logo + '</span>SmartShare Classroom</a>' +
         '<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">' + ICONS.menu + '<span class="sr-only">Menu</span></button>' +
         '<nav class="nav" id="primary-nav" aria-label="Primary"><ul>' +
-          NAV.map(function (n) {
+          NAV.filter(function (n) { return n.signedIn === undefined || n.signedIn === signedIn(); }).map(function (n) {
             return '<li><a href="' + n.href + '"' + (n.href === here ? ' aria-current="page"' : "") + ">" + n.label + "</a></li>";
           }).join("") +
         "</ul></nav>" +

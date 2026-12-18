@@ -17,6 +17,14 @@
  *   TURN_USERNAME     TURN username.
  *   TURN_CREDENTIAL   TURN password.
  *   MAX_PEERS         Max people per room. Default 12.
+ *   SUPABASE_URL      Supabase project URL (defaults to the one in js/config.js).
+ *   SUPABASE_KEY      Supabase publishable key (public; access is enforced by RLS).
+ *
+ * Private meetings
+ *   Before opening a room, the browser asks POST /api/signal/ticket with the user's
+ *   Supabase token. The server calls the database function join_meeting(code) as that
+ *   user. Only "open" (unregistered quick rooms) and "allowed" (host or invited) get a
+ *   one-time ticket, and the event stream refuses to open without one.
  */
 "use strict";
 const http = require("http");
@@ -32,6 +40,11 @@ const MAX_BODY = 64 * 1024;
 const ROOM_RE = /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/;
 const ID_RE = /^[0-9a-f]{16}$/;
 const SIGNAL_TYPES = new Set(["hello", "welcome", "signal"]);
+const SUPABASE_URL = (process.env.SUPABASE_URL || "https://jictreknoeqqfnzwzpvy.supabase.co").replace(/\/$/, "");
+const SUPABASE_KEY = process.env.SUPABASE_KEY || "sb_publishable_ruoGdoQ-HRcgeyNdKzF2jw_2uXj8LCU";
+const TICKET_TTL = 60 * 1000;
+const tickets = new Map(); // ticket -> { room, exp }
+setInterval(() => { const now = Date.now(); tickets.forEach((t, k) => { if (t.exp < now) tickets.delete(k); }); }, 30000).unref();
 
 // ---------- ICE configuration ----------
 function iceServers() {
@@ -52,7 +65,7 @@ const TYPES = {
 };
 const PUBLIC_DIRS = ["css", "js", "assets"];
 const SECURITY_HEADERS = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' " + SUPABASE_URL + "; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Permissions-Policy": "camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()",
@@ -103,9 +116,40 @@ function deliver(room, from, msg) {
   members.forEach((m, id) => { if (id !== from) sse(m.res, msg); });
 }
 
+// Ask the database (as this user) whether they may enter the room.
+async function issueTicket(req, res) {
+  readBody(req, async (err, body) => {
+    const room = body && body.room;
+    if (err || !ROOM_RE.test(room || "")) return json(res, 400, { error: "Invalid room" });
+    const auth = req.headers.authorization || "";
+    const headers = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
+    if (/^Bearer [A-Za-z0-9._-]{20,4096}$/.test(auth)) headers.Authorization = auth;
+    let result;
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/join_meeting", {
+        method: "POST", headers, body: JSON.stringify({ p_code: room }), signal: AbortSignal.timeout(6000)
+      });
+      if (r.status === 401 && headers.Authorization) return json(res, 401, { status: "signin", error: "Your session expired. Please sign in again." });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      result = await r.json();
+    } catch (e) {
+      console.warn("join_meeting check failed:", e.message);
+      return json(res, 503, { error: "Couldn't check meeting access. Try again." });
+    }
+    const status = result && result.status;
+    if (status !== "open" && status !== "allowed") return json(res, 403, { status: status || "denied" });
+    const ticket = crypto.randomBytes(24).toString("hex");
+    tickets.set(ticket, { room, exp: Date.now() + TICKET_TTL });
+    json(res, 200, { status, ticket, title: result.title || null, host: !!result.host });
+  });
+}
+
 function openStream(req, res, q) {
   const room = q.get("room") || "", id = q.get("id") || "";
   if (!ROOM_RE.test(room) || !ID_RE.test(id)) return json(res, 400, { error: "Invalid room or id" });
+  const t = tickets.get(q.get("ticket") || "");
+  if (!t || t.room !== room || t.exp < Date.now()) return json(res, 403, { error: "Ticket required" });
+  tickets.delete(q.get("ticket")); // one use only
   let members = rooms.get(room);
   if (!members) {
     if (rooms.size >= MAX_ROOMS) return json(res, 503, { error: "Server busy" });
@@ -184,6 +228,7 @@ const server = http.createServer((req, res) => {
   const p = url.pathname;
   if (p === "/healthz") return json(res, 200, { ok: true, rooms: rooms.size });
   if (p === "/api/config" && req.method === "GET") return json(res, 200, { signaling: true, iceServers: iceServers(), maxPeers: MAX_PEERS });
+  if (p === "/api/signal/ticket" && req.method === "POST") return issueTicket(req, res);
   if (p === "/api/signal/stream" && req.method === "GET") return openStream(req, res, url.searchParams);
   if (p === "/api/signal/send" && req.method === "POST") return relay(req, res);
   if (req.method === "GET" || req.method === "HEAD") return serveStatic(req, res, p);

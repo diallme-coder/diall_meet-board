@@ -1,0 +1,846 @@
+/* SmartShare Classroom — signed-in app.
+ * Each role has its own dashboard and menu. What a user can see or change is decided by the
+ * database (Row Level Security + checked functions); this UI only shows what the server allows.
+ */
+(function () {
+  "use strict";
+  const A = window.SSCAuth, DB = window.SSCDB, ST = window.SSCStorage;
+  const esc = SSC.esc;
+  const $ = function (id) { return document.getElementById(id); };
+  const view = $("view");
+
+  const ROLE_INFO = {
+    super_admin: { label: "Super Admin", sub: "Full platform management" },
+    admin: { label: "Administrator", sub: "Users and operations" },
+    tutor: { label: "Tutor / Teacher", sub: "Lessons and students" },
+    professional: { label: "Professional", sub: "Meetings and presentations" },
+    student: { label: "Student", sub: "Tutoring and lessons" },
+    applicant: { label: "Tutor applicant", sub: "Waiting for approval" },
+    none: { label: "No active role", sub: "Contact an administrator" }
+  };
+  const ROLE_ORDER = ["super_admin", "admin", "tutor", "professional", "student"];
+
+  // Menus per role. [section id, label]
+  const MENUS = {
+    student: [["home", "Overview"], ["find", "Find a tutor"], ["requests", "My requests"], ["lessons", "My lessons"], ["homework", "Homework"], ["meetings", "My meetings"], ["apply", "Become a tutor"]],
+    tutor: [["home", "Overview"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["homework", "Students' homework"], ["host", "Meetings"], ["recordings", "Recordings"], ["profile", "Tutor profile"]],
+    professional: [["home", "Overview"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["apply", "Become a tutor"]],
+    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Tutor approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
+    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Administrators"], ["approvals", "Tutor approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
+    applicant: [["home", "Application status"]],
+    none: [["home", "Overview"]]
+  };
+
+  const state = { me: null, profile: null, roles: [], role: null, section: "home", pendingApp: null };
+
+  // ---------- Helpers ----------
+  const fmt = function (d) { return d ? new Date(d).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Not scheduled"; };
+  const fmtDay = function (d) { return d ? new Date(d).toLocaleDateString([], { dateStyle: "medium" }) : ""; };
+  const initials = function (n) { const p = String(n || "?").trim().split(/\s+/); return ((p[0] || "?")[0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); };
+  const pill = function (status) {
+    const cls = { open: "warn", pending: "warn", accepted: "ok", approved: "ok", scheduled: "ok", completed: "", declined: "bad", rejected: "bad", cancelled: "bad", active: "ok", suspended: "bad" }[status] || "";
+    return '<span class="pill ' + cls + '">' + esc(status) + "</span>";
+  };
+  const card = function (title, body, extra) {
+    return '<section class="card"><div class="card-head"><h2 class="h3">' + esc(title) + "</h2>" + (extra || "") + "</div>" + body + "</section>";
+  };
+  const head = function (title, sub, actions) {
+    return '<div class="view-head"><div><h1 tabindex="-1">' + esc(title) + "</h1>" + (sub ? "<p>" + esc(sub) + "</p>" : "") + "</div>" + (actions || "") + "</div>";
+  };
+  const empty = function (t) { return '<p class="empty">' + esc(t) + "</p>"; };
+  const joinLink = function (code, label) { return '<a class="btn btn-primary btn-sm" href="meeting.html?room=' + encodeURIComponent(code) + '">' + esc(label || "Join") + "</a>"; };
+  const isStaff = function () { return state.roles.indexOf("admin") >= 0 || state.roles.indexOf("super_admin") >= 0; };
+  const isSuper = function () { return state.roles.indexOf("super_admin") >= 0; };
+  const has = function (r) { return state.roles.indexOf(r) >= 0; };
+  const canHost = function () { return has("tutor") || has("professional") || isStaff(); };
+  function toast(msg) { SSC.toast(msg); }
+  async function act(fn, okMsg) {
+    try { await fn(); if (okMsg) toast(okMsg); return true; }
+    catch (err) { toast(err.message || "Something went wrong."); return false; }
+  }
+  async function names(ids) {
+    ids = Array.from(new Set(ids.filter(Boolean)));
+    if (!ids.length) return {};
+    const rows = await DB.rpc("get_display_names", { _ids: ids });
+    const map = {};
+    rows.forEach(function (r) { map[r.id] = r.full_name || "Unnamed user"; });
+    return map;
+  }
+  function safeFileName(n) { return String(n).replace(/[^A-Za-z0-9._-]+/g, "_").slice(-80) || "file"; }
+  function uuid() { return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); }
+  function q(v) { return encodeURIComponent(v); }
+
+  // ---------- Modal ----------
+  function openModal(html) {
+    $("modal-body").innerHTML = html;
+    $("modal").showModal();
+    const f = $("modal-body").querySelector("input, textarea, select, button");
+    if (f) f.focus();
+  }
+  function closeModal() { $("modal").close(); }
+  $("modal").addEventListener("click", function (e) { if (e.target.closest("[data-close]")) closeModal(); });
+
+  // ---------- Boot ----------
+  async function boot() {
+    if (!A.session) { location.replace("auth.html?next=app.html"); return; }
+    try { state.me = await A.getUser(); }
+    catch (e) { await A.signOut(); location.replace("auth.html?next=app.html"); return; }
+    if (A.needsMfa()) { location.replace("auth.html?next=app.html"); return; }
+    await loadIdentity();
+    $("app-loading").hidden = true;
+    window.addEventListener("hashchange", route);
+    route();
+  }
+  async function loadIdentity() {
+    const uid = state.me.id;
+    const [prof, roles, apps] = await Promise.all([
+      DB.select("profiles", "select=*&id=eq." + uid),
+      DB.select("user_roles", "select=role&user_id=eq." + uid),
+      DB.select("tutor_applications", "select=*&user_id=eq." + uid + "&order=created_at.desc")
+    ]);
+    state.profile = prof[0] || { full_name: "", status: "active" };
+    state.roles = roles.map(function (r) { return r.role; }).sort(function (a, b) { return ROLE_ORDER.indexOf(a) - ROLE_ORDER.indexOf(b); });
+    state.apps = apps;
+    state.pendingApp = apps.find(function (a) { return a.status === "pending"; }) || null;
+    const name = state.profile.full_name || state.me.email;
+    $("user-chip").innerHTML = '<span class="avatar" aria-hidden="true">' + esc(initials(name)) + '</span><span class="u-text">' + esc(name) + "</span>";
+
+    const available = state.roles.slice();
+    if (!available.length) available.push(state.pendingApp ? "applicant" : "none");
+    state.available = available;
+    const sw = $("role-switch");
+    sw.innerHTML = available.map(function (r) { return '<option value="' + r + '">' + esc(ROLE_INFO[r].label) + "</option>"; }).join("");
+    sw.hidden = available.length < 2;
+  }
+  $("role-switch").addEventListener("change", function (e) { location.hash = "#" + e.target.value + "/home"; });
+  $("sign-out").addEventListener("click", async function () { await A.signOut(); location.replace("auth.html"); });
+  $("menu-btn").addEventListener("click", function () {
+    const open = $("app-side").classList.toggle("open");
+    $("menu-btn").setAttribute("aria-expanded", String(open));
+  });
+
+  // ---------- Router ----------
+  function route() {
+    const parts = location.hash.replace(/^#/, "").split("/");
+    let role = parts[0], section = parts[1] || "home";
+    if (role === "account") { state.role = state.role || state.available[0]; section = "account"; }
+    else {
+      if (state.available.indexOf(role) < 0) role = state.available[0];
+      state.role = role;
+      const menu = MENUS[role];
+      if (!menu.some(function (m) { return m[0] === section; })) section = "home";
+    }
+    state.section = section;
+    $("role-switch").value = state.role;
+    renderNav();
+    $("app-side").classList.remove("open");
+    $("menu-btn").setAttribute("aria-expanded", "false");
+    render();
+  }
+  function renderNav() {
+    const r = state.role;
+    $("side-role").innerHTML = '<div class="role-name">' + esc(ROLE_INFO[r].label) + '</div><div class="role-sub">' + esc(ROLE_INFO[r].sub) + "</div>";
+    $("side-nav").innerHTML = MENUS[r].map(function (m) {
+      return '<li><a href="#' + r + "/" + m[0] + '"' + (state.section === m[0] ? ' aria-current="page"' : "") + ">" + esc(m[1]) + "</a></li>";
+    }).join("") +
+      '<li class="sep" role="separator"></li>' +
+      '<li><a href="#account"' + (state.section === "account" ? ' aria-current="page"' : "") + ">Account &amp; security</a></li>" +
+      '<li><a href="index.html">Public site</a></li>';
+  }
+  async function render() {
+    view.innerHTML = '<p class="app-loading">Loading…</p>';
+    document.title = (state.section === "account" ? "Account" : ROLE_INFO[state.role].label) + " — SmartShare Classroom";
+    try {
+      if (state.profile.status === "suspended") { view.innerHTML = suspended(); return; }
+      const fn = state.section === "account" ? sections.account : (sections[state.role + "." + state.section] || sections[state.section]);
+      view.innerHTML = fn ? await fn() : empty("Nothing here yet.");
+    } catch (err) {
+      view.innerHTML = '<div class="card"><h1 class="h3">Couldn\'t load this page</h1><p>' + esc(err.message) + "</p></div>";
+    }
+    const h = view.querySelector("h1");
+    if (h) h.focus();
+  }
+  function rerender() { render(); }
+
+  function suspended() {
+    return head("Account suspended") + '<div class="card gate"><p class="mb-0">Your account is suspended, so you can\'t use SmartShare right now. If you think this is a mistake, contact your school or organization\'s administrator.</p></div>';
+  }
+  function mfaGate() {
+    const enrolled = !!A.verifiedFactor();
+    return '<div class="card gate"><h2 class="h3">Two-factor authentication required</h2>' +
+      "<p>Administrator tools only work after you verify with two-factor authentication. This protects every user's account if your password is ever stolen.</p>" +
+      (enrolled ? '<button class="btn btn-primary" type="button" data-action="mfa-verify">Verify now</button>'
+                : '<a class="btn btn-primary" href="#account">Set up two-factor authentication</a>') + "</div>";
+  }
+
+  // =====================================================================
+  // Sections
+  // =====================================================================
+  const sections = {};
+
+  // ---------------- STUDENT ----------------
+  sections["student.home"] = async function () {
+    const uid = state.me.id;
+    const [reqs, lessons, hw] = await Promise.all([
+      DB.select("tutoring_requests", "select=id,status&student_id=eq." + uid),
+      DB.select("lessons", "select=id,title,starts_at,status,tutor_id,meetings(code)&student_id=eq." + uid + "&status=eq.scheduled&order=starts_at.asc"),
+      DB.select("homework", "select=id,feedback&student_id=eq." + uid)
+    ]);
+    const n = await names(lessons.map(function (l) { return l.tutor_id; }));
+    const next = lessons[0];
+    return head("Hi " + (state.profile.full_name.split(" ")[0] || "there") + " 👋", "Here's your learning at a glance.",
+        '<a class="btn btn-primary" href="#student/find">Request tutoring</a>') +
+      '<div class="grid grid-3 mb-20">' +
+        stat(reqs.filter(function (r) { return r.status === "open"; }).length, "Open requests") +
+        stat(lessons.length, "Upcoming lessons") +
+        stat(hw.filter(function (h) { return !h.feedback; }).length, "Homework awaiting feedback") +
+      "</div>" +
+      card("Next lesson", next
+        ? '<div class="item"><div><div class="t">' + esc(next.title) + '</div><div class="s">with ' + esc(n[next.tutor_id] || "your tutor") + " · " + esc(fmt(next.starts_at)) + "</div></div>" + (next.meetings ? joinLink(next.meetings.code, "Join lesson") : "") + "</div>"
+        : empty("No lessons yet. Request tutoring to get started."));
+  };
+  function stat(n, label) { return '<div class="card stat"><div class="num">' + esc(n) + '</div><div class="lbl">' + esc(label) + "</div></div>"; }
+
+  sections["student.find"] = async function () {
+    const tutors = await DB.rpc("list_tutors", {});
+    return head("Find a tutor", "Approved tutors only. Send a request and a tutor will accept it.") +
+      (tutors.length ? '<div class="grid grid-3">' + tutors.map(function (t) {
+        return '<article class="card tutor-card"><div class="tutor-top"><span class="avatar" aria-hidden="true">' + esc(initials(t.full_name)) + "</span><div><h3 class=\"mb-0\">" + esc(t.full_name || "Tutor") + "</h3></div></div>" +
+          "<p class=\"mb-0\">" + esc(t.bio || "No bio yet.") + '</p><div class="tags">' + (t.subjects || []).map(function (s) { return '<span class="tag">' + esc(s) + "</span>"; }).join("") + "</div>" +
+          '<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-action="request-tutor" data-id="' + esc(t.id) + '" data-name="' + esc(t.full_name) + '">Request this tutor</button></div></article>';
+      }).join("") + "</div>" : card("No tutors yet", empty("No tutors have been approved yet. You can still post an open request.") + '<button class="btn btn-primary btn-sm" type="button" data-action="request-tutor">Post an open request</button>'));
+  };
+  function requestForm(tutorId, tutorName) {
+    return '<form data-form="request"><h2 id="modal-title">Request tutoring' + (tutorName ? " with " + esc(tutorName) : "") + "</h2>" +
+      '<input type="hidden" name="tutor_id" value="' + esc(tutorId || "") + '">' +
+      '<div class="field"><label for="rq-subject">Subject</label><input class="input" id="rq-subject" name="subject" maxlength="80" required></div>' +
+      '<div class="field"><label for="rq-details">What do you need help with?</label><textarea class="input" id="rq-details" name="details" maxlength="2000" rows="4"></textarea><span class="hint">Don\'t include private information like your address or ID numbers.</span></div>' +
+      '<div class="field"><label for="rq-time">Preferred time</label><input class="input" id="rq-time" name="preferred_time" maxlength="120" placeholder="e.g. Weekdays after 4 PM"></div>' +
+      '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Send request</button></div></form>';
+  }
+
+  sections["student.requests"] = async function () {
+    const rows = await DB.select("tutoring_requests", "select=*&student_id=eq." + state.me.id + "&order=created_at.desc");
+    const n = await names(rows.map(function (r) { return r.tutor_id; }));
+    return head("My tutoring requests", "Track what you asked for and who accepted it.", '<button class="btn btn-primary" type="button" data-action="request-tutor">New request</button>') +
+      card("Requests", rows.length ? rows.map(function (r) {
+        return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + (r.tutor_id ? "Tutor: " + esc(n[r.tutor_id] || "Tutor") : "Open to any tutor") + " · " + esc(fmtDay(r.created_at)) + (r.preferred_time ? " · " + esc(r.preferred_time) : "") + "</div>" +
+          (r.details ? '<div class="d">' + esc(r.details) + "</div>" : "") + "</div>" +
+          (r.status === "open" || r.status === "accepted" ? '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="cancel-request" data-id="' + esc(r.id) + '">Cancel</button></div>' : "") + "</div>";
+      }).join("") : empty("No requests yet."));
+  };
+
+  async function lessonsFor(field) {
+    const rows = await DB.select("lessons", "select=*,meetings(code)&" + field + "=eq." + state.me.id + "&order=starts_at.asc.nullslast");
+    const n = await names(rows.map(function (l) { return field === "student_id" ? l.tutor_id : l.student_id; }));
+    return { rows: rows, n: n };
+  }
+  sections["student.lessons"] = async function () {
+    const d = await lessonsFor("student_id");
+    return head("My lessons", "Private lessons only you and your tutor can enter.") +
+      card("Lessons", d.rows.length ? d.rows.map(function (l) {
+        return '<div class="item"><div><div class="t">' + esc(l.title) + " " + pill(l.status) + '</div><div class="s">with ' + esc(d.n[l.tutor_id] || "your tutor") + " · " + esc(fmt(l.starts_at)) + "</div></div>" +
+          (l.meetings && l.status === "scheduled" ? joinLink(l.meetings.code, "Join lesson") : "") + "</div>";
+      }).join("") : empty("No lessons yet. When a tutor accepts your request they'll schedule one."));
+  };
+
+  sections["student.homework"] = async function () {
+    const uid = state.me.id;
+    const [rows, lessons] = await Promise.all([
+      DB.select("homework", "select=*&student_id=eq." + uid + "&order=created_at.desc"),
+      DB.select("lessons", "select=id,title,tutor_id&student_id=eq." + uid)
+    ]);
+    const n = await names(rows.map(function (h) { return h.tutor_id; }).concat(lessons.map(function (l) { return l.tutor_id; })));
+    const tutors = Array.from(new Set(lessons.map(function (l) { return l.tutor_id; })));
+    return head("Homework", "Files are private: only you and the tutor you send them to can open them.") +
+      '<div class="stack">' +
+      card("Upload homework",
+        '<form data-form="homework" class="form-grid">' +
+        '<div class="field"><label for="hw-title">Title</label><input class="input" id="hw-title" name="title" maxlength="120" required></div>' +
+        '<div class="field"><label for="hw-tutor">Send to tutor</label><select class="input" id="hw-tutor" name="tutor_id"><option value="">Keep private (no tutor)</option>' +
+          tutors.map(function (t) { return '<option value="' + esc(t) + '">' + esc(n[t] || "Tutor") + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field full"><label for="hw-note">Note for your tutor</label><textarea class="input" id="hw-note" name="note" maxlength="2000" rows="2"></textarea></div>' +
+        '<div class="field full"><label for="hw-file">File</label><input class="input" id="hw-file" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx" required><span class="hint">PDF, image, text or Word file up to 10 MB.</span></div>' +
+        '<div class="full"><button class="btn btn-primary" type="submit">Upload</button></div></form>') +
+      card("My submissions", rows.length ? rows.map(function (h) {
+        return '<div class="item"><div><div class="t">' + esc(h.title) + '</div><div class="s">' + esc(h.file_name) + " · " + esc(fmtDay(h.created_at)) + " · " + (h.tutor_id ? "sent to " + esc(n[h.tutor_id] || "tutor") : "private") + "</div>" +
+          (h.feedback ? '<div class="d"><strong>Feedback:</strong> ' + esc(h.feedback) + "</div>" : "") + "</div>" +
+          '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="open-file" data-bucket="homework" data-path="' + esc(h.file_path) + '">Open</button>' +
+          '<button class="btn btn-outline btn-sm" type="button" data-action="delete-homework" data-id="' + esc(h.id) + '" data-path="' + esc(h.file_path) + '">Delete</button></div></div>';
+      }).join("") : empty("Nothing uploaded yet.")) + "</div>";
+  };
+
+  async function invitedMeetings() {
+    const parts = await DB.select("meeting_participants", "select=meeting_id,meetings(id,code,title,kind,scheduled_at,host_id)&user_id=eq." + state.me.id);
+    const ms = parts.map(function (p) { return p.meetings; }).filter(Boolean);
+    const n = await names(ms.map(function (m) { return m.host_id; }));
+    return { ms: ms, n: n };
+  }
+  sections["meetings"] = async function () {
+    const d = await invitedMeetings();
+    return head("My meetings", "Meetings and presentations you were invited to.") +
+      '<div class="stack">' +
+      card("Join with a code", '<form data-form="join-code" class="row"><label class="sr-only" for="jc">Meeting code</label><input class="input code" id="jc" name="code" placeholder="abc-defg-hij" autocomplete="off" spellcheck="false"><button class="btn btn-primary" type="submit">Join</button></form>') +
+      card("Invited", d.ms.length ? d.ms.map(function (m) {
+        return '<div class="item"><div><div class="t">' + esc(m.title) + ' <span class="pill">' + esc(m.kind) + '</span></div><div class="s">Host: ' + esc(d.n[m.host_id] || "Host") + " · " + esc(fmt(m.scheduled_at)) + "</div></div>" + joinLink(m.code) + "</div>";
+      }).join("") : empty("No invitations yet.")) + "</div>";
+  };
+
+  sections["student.apply"] = async function () { return applyView(); };
+  sections["professional.apply"] = async function () { return applyView(); };
+  function applyView() {
+    const apps = state.apps || [];
+    const latest = apps[0];
+    return head(has("student") ? "Become a tutor" : "Tutor application", "Every tutor is reviewed by an administrator before teaching.") +
+      '<div class="stack">' +
+      (latest ? card("Your application", '<div class="item"><div><div class="t">Submitted ' + esc(fmtDay(latest.created_at)) + " " + pill(latest.status) + '</div><div class="s">Subjects: ' + esc((latest.subjects || []).join(", ") || "—") + "</div>" +
+        (latest.review_note ? '<div class="d">Reviewer note: ' + esc(latest.review_note) + "</div>" : "") + "</div></div>") : "") +
+      (!state.pendingApp && !has("tutor") ? card("Apply", '<form data-form="apply">' +
+        '<div class="field"><label for="ap-subjects">Subjects you teach</label><input class="input" id="ap-subjects" name="subjects" maxlength="300" placeholder="Math, Physics" required></div>' +
+        '<div class="field"><label for="ap-qual">Qualifications and experience</label><textarea class="input" id="ap-qual" name="qualifications" maxlength="2000" rows="4" required></textarea></div>' +
+        '<button class="btn btn-primary" type="submit">Submit application</button></form>') : "") + "</div>";
+  }
+  sections["applicant.home"] = async function () { return applyView(); };
+  sections["none.home"] = async function () {
+    return head("No active role") + '<div class="card"><p>Your account doesn\'t have an active role right now. You can add one yourself:</p><div class="row">' +
+      '<button class="btn btn-primary" type="button" data-action="add-role" data-role="student">I\'m a student</button>' +
+      '<button class="btn btn-outline" type="button" data-action="add-role" data-role="professional">I\'m a professional</button>' +
+      "</div><p class=\"hint mt-20\">To teach, add the Student or Professional role first, then apply to be a tutor.</p></div>";
+  };
+
+  // ---------------- TUTOR ----------------
+  sections["tutor.home"] = async function () {
+    const uid = state.me.id;
+    const [open, mine, lessons, hw] = await Promise.all([
+      DB.select("tutoring_requests", "select=id&status=eq.open&tutor_id=is.null"),
+      DB.select("tutoring_requests", "select=id,status&tutor_id=eq." + uid),
+      DB.select("lessons", "select=id,title,starts_at,student_id,meetings(code)&tutor_id=eq." + uid + "&status=eq.scheduled&order=starts_at.asc"),
+      DB.select("homework", "select=id,feedback&tutor_id=eq." + uid)
+    ]);
+    const n = await names(lessons.map(function (l) { return l.student_id; }));
+    return head("Tutor dashboard", "Requests, lessons and homework in one place.") +
+      '<div class="grid grid-4 mb-20">' + stat(open.length, "Open requests") + stat(mine.filter(function (r) { return r.status === "open"; }).length, "Sent to you") +
+      stat(lessons.length, "Upcoming lessons") + stat(hw.filter(function (h) { return !h.feedback; }).length, "Homework to review") + "</div>" +
+      card("Upcoming lessons", lessons.length ? lessons.slice(0, 5).map(function (l) {
+        return '<div class="item"><div><div class="t">' + esc(l.title) + '</div><div class="s">' + esc(n[l.student_id] || "Student") + " · " + esc(fmt(l.starts_at)) + "</div></div>" + (l.meetings ? joinLink(l.meetings.code, "Start lesson") : "") + "</div>";
+      }).join("") : empty("No lessons scheduled."));
+  };
+
+  sections["tutor.requests"] = async function () {
+    const uid = state.me.id;
+    const [open, mine] = await Promise.all([
+      DB.select("tutoring_requests", "select=*&status=eq.open&tutor_id=is.null&order=created_at.asc"),
+      DB.select("tutoring_requests", "select=*&tutor_id=eq." + uid + "&order=created_at.desc")
+    ]);
+    const n = await names(open.concat(mine).map(function (r) { return r.student_id; }));
+    const reqItem = function (r, actions) {
+      return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + esc(n[r.student_id] || "Student") + " · " + esc(fmtDay(r.created_at)) + (r.preferred_time ? " · " + esc(r.preferred_time) : "") + "</div>" +
+        (r.details ? '<div class="d">' + esc(r.details) + "</div>" : "") + '</div><div class="actions">' + actions + "</div></div>";
+    };
+    return head("Tutoring requests", "Accept a request, then schedule a private lesson.") + '<div class="stack">' +
+      card("Sent to you", mine.length ? mine.map(function (r) {
+        let a = "";
+        if (r.status === "open") a = '<button class="btn btn-primary btn-sm" type="button" data-action="respond" data-accept="1" data-id="' + esc(r.id) + '">Accept</button><button class="btn btn-outline btn-sm" type="button" data-action="respond" data-accept="0" data-id="' + esc(r.id) + '">Decline</button>';
+        if (r.status === "accepted") a = '<button class="btn btn-primary btn-sm" type="button" data-action="schedule" data-id="' + esc(r.id) + '" data-subject="' + esc(r.subject) + '">Schedule lesson</button>';
+        return reqItem(r, a);
+      }).join("") : empty("No requests sent to you yet.")) +
+      card("Open requests from students", open.length ? open.map(function (r) {
+        return reqItem(r, '<button class="btn btn-primary btn-sm" type="button" data-action="respond" data-accept="1" data-id="' + esc(r.id) + '">Accept</button>');
+      }).join("") : empty("No open requests right now.")) + "</div>";
+  };
+
+  sections["tutor.lessons"] = async function () {
+    const d = await lessonsFor("tutor_id");
+    return head("My lessons", "Each lesson has a private meeting only you and the student can enter.") +
+      card("Lessons", d.rows.length ? d.rows.map(function (l) {
+        return '<div class="item"><div><div class="t">' + esc(l.title) + " " + pill(l.status) + '</div><div class="s">' + esc(d.n[l.student_id] || "Student") + " · " + esc(fmt(l.starts_at)) + "</div>" + (l.notes ? '<div class="d">' + esc(l.notes) + "</div>" : "") + "</div>" +
+          '<div class="actions">' + (l.meetings && l.status === "scheduled" ? joinLink(l.meetings.code, "Start") : "") +
+          '<button class="btn btn-outline btn-sm" type="button" data-action="lesson-notes" data-id="' + esc(l.id) + '" data-notes="' + esc(l.notes) + '">Notes</button>' +
+          (l.status === "scheduled" ? '<button class="btn btn-outline btn-sm" type="button" data-action="lesson-status" data-status="completed" data-id="' + esc(l.id) + '">Mark done</button><button class="btn btn-outline btn-sm" type="button" data-action="lesson-status" data-status="cancelled" data-id="' + esc(l.id) + '">Cancel</button>' : "") +
+          "</div></div>";
+      }).join("") : empty("No lessons yet. Accept a request and schedule one."));
+  };
+
+  sections["tutor.homework"] = async function () {
+    const rows = await DB.select("homework", "select=*&tutor_id=eq." + state.me.id + "&order=created_at.desc");
+    const n = await names(rows.map(function (h) { return h.student_id; }));
+    return head("Students' homework", "Only homework your students sent to you appears here.") +
+      card("Submissions", rows.length ? rows.map(function (h) {
+        return '<div class="item"><div><div class="t">' + esc(h.title) + (h.feedback ? ' <span class="pill ok">reviewed</span>' : ' <span class="pill warn">needs feedback</span>') + '</div><div class="s">' + esc(n[h.student_id] || "Student") + " · " + esc(h.file_name) + " · " + esc(fmtDay(h.created_at)) + "</div>" +
+          (h.note ? '<div class="d">' + esc(h.note) + "</div>" : "") + (h.feedback ? '<div class="d"><strong>Your feedback:</strong> ' + esc(h.feedback) + "</div>" : "") + "</div>" +
+          '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="open-file" data-bucket="homework" data-path="' + esc(h.file_path) + '">Open file</button>' +
+          '<button class="btn btn-primary btn-sm" type="button" data-action="feedback" data-id="' + esc(h.id) + '" data-feedback="' + esc(h.feedback) + '">' + (h.feedback ? "Edit feedback" : "Give feedback") + "</button></div></div>";
+      }).join("") : empty("No homework yet."));
+  };
+
+  sections["tutor.profile"] = async function () {
+    const p = state.profile;
+    return head("Tutor profile", "This is what students see in the tutor directory.") +
+      card("Public profile", '<form data-form="profile">' +
+        '<div class="field"><label for="tp-name">Name</label><input class="input" id="tp-name" name="full_name" maxlength="80" value="' + esc(p.full_name) + '" required></div>' +
+        '<div class="field"><label for="tp-subjects">Subjects</label><input class="input" id="tp-subjects" name="subjects" maxlength="300" value="' + esc((p.subjects || []).join(", ")) + '"></div>' +
+        '<div class="field"><label for="tp-bio">About you</label><textarea class="input" id="tp-bio" name="bio" maxlength="1000" rows="4">' + esc(p.bio) + "</textarea></div>" +
+        '<button class="btn btn-primary" type="submit">Save profile</button></form>');
+  };
+
+  // ---------------- HOSTING (tutor, professional, staff) ----------------
+  async function hostView() {
+    const mine = await DB.select("meetings", "select=*,meeting_participants(count)&host_id=eq." + state.me.id + "&order=created_at.desc");
+    const kinds = has("tutor") ? '<option value="meeting">Meeting</option><option value="presentation">Presentation</option><option value="lesson">Lesson</option>' : '<option value="meeting">Meeting</option><option value="presentation">Presentation</option>';
+    return head(has("professional") ? "Meetings & presentations" : "Meetings", "Private by default: only people you invite can enter.") + '<div class="stack">' +
+      card("Create a meeting", '<form data-form="meeting" class="form-grid">' +
+        '<div class="field"><label for="mt-title">Title</label><input class="input" id="mt-title" name="title" maxlength="120" required></div>' +
+        '<div class="field"><label for="mt-kind">Type</label><select class="input" id="mt-kind" name="kind">' + kinds + "</select></div>" +
+        '<div class="field"><label for="mt-access">Who can join</label><select class="input" id="mt-access" name="access"><option value="invited">Only people I invite (private)</option><option value="signed_in">Anyone signed in who has the code</option></select></div>' +
+        '<div class="field"><label for="mt-when">When (optional)</label><input class="input" id="mt-when" name="scheduled_at" type="datetime-local"></div>' +
+        '<div class="full"><button class="btn btn-primary" type="submit">Create meeting</button></div></form>') +
+      card("Your meetings", mine.length ? mine.map(function (m) {
+        const count = (m.meeting_participants && m.meeting_participants[0] && m.meeting_participants[0].count) || 0;
+        return '<div class="item"><div><div class="t">' + esc(m.title) + ' <span class="pill">' + esc(m.kind) + "</span> " + (m.access === "invited" ? '<span class="pill ok">private</span>' : '<span class="pill warn">signed-in users</span>') + "</div>" +
+          '<div class="s"><span class="code-pill">' + esc(m.code) + "</span> · " + esc(fmt(m.scheduled_at)) + " · " + count + " invited</div></div>" +
+          '<div class="actions">' + joinLink(m.code, "Start") +
+          '<button class="btn btn-outline btn-sm" type="button" data-action="invite" data-id="' + esc(m.id) + '" data-title="' + esc(m.title) + '">Invite</button>' +
+          '<button class="btn btn-outline btn-sm" type="button" data-action="copy-link" data-code="' + esc(m.code) + '">Copy link</button>' +
+          '<button class="btn btn-outline btn-sm" type="button" data-action="delete-meeting" data-id="' + esc(m.id) + '">Delete</button></div></div>';
+      }).join("") : empty("No meetings yet.")) + "</div>";
+  }
+  sections["tutor.host"] = hostView;
+  sections["professional.host"] = hostView;
+
+  async function recordingsView() {
+    const [rows, hosted] = await Promise.all([
+      DB.select("recordings", "select=*,meetings(title,host_id)&order=created_at.desc"),
+      DB.select("meetings", "select=id,title&host_id=eq." + state.me.id + "&order=created_at.desc")
+    ]);
+    return head("Recordings", "Only the meeting's host and invited participants can watch a recording. Administrators can't.") + '<div class="stack">' +
+      (hosted.length ? card("Upload a recording", '<form data-form="recording" class="form-grid">' +
+        '<div class="field"><label for="rc-meeting">Meeting</label><select class="input" id="rc-meeting" name="meeting_id">' + hosted.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.title) + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field"><label for="rc-title">Title</label><input class="input" id="rc-title" name="title" maxlength="120" required></div>' +
+        '<div class="field full"><label for="rc-file">Video or audio file</label><input class="input" id="rc-file" name="file" type="file" accept="video/webm,video/mp4,audio/webm,audio/mpeg" required><span class="hint">WebM, MP4 or MP3 up to 50 MB.</span></div>' +
+        '<div class="full"><button class="btn btn-primary" type="submit">Upload</button></div></form>') : "") +
+      card("Recordings you can watch", rows.length ? rows.map(function (r) {
+        const mine = r.meetings && r.meetings.host_id === state.me.id;
+        return '<div class="item"><div><div class="t">' + esc(r.title) + '</div><div class="s">' + esc(r.meetings ? r.meetings.title : "") + " · " + esc(fmtDay(r.created_at)) + "</div></div>" +
+          '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="open-file" data-bucket="recordings" data-path="' + esc(r.file_path) + '">Watch</button>' +
+          (mine ? '<button class="btn btn-outline btn-sm" type="button" data-action="delete-recording" data-id="' + esc(r.id) + '" data-path="' + esc(r.file_path) + '">Delete</button>' : "") + "</div></div>";
+      }).join("") : empty("No recordings yet.")) + "</div>";
+  }
+  sections["tutor.recordings"] = recordingsView;
+  sections["professional.recordings"] = recordingsView;
+
+  sections["professional.home"] = async function () {
+    const [mine, invited] = await Promise.all([
+      DB.select("meetings", "select=id,code,title,kind,scheduled_at&host_id=eq." + state.me.id + "&order=scheduled_at.asc.nullslast"),
+      invitedMeetings()
+    ]);
+    const upcoming = mine.filter(function (m) { return !m.scheduled_at || new Date(m.scheduled_at) > Date.now() - 3600e3; });
+    return head("Professional dashboard", "Host meetings and presentations with people you invite.", '<a class="btn btn-primary" href="#professional/host">New meeting</a>') +
+      '<div class="grid grid-3 mb-20">' + stat(mine.length, "Meetings you host") + stat(mine.filter(function (m) { return m.kind === "presentation"; }).length, "Presentations") + stat(invited.ms.length, "Invitations") + "</div>" +
+      card("Coming up", upcoming.length ? upcoming.slice(0, 6).map(function (m) {
+        return '<div class="item"><div><div class="t">' + esc(m.title) + ' <span class="pill">' + esc(m.kind) + '</span></div><div class="s">' + esc(fmt(m.scheduled_at)) + "</div></div>" + joinLink(m.code, "Start") + "</div>";
+      }).join("") : empty("Nothing scheduled."));
+  };
+
+  // ---------------- ADMIN & SUPER ADMIN ----------------
+  function staffGuard(fn) {
+    return async function () {
+      if (A.aal() !== "aal2") return head(ROLE_INFO[state.role].label) + mfaGate();
+      return fn();
+    };
+  }
+  const privacyNote = '<div class="notice notice-info privacy-note mb-20">🔒 <span>By design, administrators can\'t open private meetings, lessons, homework files or recordings. You see accounts, roles and activity counts only.</span></div>';
+
+  const adminHome = staffGuard(async function () {
+    const o = await DB.rpc("admin_overview", {});
+    const r = o.by_role || {};
+    return head(ROLE_INFO[state.role].label + " dashboard", "Platform health at a glance.") + privacyNote +
+      '<div class="grid grid-4 mb-20">' + stat(o.users, "Users") + stat(o.pending_tutors, "Tutors awaiting approval") + stat(o.open_requests, "Open tutoring requests") + stat(o.meetings_total, "Meetings") + "</div>" +
+      '<div class="grid grid-2">' +
+      card("People by role", ["student", "tutor", "professional", "admin", "super_admin"].map(function (k) {
+        return '<div class="item"><span>' + esc(ROLE_INFO[k].label) + "</span><strong>" + esc(r[k] || 0) + "</strong></div>";
+      }).join("") + '<div class="item"><span>Suspended accounts</span><strong>' + esc(o.suspended) + "</strong></div>") +
+      card("Attention", '<div class="item"><span>Tutor applications to review</span>' + (o.pending_tutors ? '<a class="btn btn-primary btn-sm" href="#' + state.role + '/approvals">Review ' + esc(o.pending_tutors) + "</a>" : "<strong>0</strong>") + "</div>" +
+        '<div class="item"><span>Administrators without two-factor</span><strong>' + esc(o.no_mfa_staff) + "</strong></div>" +
+        '<div class="item"><span>Upcoming lessons</span><strong>' + esc(o.lessons_upcoming) + "</strong></div>") + "</div>";
+  });
+  sections["admin.home"] = adminHome;
+  sections["super_admin.home"] = adminHome;
+
+  const usersView = staffGuard(async function () {
+    return head("Users", isSuper() ? "Manage every account and role." : "Manage students, tutors and professionals. Administrator accounts are managed by super admins.",
+        '<button class="btn btn-outline" type="button" data-action="export-users">Export CSV</button>') + privacyNote +
+      '<form data-form="user-search" class="row mb-20" role="search"><label class="sr-only" for="us-q">Search users</label><input class="input" id="us-q" name="q" type="search" placeholder="Search by name or email" value="' + esc(state.userQuery || "") + '"><button class="btn btn-primary" type="submit">Search</button></form>' +
+      '<div id="users-table">' + (await usersTable()) + "</div>";
+  });
+  async function usersTable() {
+    const rows = await DB.rpc("admin_list_users", { _search: state.userQuery || "" });
+    state.lastUsers = rows;
+    const editable = isSuper() ? ["student", "tutor", "professional", "admin", "super_admin"] : ["student", "tutor", "professional"];
+    return '<div class="table-wrap"><table class="users-table"><caption class="sr-only">Users</caption><thead><tr><th scope="col">User</th><th scope="col">Roles</th><th scope="col">Account</th><th scope="col">Security</th></tr></thead><tbody>' +
+      rows.map(function (u) {
+        const self = u.id === state.me.id;
+        const staffTarget = (u.roles || []).some(function (r) { return r === "admin" || r === "super_admin"; });
+        const locked = self ? "You can't change your own account" : (staffTarget && !isSuper() ? "Only a super admin can change administrators" : "");
+        return '<tr class="' + (u.status === "suspended" ? "suspended" : "") + '"><td><span class="u-name">' + esc(u.full_name || "—") + '</span><span class="u-email">' + esc(u.email) + "</span>" + (u.pending_tutor ? '<br><span class="pill warn">tutor application</span>' : "") + "</td>" +
+          "<td>" + editable.map(function (r) {
+            const on = (u.roles || []).indexOf(r) >= 0;
+            const why = locked || (r === "tutor" && !on && !u.pending_tutor ? "Tutors are added by approving an application" : "") || (r === "tutor" && !on && u.pending_tutor ? "Approve the application in Tutor approvals" : "");
+            return '<label class="rt" title="' + esc(why) + '"><input type="checkbox" data-role-toggle="' + r + '" data-id="' + esc(u.id) + '"' + (on ? " checked" : "") + (why ? " disabled" : "") + ' aria-label="' + esc(ROLE_INFO[r].label + " role for " + (u.full_name || u.email)) + '"><span>' + esc(ROLE_INFO[r].label) + "</span></label>";
+          }).join("") + (!isSuper() ? (u.roles || []).filter(function (r) { return editable.indexOf(r) < 0; }).map(function (r) { return '<span class="role-chip ' + r + '">' + esc(ROLE_INFO[r].label) + "</span>"; }).join("") : "") + "</td>" +
+          "<td>" + pill(u.status) + "<br>" + (locked ? '<span class="hint">' + esc(locked) + "</span>"
+            : '<button class="btn btn-outline btn-sm mt-8" type="button" data-action="user-status" data-id="' + esc(u.id) + '" data-status="' + (u.status === "active" ? "suspended" : "active") + '" data-name="' + esc(u.full_name || u.email) + '">' + (u.status === "active" ? "Suspend" : "Reactivate") + "</button>") + "</td>" +
+          '<td><span class="pill ' + (u.mfa_enabled ? "ok" : "warn") + '">2FA ' + (u.mfa_enabled ? "on" : "off") + '</span><br><span class="hint">Last sign-in: ' + esc(u.last_sign_in_at ? fmtDay(u.last_sign_in_at) : "never") + "</span></td></tr>";
+      }).join("") + "</tbody></table></div>" + (rows.length ? "" : empty("No users match."));
+  }
+  sections["admin.users"] = usersView;
+  sections["super_admin.users"] = usersView;
+
+  sections["super_admin.admins"] = staffGuard(async function () {
+    const rows = (await DB.rpc("admin_list_users", { _search: "" })).filter(function (u) { return (u.roles || []).some(function (r) { return r === "admin" || r === "super_admin"; }); });
+    return head("Administrators", "Only super admins can add or remove administrators. You can't change your own access.") +
+      '<div class="stack">' +
+      card("Add an administrator", '<form data-form="promote" class="form-grid"><div class="field"><label for="pr-email">User\'s email</label><input class="input" id="pr-email" name="email" type="email" required></div>' +
+        '<div class="field"><label for="pr-role">Access level</label><select class="input" id="pr-role" name="role"><option value="admin">Administrator</option><option value="super_admin">Super Admin</option></select></div>' +
+        '<div class="full"><button class="btn btn-primary" type="submit">Grant access</button> <span class="hint">They must already have an account. Ask them to turn on two-factor authentication.</span></div></form>') +
+      card("Current administrators", rows.map(function (u) {
+        const self = u.id === state.me.id;
+        return '<div class="item"><div><div class="t">' + esc(u.full_name || u.email) + " " + (u.roles || []).filter(function (r) { return r === "admin" || r === "super_admin"; }).map(function (r) { return '<span class="role-chip ' + r + '">' + esc(ROLE_INFO[r].label) + "</span>"; }).join("") + '</div><div class="s">' + esc(u.email) + " · 2FA " + (u.mfa_enabled ? "on" : '<strong>off</strong>') + "</div></div>" +
+          (self ? '<span class="hint">This is you</span>' : '<div class="actions">' + (u.roles || []).filter(function (r) { return r === "admin" || r === "super_admin"; }).map(function (r) {
+            return '<button class="btn btn-outline btn-sm" type="button" data-action="revoke-staff" data-id="' + esc(u.id) + '" data-role="' + r + '" data-name="' + esc(u.full_name || u.email) + '">Remove ' + esc(ROLE_INFO[r].label) + "</button>";
+          }).join("") + "</div>") + "</div>";
+      }).join("") || empty("No administrators.")) + "</div>";
+  });
+
+  const approvalsView = staffGuard(async function () {
+    const apps = await DB.select("tutor_applications", "select=*,profiles!tutor_applications_user_id_fkey(full_name,email)&order=created_at.desc&limit=200");
+    const pending = apps.filter(function (a) { return a.status === "pending"; });
+    const done = apps.filter(function (a) { return a.status !== "pending"; });
+    const item = function (a, actions) {
+      const p = a.profiles || {};
+      return '<div class="item"><div><div class="t">' + esc(p.full_name || "Applicant") + " " + pill(a.status) + '</div><div class="s">' + esc(p.email || "") + " · applied " + esc(fmtDay(a.created_at)) + '</div><div class="d"><strong>Subjects:</strong> ' + esc((a.subjects || []).join(", ") || "—") + "</div>" +
+        (a.qualifications ? '<div class="d"><strong>Qualifications:</strong> ' + esc(a.qualifications) + "</div>" : "") + (a.review_note ? '<div class="d"><strong>Note:</strong> ' + esc(a.review_note) + "</div>" : "") + "</div>" + actions + "</div>";
+    };
+    return head("Tutor approvals", "Check qualifications before approving. Approval gives the Tutor role; you can't approve yourself.") + '<div class="stack">' +
+      card("Waiting for review", pending.length ? pending.map(function (a) {
+        return item(a, a.user_id === state.me.id ? '<span class="hint">Your own application</span>' : '<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-action="review" data-approve="1" data-id="' + esc(a.id) + '">Approve</button><button class="btn btn-outline btn-sm" type="button" data-action="review" data-approve="0" data-id="' + esc(a.id) + '">Reject</button></div>');
+      }).join("") : empty("No applications waiting.")) +
+      card("Reviewed", done.length ? done.slice(0, 30).map(function (a) { return item(a, ""); }).join("") : empty("Nothing reviewed yet.")) + "</div>";
+  });
+  sections["admin.approvals"] = approvalsView;
+  sections["super_admin.approvals"] = approvalsView;
+
+  const operationsView = staffGuard(async function () {
+    const [o, reqs] = await Promise.all([
+      DB.rpc("admin_overview", {}),
+      DB.select("tutoring_requests", "select=id,subject,status,created_at&order=created_at.desc&limit=50")
+    ]);
+    const k = o.meetings_by_kind || {};
+    return head("Operations", "Activity across the platform, without private content.") + privacyNote + '<div class="grid grid-2">' +
+      card("Meetings", ["lesson", "meeting", "presentation"].map(function (x) { return '<div class="item"><span>' + esc(x.charAt(0).toUpperCase() + x.slice(1)) + "s</span><strong>" + esc(k[x] || 0) + "</strong></div>"; }).join("") +
+        '<p class="hint mb-0">Titles, participants and content of meetings stay private.</p>') +
+      card("Tutoring requests", reqs.length ? reqs.slice(0, 12).map(function (r) {
+        return '<div class="item"><div><div class="t">' + esc(r.subject) + '</div><div class="s">' + esc(fmtDay(r.created_at)) + "</div></div>" + pill(r.status) + "</div>";
+      }).join("") : empty("No requests yet.")) + "</div>";
+  });
+  sections["admin.operations"] = operationsView;
+  sections["super_admin.operations"] = operationsView;
+
+  const auditView = staffGuard(async function () {
+    const rows = await DB.select("audit_log", "select=*&order=created_at.desc&limit=200");
+    const ids = []; rows.forEach(function (r) { ids.push(r.actor_id, r.target_id); });
+    const n = await names(ids);
+    const LABEL = { "role.grant": "granted role", "role.revoke": "removed role", "user.suspended": "suspended", "user.active": "reactivated", "tutor.approve": "approved tutor", "tutor.reject": "rejected tutor", "bootstrap.super_admin": "made first super admin" };
+    return head("Audit log", "Every administrator action is recorded and can't be edited.") +
+      card("Recent actions", rows.length ? rows.map(function (r) {
+        return '<div class="item"><div><div class="t">' + esc(r.actor_id ? (n[r.actor_id] || "Administrator") : "System") + " " + esc(LABEL[r.action] || r.action) + " " + esc(r.details && r.details.role ? ROLE_INFO[r.details.role].label + " for " : "") + esc(n[r.target_id] || "a user") + '</div><div class="s">' + esc(fmt(r.created_at)) + "</div></div></div>";
+      }).join("") : empty("No actions yet."));
+  });
+  sections["admin.audit"] = auditView;
+  sections["super_admin.audit"] = auditView;
+
+  // ---------------- ACCOUNT & SECURITY (everyone) ----------------
+  sections.account = async function () {
+    const p = state.profile, u = A.user || {};
+    const factor = A.verifiedFactor();
+    const roles = state.roles.map(function (r) { return '<span class="role-chip ' + r + '">' + esc(ROLE_INFO[r].label) + "</span>"; }).join("") || '<span class="hint">No active role</span>';
+    return head("Account & security", u.email || "") + '<div class="stack">' +
+      card("Profile", '<form data-form="profile" class="form-grid">' +
+        '<div class="field"><label for="ac-name">Full name</label><input class="input" id="ac-name" name="full_name" maxlength="80" value="' + esc(p.full_name) + '" required></div>' +
+        '<div class="field"><label for="ac-school">School or organization</label><input class="input" id="ac-school" name="school" maxlength="120" value="' + esc(p.school) + '"></div>' +
+        '<div class="field full"><label for="ac-bio">About you</label><textarea class="input" id="ac-bio" name="bio" maxlength="1000" rows="3">' + esc(p.bio) + "</textarea></div>" +
+        '<div class="full"><button class="btn btn-primary" type="submit">Save profile</button></div></form>') +
+      card("Your roles", '<p>' + roles + "</p>" +
+        '<div class="row">' + (!has("student") ? '<button class="btn btn-outline btn-sm" type="button" data-action="add-role" data-role="student">Add Student role</button>' : "") +
+        (!has("professional") ? '<button class="btn btn-outline btn-sm" type="button" data-action="add-role" data-role="professional">Add Professional role</button>' : "") +
+        (!has("tutor") && !state.pendingApp && (has("student") || has("professional")) ? '<a class="btn btn-outline btn-sm" href="#' + (has("student") ? "student/apply" : "professional/apply") + '">Apply to be a tutor</a>' : "") +
+        '</div><p class="hint mb-0">Administrator access can only be granted by a super admin.</p>') +
+      card("Two-factor authentication", factor
+        ? '<p><span class="pill ok">On</span> Your account asks for a code from your authenticator app when you sign in.</p>' +
+          (isStaff() ? '<p class="hint">Administrators must keep two-factor authentication on.</p>' : "") +
+          '<button class="btn btn-outline" type="button" data-action="mfa-disable" data-id="' + esc(factor.id) + '">Turn off two-factor</button>'
+        : "<p>Add a second step to sign-in with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy…)." + (isStaff() ? " <strong>Required for administrators.</strong>" : "") + "</p>" +
+          '<button class="btn btn-primary" type="button" data-action="mfa-enroll">Set up two-factor</button>') +
+      card("Password", '<form data-form="password" class="form-grid">' +
+        '<div class="field"><label for="pw-new">New password</label><input class="input" id="pw-new" name="password" type="password" autocomplete="new-password" minlength="10" required></div>' +
+        '<div class="field"><label for="pw-confirm">Confirm</label><input class="input" id="pw-confirm" name="confirm" type="password" autocomplete="new-password" required></div>' +
+        '<div class="full"><button class="btn btn-primary" type="submit">Change password</button> <span class="hint">At least 10 characters with letters and numbers.</span></div></form>') +
+      card("Email", '<form data-form="email" class="row"><label class="sr-only" for="em-new">New email</label><input class="input" id="em-new" name="email" type="email" placeholder="New email address" required><button class="btn btn-primary" type="submit">Change email</button></form><p class="hint mb-0">We\'ll send confirmation links before the change takes effect.</p>') +
+      card("Sessions", '<p>Signed in on a shared or lost device? Sign out everywhere.</p><button class="btn btn-danger" type="button" data-action="signout-all">Sign out of all devices</button>') +
+      "</div>";
+  };
+
+  // =====================================================================
+  // Actions (buttons)
+  // =====================================================================
+  view.addEventListener("click", async function (e) {
+    const b = e.target.closest("[data-action]");
+    if (!b) return;
+    const d = b.dataset;
+    switch (d.action) {
+      case "request-tutor": openModal(requestForm(d.id, d.name)); break;
+      case "cancel-request":
+        if (confirm("Cancel this request?") && await act(function () { return DB.rpc("cancel_request", { _request: d.id }); }, "Request cancelled")) rerender();
+        break;
+      case "respond":
+        if (await act(function () { return DB.rpc("respond_to_request", { _request: d.id, _accept: d.accept === "1" }); }, d.accept === "1" ? "Request accepted. Schedule the lesson next." : "Request declined")) rerender();
+        break;
+      case "schedule":
+        openModal('<form data-form="schedule"><h2 id="modal-title">Schedule a lesson</h2><input type="hidden" name="request" value="' + esc(d.id) + '">' +
+          '<div class="field"><label for="sl-title">Lesson title</label><input class="input" id="sl-title" name="title" maxlength="120" value="' + esc(d.subject) + '" required></div>' +
+          '<div class="field"><label for="sl-when">Date and time</label><input class="input" id="sl-when" name="starts_at" type="datetime-local" required></div>' +
+          '<p class="hint">A private meeting is created for you and the student.</p><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Schedule</button></div></form>');
+        break;
+      case "lesson-status":
+        if (await act(function () { return DB.update("lessons", "id=eq." + q(d.id), { status: d.status }); }, "Lesson updated")) rerender();
+        break;
+      case "lesson-notes":
+        openModal('<form data-form="lesson-notes"><h2 id="modal-title">Lesson notes</h2><input type="hidden" name="id" value="' + esc(d.id) + '"><div class="field"><label for="ln">Notes (shared with the student)</label><textarea class="input" id="ln" name="notes" maxlength="4000" rows="6">' + esc(d.notes) + '</textarea></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save</button></div></form>');
+        break;
+      case "feedback":
+        openModal('<form data-form="feedback"><h2 id="modal-title">Feedback</h2><input type="hidden" name="id" value="' + esc(d.id) + '"><div class="field"><label for="fb">Feedback for the student</label><textarea class="input" id="fb" name="feedback" maxlength="4000" rows="6">' + esc(d.feedback) + '</textarea></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save feedback</button></div></form>');
+        break;
+      case "open-file":
+        await act(async function () {
+          const url = await ST.signedUrl(d.bucket, d.path, 120);
+          window.open(url, "_blank", "noopener");
+        });
+        break;
+      case "delete-homework":
+        if (!confirm("Delete this homework and its file?")) return;
+        if (await act(async function () { await ST.remove("homework", d.path); await DB.remove("homework", "id=eq." + q(d.id)); }, "Deleted")) rerender();
+        break;
+      case "delete-recording":
+        if (!confirm("Delete this recording for everyone?")) return;
+        if (await act(async function () { await ST.remove("recordings", d.path); await DB.remove("recordings", "id=eq." + q(d.id)); }, "Recording deleted")) rerender();
+        break;
+      case "invite":
+        openModal('<form data-form="invite"><h2 id="modal-title">Invite to “' + esc(d.title) + '”</h2><input type="hidden" name="id" value="' + esc(d.id) + '"><div class="field"><label for="iv">Their email</label><input class="input" id="iv" name="email" type="email" required><span class="hint">They need a SmartShare account. Only invited people can join a private meeting.</span></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Done</button><button class="btn btn-primary" type="submit">Invite</button></div></form>');
+        break;
+      case "copy-link": {
+        const link = new URL("meeting.html?room=" + d.code, location.href).href;
+        try { await navigator.clipboard.writeText(link); toast("Link copied"); } catch (err) { toast(link); }
+        break;
+      }
+      case "delete-meeting":
+        if (confirm("Delete this meeting? Its recordings are deleted too.") && await act(function () { return DB.remove("meetings", "id=eq." + q(d.id)); }, "Meeting deleted")) rerender();
+        break;
+      case "add-role":
+        if (await act(function () { return DB.rpc("add_self_role", { _role: d.role }); }, "Role added")) { await loadIdentity(); location.hash = "#" + d.role + "/home"; route(); }
+        break;
+      case "user-status":
+        if (d.status === "suspended" && !confirm("Suspend " + d.name + "? They lose access to everything until reactivated.")) return;
+        if (await act(function () { return DB.rpc("set_user_status", { _target: d.id, _status: d.status }); }, d.status === "suspended" ? "Account suspended" : "Account reactivated")) refreshUsers();
+        break;
+      case "revoke-staff":
+        if (!confirm("Remove " + ROLE_INFO[d.role].label + " access from " + d.name + "?")) return;
+        if (await act(function () { return DB.rpc("set_user_role", { _target: d.id, _role: d.role, _enabled: false }); }, "Access removed")) rerender();
+        break;
+      case "review":
+        openModal('<form data-form="review"><h2 id="modal-title">' + (d.approve === "1" ? "Approve tutor" : "Reject application") + '</h2><input type="hidden" name="id" value="' + esc(d.id) + '"><input type="hidden" name="approve" value="' + esc(d.approve) + '">' +
+          '<div class="field"><label for="rv">Note to the applicant (optional)</label><textarea class="input" id="rv" name="note" maxlength="500" rows="3"></textarea></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn ' + (d.approve === "1" ? "btn-primary" : "btn-danger") + '" type="submit">' + (d.approve === "1" ? "Approve" : "Reject") + "</button></div></form>");
+        break;
+      case "export-users": exportUsers(); break;
+      case "mfa-enroll": enrollMfa(); break;
+      case "mfa-verify":
+        openModal('<form data-form="mfa-verify"><h2 id="modal-title">Verify it\'s you</h2><div class="field"><label for="mv">6-digit code from your authenticator app</label><input class="input otp" id="mv" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Verify</button></div></form>');
+        break;
+      case "mfa-disable":
+        if (isStaff() && !confirm("Administrators must use two-factor. Turning it off blocks your admin tools. Continue?")) return;
+        if (A.aal() !== "aal2") { toast("Verify with your current code first."); b.dataset.action = "mfa-verify"; b.click(); b.dataset.action = "mfa-disable"; return; }
+        if (await act(function () { return A.unenroll(d.id); }, "Two-factor turned off")) rerender();
+        break;
+      case "signout-all":
+        if (!confirm("Sign out of every device, including this one?")) return;
+        await A.signOut("global"); location.replace("auth.html");
+        break;
+    }
+  });
+
+  view.addEventListener("change", async function (e) {
+    const t = e.target.closest("[data-role-toggle]");
+    if (!t) return;
+    const role = t.dataset.roleToggle, on = t.checked;
+    if ((role === "admin" || role === "super_admin") && on && !confirm("Give " + ROLE_INFO[role].label + " access to this user?")) { t.checked = false; return; }
+    t.disabled = true;
+    const ok = await act(function () { return DB.rpc("set_user_role", { _target: t.dataset.id, _role: role, _enabled: on }); }, (on ? "Added " : "Removed ") + ROLE_INFO[role].label);
+    if (!ok) t.checked = !on;
+    refreshUsers();
+  });
+  async function refreshUsers() {
+    const box = $("users-table");
+    if (box) { try { box.innerHTML = await usersTable(); } catch (err) { toast(err.message); } }
+    else rerender();
+  }
+
+  function exportUsers() {
+    const rows = state.lastUsers || [];
+    const cell = function (x) { let s = String(x == null ? "" : x); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    const lines = [["Name", "Email", "Roles", "Status", "2FA", "Created", "Last sign-in"].map(cell).join(",")].concat(rows.map(function (u) {
+      return [u.full_name, u.email, (u.roles || []).join(" "), u.status, u.mfa_enabled ? "on" : "off", fmtDay(u.created_at), u.last_sign_in_at ? fmtDay(u.last_sign_in_at) : "never"].map(cell).join(",");
+    }));
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = "smartshare-users-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  async function enrollMfa() {
+    let f;
+    try { f = await A.enrollTotp(); } catch (err) { toast(err.message); return; }
+    openModal('<form data-form="mfa-confirm"><h2 id="modal-title">Set up two-factor</h2><input type="hidden" name="id" value="' + esc(f.id) + '">' +
+      "<ol class=\"step-list\"><li>Open your authenticator app and scan this QR code.</li><li>Enter the 6-digit code it shows.</li></ol>" +
+      '<img class="qr mt-20" alt="QR code for your authenticator app" src="' + esc(f.totp.qr_code) + '">' +
+      '<p class="hint mt-20">Can\'t scan? Enter this key instead:</p><p class="secret">' + esc(f.totp.secret) + "</p>" +
+      '<div class="field"><label for="mc">6-digit code</label><input class="input otp" id="mc" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>' +
+      '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Turn on</button></div></form>');
+  }
+
+  // =====================================================================
+  // Forms
+  // =====================================================================
+  async function onSubmit(e) {
+    const form = e.target.closest("form[data-form]");
+    if (!form) return;
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(form).entries());
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    try { await FORMS[form.dataset.form](f, form); }
+    catch (err) { toast(err.message || "Something went wrong."); }
+    finally { if (btn) btn.disabled = false; }
+  }
+  view.addEventListener("submit", onSubmit);
+  $("modal-body").addEventListener("submit", onSubmit);
+
+  const subjectsList = function (s) { return String(s || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 15); };
+  const FORMS = {
+    request: async function (f) {
+      if (!f.subject.trim()) throw new Error("Please enter a subject.");
+      const row = { subject: f.subject.trim().slice(0, 80), details: (f.details || "").trim().slice(0, 2000), preferred_time: (f.preferred_time || "").trim().slice(0, 120) };
+      if (f.tutor_id) row.tutor_id = f.tutor_id;
+      await DB.insert("tutoring_requests", row);
+      closeModal(); toast("Request sent");
+      location.hash = "#student/requests"; route();
+    },
+    schedule: async function (f) {
+      await DB.rpc("schedule_lesson", { _request: f.request, _title: f.title, _starts_at: new Date(f.starts_at).toISOString() });
+      closeModal(); toast("Lesson scheduled. The student can now see it.");
+      location.hash = "#tutor/lessons"; route();
+    },
+    "lesson-notes": async function (f) {
+      await DB.update("lessons", "id=eq." + q(f.id), { notes: f.notes.slice(0, 4000) });
+      closeModal(); toast("Notes saved"); rerender();
+    },
+    feedback: async function (f) {
+      await DB.rpc("give_feedback", { _homework: f.id, _feedback: f.feedback });
+      closeModal(); toast("Feedback saved"); rerender();
+    },
+    homework: async function (f, form) {
+      const file = form.querySelector('input[type="file"]').files[0];
+      if (!file) throw new Error("Choose a file.");
+      if (file.size > 10 * 1024 * 1024) throw new Error("Files must be 10 MB or smaller.");
+      const path = state.me.id + "/" + uuid() + "-" + safeFileName(file.name);
+      await ST.upload("homework", path, file);
+      try {
+        const row = { title: f.title.trim().slice(0, 120), note: (f.note || "").slice(0, 2000), file_path: path, file_name: file.name.slice(0, 200) };
+        if (f.tutor_id) row.tutor_id = f.tutor_id;
+        await DB.insert("homework", row);
+      } catch (err) { await ST.remove("homework", path).catch(function () {}); throw err; }
+      toast("Homework uploaded"); rerender();
+    },
+    "join-code": async function (f) {
+      const c = SSC.cleanRoomCode(f.code);
+      if (!c) throw new Error("Enter a code like abc-defg-hij.");
+      location.href = "meeting.html?room=" + c;
+    },
+    apply: async function (f) {
+      const subjects = subjectsList(f.subjects);
+      if (!subjects.length) throw new Error("List at least one subject.");
+      await DB.rpc("apply_as_tutor", { _subjects: subjects, _qualifications: f.qualifications });
+      toast("Application submitted. An administrator will review it.");
+      await loadIdentity(); rerender();
+    },
+    profile: async function (f) {
+      const vals = { full_name: (f.full_name || "").trim().slice(0, 80) };
+      if ("bio" in f) vals.bio = f.bio.slice(0, 1000);
+      if ("school" in f) vals.school = f.school.slice(0, 120);
+      if ("subjects" in f) vals.subjects = subjectsList(f.subjects);
+      await DB.update("profiles", "id=eq." + state.me.id, vals);
+      toast("Profile saved"); await loadIdentity();
+    },
+    meeting: async function (f) {
+      await DB.rpc("create_meeting", { _title: f.title, _kind: f.kind, _access: f.access, _scheduled_at: f.scheduled_at ? new Date(f.scheduled_at).toISOString() : null });
+      toast("Meeting created. Invite people, then press Start."); rerender();
+    },
+    invite: async function (f, form) {
+      const ok = await DB.rpc("invite_to_meeting", { _meeting: f.id, _email: f.email });
+      toast(ok ? "Invited " + f.email : "No SmartShare account uses that email. Ask them to sign up first.");
+      if (ok) form.querySelector('input[name="email"]').value = "";
+    },
+    recording: async function (f, form) {
+      const file = form.querySelector('input[type="file"]').files[0];
+      if (!file) throw new Error("Choose a file.");
+      if (file.size > 50 * 1024 * 1024) throw new Error("Recordings must be 50 MB or smaller.");
+      const path = f.meeting_id + "/" + uuid() + "-" + safeFileName(file.name);
+      await ST.upload("recordings", path, file);
+      try { await DB.insert("recordings", { meeting_id: f.meeting_id, title: f.title.slice(0, 120), file_path: path }); }
+      catch (err) { await ST.remove("recordings", path).catch(function () {}); throw err; }
+      toast("Recording uploaded"); rerender();
+    },
+    "user-search": async function (f) { state.userQuery = (f.q || "").trim().slice(0, 80); await refreshUsers(); },
+    promote: async function (f) {
+      const rows = await DB.rpc("admin_list_users", { _search: f.email.trim() });
+      const u = rows.find(function (x) { return x.email.toLowerCase() === f.email.trim().toLowerCase(); });
+      if (!u) throw new Error("No account uses that email.");
+      if (!confirm("Give " + ROLE_INFO[f.role].label + " access to " + (u.full_name || u.email) + "?")) return;
+      await DB.rpc("set_user_role", { _target: u.id, _role: f.role, _enabled: true });
+      toast("Access granted"); rerender();
+    },
+    review: async function (f) {
+      await DB.rpc("review_tutor_application", { _application: f.id, _approve: f.approve === "1", _note: f.note || "" });
+      closeModal(); toast(f.approve === "1" ? "Tutor approved" : "Application rejected"); rerender();
+    },
+    password: async function (f, form) {
+      if (f.password.length < 10 || !/[a-z]/i.test(f.password) || !/\d/.test(f.password)) throw new Error("Use at least 10 characters with letters and numbers.");
+      if (f.password !== f.confirm) throw new Error("The passwords don't match.");
+      await A.updateUser({ password: f.password });
+      form.reset(); toast("Password changed");
+    },
+    email: async function (f, form) {
+      await A.updateUser({ email: f.email.trim() }, "app.html");
+      form.reset(); toast("Check both inboxes to confirm the change.");
+    },
+    "mfa-confirm": async function (f) {
+      await A.verifyTotp(f.id, f.code);
+      closeModal(); toast("Two-factor authentication is on"); rerender();
+    },
+    "mfa-verify": async function (f) {
+      const factor = A.verifiedFactor();
+      if (!factor) throw new Error("Set up two-factor first.");
+      await A.verifyTotp(factor.id, f.code);
+      closeModal(); toast("Verified"); rerender();
+    }
+  };
+
+  boot();
+})();

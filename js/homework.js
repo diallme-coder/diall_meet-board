@@ -42,22 +42,8 @@
     target.appendChild(box);
   }
 
-  // Admin permission (preview mode): "Use AI Homework Help".
-  function applyPolicy() {
-    const r = SSCPolicy.can("ai.help");
-    ["solver-form", "ai-form"].forEach(function (id) {
-      const form = $(id);
-      form.querySelectorAll("input, textarea, select, button").forEach(function (el) { el.disabled = !r.ok; });
-      let note = form.querySelector(".locked-note");
-      if (!r.ok && !note) { note = document.createElement("p"); note.className = "locked-note"; form.prepend(note); }
-      if (note) { note.textContent = r.reason; note.hidden = r.ok; }
-    });
-  }
-  window.addEventListener("ssc:policy", applyPolicy);
-
   $("solver-form").addEventListener("submit", function (e) {
     e.preventDefault();
-    if (!SSCPolicy.can("ai.help").ok) return;
     const q = $("solver-input").value;
     const res = SSCSolver.solve(q);
     renderSolution(res, $("solver-out"));
@@ -76,7 +62,6 @@
 
   $("ai-form").addEventListener("submit", async function (e) {
     e.preventDefault();
-    if (!SSCPolicy.can("ai.help").ok) return;
     const question = qBox.value.trim();
     const out = $("ai-out");
     $("ai-error").textContent = "";
@@ -152,7 +137,6 @@
       ul.appendChild(li);
     });
   }
-  applyPolicy();
   $("clear-history").addEventListener("click", function () { SSC.store("homework", []); renderHistory(); SSC.toast("History cleared"); });
   renderHistory();
 })();

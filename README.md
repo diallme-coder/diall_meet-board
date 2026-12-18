@@ -45,46 +45,53 @@ If the site is opened without the server (for example on GitHub Pages), meetings
 | Meeting chat, raise hand, participant list | ✅ Works now | Over the WebRTC data channel |
 | Document sharing (PDF, images, text, up to 10 MB) | ✅ Works now | Sent peer to peer in chunks and never uploaded |
 | Math step solver (linear equations, fractions) | ✅ Works now | Runs in the browser, no `eval` |
-| Tutor search and filters | ✅ Works now | Uses sample tutor profiles |
-| Booking requests, homework history | ✅ Works now (this tab only) | Stored in `sessionStorage` |
-| Dashboards for all 4 roles | 🟦 Sample data | Layout and interactions are done; data comes from `js/data.js` |
+| Tutor directory | ✅ Works now | Approved tutors from the database |
 | TURN relay for very strict networks | 🟧 Needs a TURN provider | Set the `TURN_*` variables |
 | Large meetings (more than ~6 cameras) | 🟧 Needs a media server (SFU) | |
-| Sign-in, accounts, role-based access | 🟧 Needs backend | |
 | AI tutor answers | 🟧 Needs backend | Server-side AI API (`HOMEWORK_API` in `js/homework.js`) |
 | Bookings sent to tutors, payments, email | 🟧 Needs backend | |
 | Recording, transcripts, captions | 🟧 Needs backend | Media server plus storage |
 | Waiting room, host controls, saved chat | 🟧 Needs backend | |
-| Admin console: enable/disable users and each of their roles, role permissions, admins, reports | ✅ Works now (this browser) | Admin and super admin rules, live enforcement, Preview as |
-| Real admin sign-in and server-side enforcement of roles | 🟧 Needs backend | |
-| Admin security policies (MFA, retention, consent) | 🟧 Needs backend | Shown read-only until enforced on the server |
+| Sign-up, login, Google, email verification, password reset, profile, two-factor | ✅ Works now | Supabase Auth (complete the setup steps below) |
+| 5 roles with separate dashboards, enforced by Row Level Security | ✅ Works now | Super Admin, Administrator, Tutor, Student, Professional |
+| Tutor approval, tutoring requests, lessons, homework, recordings | ✅ Works now | Private Storage buckets |
+| Private meetings (invited and signed-in users only) | ✅ Works now | Checked by the server through the database |
 
 In the interface, every feature carries one of the badges **Works now**, **Needs backend** or **Sample data**.
 
-## Roles and permissions (Admin console)
+## Accounts, roles and security (Supabase)
 
-Open **Admin** in the menu (`admin.html`).
+Sign-in and permissions run on **Supabase Auth + PostgreSQL with Row Level Security** (project `smartshare-classroom`). The rules live in the database, so hiding a button is never the only protection. Schema and policies: `supabase/migrations/`.
 
-| Who | Can do |
+| Role | Dashboard and permissions |
 |---|---|
-| **Simple user** | Holds any mix of the Student, Tutor and Professional roles. Can do what those roles allow |
-| **Admin** | Turn simple users' accounts and each of their roles on or off (one at a time, **All on / All off**, or in bulk), edit Student/Tutor/Professional permissions, run reports. Cannot touch admins or super admins |
-| **Super admin** | Everything an admin can, plus: manage admins and super admins, turn a role off for the whole platform, decide what admins may do (delegation), super-admin-only reports, reset. There is always at least one super admin |
+| **Student** | Request tutoring (any tutor or a chosen one), join private lessons and invited meetings, upload homework (private files), read tutor feedback, apply to become a tutor |
+| **Tutor / Teacher** | Only after an administrator approves their application. Accept or decline requests, schedule lessons (each creates a private meeting), keep lesson notes, review homework sent to them, host meetings, upload recordings, edit their public profile |
+| **Professional** | Host private meetings and presentations, invite people by email, upload and share recordings |
+| **Administrator** | Users (search, add or remove Student/Tutor/Professional roles, suspend or reactivate), tutor approvals, operations overview, audit log, CSV export. **Two-factor sign-in required** |
+| **Super Admin** | Everything an administrator can do, plus grant or remove Administrator and Super Admin access. There is always at least one super admin |
 
-A user can do something only if their account is enabled, they hold a role that is on (for them and platform-wide), and that role has the permission. Permissions: start/join meetings, share screen, camera and mic, draw on the whiteboard, share files, chat, AI Homework Help, book tutors, appear in tutor search, view recordings.
+**How it is enforced:**
+- Every table has RLS. Roles, statuses, approvals and feedback can only change through `SECURITY DEFINER` functions that check the caller, never by direct writes.
+- **No self-escalation.** Sign-up can only create Student or Professional, or a *pending* tutor application. Nobody can change their own roles. Only super admins grant admin access. Tutor access requires an approved application.
+- **Two-factor sign-in for admins.** Admin functions and admin reads require a session verified with two-factor sign-in (JWT `aal2`). A stolen admin password alone isn't enough.
+- **Admins can't see private content.** Meetings, lessons, homework files and recordings are readable only by the people involved. Admins see accounts, roles and counts only. Super admins can't see this content either.
+- **Private meetings.** The meeting server asks the database (`join_meeting`) as the signed-in user before handing out a one-time entry ticket. Uninvited or signed-out people can't connect. Quick rooms started from the homepage stay open to anyone with the code.
+- **Private files.** Homework and recordings are kept in private Storage buckets, with folder-based policies, size limits and file type allow-lists. Files are opened through 2-minute signed links.
+- Every admin action is written to the audit log. Profile columns users can edit are limited to their name, bio, school and subjects.
+- Helper functions that take another user's ID are kept in a non-API `private` schema.
 
-Changes apply straight away across the site, including **inside a running meeting**: turn off screen sharing or camera and it stops. Use **Preview as** on any user to browse the site exactly as they would.
+Verified with 41 database tests run as each role. Some examples: a student can't insert an admin role, an admin without two-factor sign-in is blocked, an admin can't grant admin, an admin with two-factor sees 0 homework, lessons and recordings, and uninvited users are denied a meeting.
 
-**Reports** (ideas adapted from directory-management report tools such as ManageEngine ADManager Plus):
-- A searchable library of 19 reports in 5 categories: Users, Roles, Permissions, Administrators, and Access reviews. Examples: inactive users, never signed in, no MFA, users with no active role, who can / who is blocked from a permission, privileged access review, and disabled accounts that still hold roles
-- Filters on each report, for example the inactive period, role or permission
-- Act from the report: select users and enable or disable their accounts or all their roles
-- Export to CSV (protected against spreadsheet formula injection), or Print / Save as PDF
-- Schedules (daily, weekly or monthly to an email address) are saved now; sending them needs email on the server
-- Delegation: super admins choose whether admins may run reports, and some reports are super admin only
-- Every change is recorded in the **Activity log**
+### One-time setup in the Supabase dashboard (project `smartshare-classroom`)
 
-> **Needs backend:** real sign-in for admins and super admins, and enforcing these rules on the server. In this preview, the policy is stored in the browser (`localStorage`, see `js/policy.js`) and "Signed in as Admin / Super admin" is a switch. The server should expose the same model (`GET/PATCH /api/users/:id`, `/api/roles`, with checks on every request) and the client should load it instead.
+1. **Authentication → URL Configuration:** set Site URL to `https://smartshare-classroom.onrender.com` and add `https://smartshare-classroom.onrender.com/**` to Redirect URLs. Without this, email links point to localhost.
+2. **Authentication → Emails → SMTP Settings:** add your own SMTP provider (for example Resend, SendGrid or Gmail). Supabase's built-in email only reaches your team members' addresses and is heavily rate-limited, so other users won't receive verification or reset emails until this is set.
+3. **Authentication → Sign In / Providers → Google:** turn it on and paste a Google OAuth client ID and secret from Google Cloud Console. The authorized redirect URI is `https://jictreknoeqqfnzwzpvy.supabase.co/auth/v1/callback`.
+4. **Authentication → Sign In / Providers → Email:** keep "Confirm email" on, set the minimum password length to 10, and turn on leaked-password protection if your plan has it.
+5. **Make yourself super admin.** Register on the site, then run this in the SQL editor:
+   `select public.bootstrap_super_admin('you@example.com');`
+   It only works while no super admin exists, and the app can't call it. Then sign in and turn on two-factor under **Account & security**.
 
 ## Project structure
 
@@ -94,7 +101,6 @@ index.html        Homepage
 meeting.html      Lobby, meeting room, and the screen shown after leaving
 tutors.html       Find a tutor
 homework.html     Math step solver and AI tutor
-dashboard.html    Student / Tutor / Professional / Admin dashboards (#student, #tutor, ...)
 css/styles.css    Design system (navy, blue, white)
 css/meeting.css   Meeting room styles
 js/common.js      Header, footer, toasts, escaping, secure room codes
@@ -103,12 +109,13 @@ js/whiteboard.js  Whiteboard engine
 js/solver.js      Equation and fraction solver
 js/homework.js    Homework page and AI endpoint hook
 js/tutors.js      Tutor search and booking
-js/dashboard.js   Role dashboards
-js/policy.js      Roles, permissions, admin vs super admin rules, checks used by every page
-js/admin.js       Admin console: users, role permissions, administrators, activity log
-js/admin-reports.js  Admin console: report library, actions, export, schedules
-admin.html        Admin console
-js/data.js        SAMPLE DATA (replace with API calls)
+auth.html         Login, registration, Google, email links, password reset, two-factor
+app.html          Signed-in app: separate dashboard and menu per role, Account & security
+js/config.js      Supabase URL and publishable key (public by design)
+js/supa.js        Small dependency-free Supabase client (Auth, REST/RPC, Storage, MFA)
+js/auth.js        Login page logic
+js/app.js         Role dashboards
+supabase/migrations/  Database schema, RLS policies, secure functions, storage policies
 ```
 
 ## Security and privacy

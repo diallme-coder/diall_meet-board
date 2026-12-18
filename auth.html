@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://jictreknoeqqfnzwzpvy.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <title>Sign in — SmartShare Classroom</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body class="auth-body">
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <div class="auth-shell">
+    <aside class="auth-brand" aria-label="About SmartShare Classroom">
+      <a class="brand" href="index.html">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="m9 10 2 2 4-4"/></svg></span>
+        SmartShare Classroom
+      </a>
+      <div class="auth-pitch">
+        <h2>Learn, teach and present, securely.</h2>
+        <ul class="auth-points">
+          <li>Private meetings only invited people can enter</li>
+          <li>Homework and recordings visible only to the people involved</li>
+          <li>Two-factor sign-in, required for administrators</li>
+          <li>Tutors are reviewed and approved before they teach</li>
+        </ul>
+      </div>
+      <p class="auth-foot">Your data is protected by row-level security on our servers.</p>
+    </aside>
+
+    <main id="main" class="auth-main">
+      <div class="auth-card" id="auth-card">
+        <div id="auth-alert" class="auth-alert" role="alert" hidden></div>
+
+        <!-- Sign in / Create account tabs -->
+        <div class="auth-tabs" role="tablist" aria-label="Account" id="auth-tabs">
+          <button role="tab" type="button" id="tab-signin" aria-controls="view-signin" aria-selected="true">Sign in</button>
+          <button role="tab" type="button" id="tab-signup" aria-controls="view-signup" aria-selected="false" tabindex="-1">Create account</button>
+        </div>
+
+        <!-- SIGN IN -->
+        <section id="view-signin" class="auth-view" role="tabpanel" aria-labelledby="tab-signin">
+          <h1>Welcome back</h1>
+          <p class="muted">Sign in to your SmartShare Classroom account.</p>
+          <button class="btn btn-google" type="button" data-google>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>
+            Continue with Google
+          </button>
+          <div class="divider"><span>or</span></div>
+          <form id="signin-form" novalidate>
+            <div class="field">
+              <label for="si-email">Email</label>
+              <input class="input" id="si-email" type="email" autocomplete="email" required>
+            </div>
+            <div class="field">
+              <div class="label-row"><label for="si-password">Password</label><button type="button" class="link-btn" data-view="forgot">Forgot password?</button></div>
+              <div class="pw-wrap">
+                <input class="input" id="si-password" type="password" autocomplete="current-password" required>
+                <button type="button" class="pw-toggle" data-toggle="si-password" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+          </form>
+        </section>
+
+        <!-- SIGN UP -->
+        <section id="view-signup" class="auth-view" role="tabpanel" aria-labelledby="tab-signup" hidden>
+          <h1>Create your account</h1>
+          <p class="muted">Choose how you'll use SmartShare. You can add roles later.</p>
+          <form id="signup-form" novalidate>
+            <fieldset class="role-pick">
+              <legend>I am a…</legend>
+              <label class="role-opt"><input type="radio" name="account_type" value="student" checked><span><strong>Student</strong><small>Get tutoring and join lessons</small></span></label>
+              <label class="role-opt"><input type="radio" name="account_type" value="tutor"><span><strong>Tutor / Teacher</strong><small>Teach after a quick approval</small></span></label>
+              <label class="role-opt"><input type="radio" name="account_type" value="professional"><span><strong>Professional</strong><small>Host meetings and presentations</small></span></label>
+            </fieldset>
+            <div class="field">
+              <label for="su-name">Full name</label>
+              <input class="input" id="su-name" autocomplete="name" maxlength="80" required>
+            </div>
+            <div class="field">
+              <label for="su-email">Email</label>
+              <input class="input" id="su-email" type="email" autocomplete="email" required>
+            </div>
+            <div class="field">
+              <label for="su-password">Password</label>
+              <div class="pw-wrap">
+                <input class="input" id="su-password" type="password" autocomplete="new-password" minlength="10" required aria-describedby="pw-meter-text">
+                <button type="button" class="pw-toggle" data-toggle="su-password" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+              <div class="pw-meter" aria-hidden="true"><span id="pw-meter-bar"></span></div>
+              <span class="hint" id="pw-meter-text">At least 10 characters, with letters and numbers.</span>
+            </div>
+            <div id="tutor-fields" hidden>
+              <div class="field">
+                <label for="su-subjects">Subjects you teach</label>
+                <input class="input" id="su-subjects" maxlength="300" placeholder="Math, Physics, French">
+                <span class="hint">Separate subjects with commas.</span>
+              </div>
+              <div class="field">
+                <label for="su-qual">Qualifications and experience</label>
+                <textarea class="input" id="su-qual" maxlength="2000" rows="3"></textarea>
+              </div>
+              <p class="notice notice-info">An administrator reviews every tutor before they can accept students.</p>
+            </div>
+            <label class="check-row"><input type="checkbox" id="su-terms" required> I agree to use SmartShare responsibly and to keep other people's information private.</label>
+            <button class="btn btn-primary btn-block" type="submit">Create account</button>
+          </form>
+          <div class="divider"><span>or</span></div>
+          <button class="btn btn-google" type="button" data-google>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2 3.5-5.1 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.8 3.6-4.9 6.7-4.9z"/></svg>
+            Sign up with Google (as a student)
+          </button>
+        </section>
+
+        <!-- CHECK EMAIL -->
+        <section id="view-sent" class="auth-view" hidden>
+          <div class="big-icon" aria-hidden="true">✉️</div>
+          <h1>Check your email</h1>
+          <p id="sent-text">We sent a confirmation link. Open it to verify your email and finish signing in.</p>
+          <button class="btn btn-outline btn-block" type="button" id="resend">Resend the email</button>
+          <button class="link-btn mt-20" type="button" data-view="signin">Back to sign in</button>
+        </section>
+
+        <!-- FORGOT -->
+        <section id="view-forgot" class="auth-view" hidden>
+          <h1>Reset your password</h1>
+          <p class="muted">Enter your email and we'll send a secure link to choose a new password.</p>
+          <form id="forgot-form" novalidate>
+            <div class="field">
+              <label for="fp-email">Email</label>
+              <input class="input" id="fp-email" type="email" autocomplete="email" required>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Send reset link</button>
+          </form>
+          <button class="link-btn mt-20" type="button" data-view="signin">Back to sign in</button>
+        </section>
+
+        <!-- NEW PASSWORD (after recovery link) -->
+        <section id="view-reset" class="auth-view" hidden>
+          <h1>Choose a new password</h1>
+          <form id="reset-form" novalidate>
+            <div class="field">
+              <label for="np-password">New password</label>
+              <div class="pw-wrap">
+                <input class="input" id="np-password" type="password" autocomplete="new-password" minlength="10" required>
+                <button type="button" class="pw-toggle" data-toggle="np-password" aria-label="Show password" aria-pressed="false">Show</button>
+              </div>
+              <span class="hint">At least 10 characters, with letters and numbers.</span>
+            </div>
+            <div class="field">
+              <label for="np-confirm">Confirm new password</label>
+              <input class="input" id="np-confirm" type="password" autocomplete="new-password" required>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Save password</button>
+          </form>
+        </section>
+
+        <!-- TWO-FACTOR -->
+        <section id="view-mfa" class="auth-view" hidden>
+          <div class="big-icon" aria-hidden="true">🔐</div>
+          <h1>Two-factor verification</h1>
+          <p class="muted">Enter the 6-digit code from your authenticator app.</p>
+          <form id="mfa-form" novalidate>
+            <div class="field">
+              <label for="mfa-code">Verification code</label>
+              <input class="input otp" id="mfa-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" required>
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">Verify</button>
+          </form>
+          <button class="link-btn mt-20" type="button" id="mfa-cancel">Use a different account</button>
+        </section>
+      </div>
+      <p class="auth-legal"><a href="index.html">← Back to home</a></p>
+    </main>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supa.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

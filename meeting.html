@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://jictreknoeqqfnzwzpvy.supabase.co; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <title>Meeting — SmartShare Classroom</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -38,7 +38,7 @@
 
         <div class="lobby-form card">
           <h1 id="lobby-title">Ready to join?</h1>
-          <p class="muted">Meeting code <strong id="lobby-code" class="code"></strong></p>
+          <p class="muted">Meeting code <strong id="lobby-code" class="code"></strong> <span id="lobby-private" class="badge badge-live" hidden>Private · you're invited</span></p>
           <form id="lobby-form" novalidate>
             <div class="field">
               <label for="display-name">Your name</label>
@@ -62,7 +62,7 @@
           </form>
           <div class="notice notice-info mt-20" id="mode-online" hidden>
             <span class="badge badge-live">Works now</span>
-            <strong>Anyone with this code joins this same room</strong>, from any phone, tablet or computer. Share the invite link or the code.
+            <strong>Quick rooms:</strong> anyone with the code joins this room from any device. <strong>Scheduled meetings and lessons</strong> created from your dashboard are private: only invited, signed-in people can enter.
           </div>
           <div class="notice notice-backend mt-20" id="mode-local" hidden>
             <span class="badge badge-backend">Needs server</span>
@@ -233,7 +233,8 @@
   </svg>
 
   <script src="js/common.js"></script>
-  <script src="js/policy.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supa.js"></script>
   <script src="js/whiteboard.js"></script>
   <script src="js/meeting.js"></script>
 </body>
