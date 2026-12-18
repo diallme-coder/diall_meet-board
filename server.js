@@ -61,7 +61,8 @@ function iceServers() {
 // ---------- Static files ----------
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
-  ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".md": "text/plain; charset=utf-8"
+  ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".md": "text/plain; charset=utf-8",
+  ".woff": "font/woff", ".woff2": "font/woff2"
 };
 const PUBLIC_DIRS = ["css", "js", "assets"];
 const SECURITY_HEADERS = {
@@ -77,14 +78,15 @@ function serveStatic(req, res, urlPath) {
   let rel = decodeURIComponent(urlPath).replace(/^\/+/, "");
   if (rel === "") rel = "index.html";
   const top = rel.split("/")[0];
-  const allowed = (/^[a-z]+\.html$/.test(rel)) || (PUBLIC_DIRS.includes(top) && rel.split("/").length === 2);
+  const depth = rel.split("/").length;
+  const allowed = (/^[a-z]+\.html$/.test(rel)) || (PUBLIC_DIRS.includes(top) && (depth === 2 || (rel.startsWith("assets/fonts/") && depth === 3)));
   const file = path.join(ROOT, rel);
   if (!allowed || !file.startsWith(ROOT + path.sep) || !TYPES[path.extname(file)]) return notFound(res);
   fs.readFile(file, (err, data) => {
     if (err) return notFound(res);
     res.writeHead(200, Object.assign({
       "Content-Type": TYPES[path.extname(file)],
-      "Cache-Control": rel.endsWith(".html") ? "no-cache" : "public, max-age=300"
+      "Cache-Control": rel.endsWith(".html") ? "no-cache" : (rel.startsWith("assets/fonts/") ? "public, max-age=31536000, immutable" : "public, max-age=300")
     }, SECURITY_HEADERS));
     res.end(req.method === "HEAD" ? undefined : data);
   });
