@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <title>Find a Tutor — SmartShare Classroom</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header id="site-header"></header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <h1>Find a tutor</h1>
+        <p>Search by subject, level, price and availability. Book a session or start a free intro call.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="status-legend mb-20" role="note">
+          <span><span class="badge badge-live">Works now</span> search and filters</span>
+          <span><span class="badge badge-demo">Sample data</span> tutor profiles</span>
+          <span><span class="badge badge-backend">Needs backend</span> real profiles, booking confirmation, payments, reviews</span>
+        </div>
+
+        <form class="card filters" id="filters" role="search" aria-label="Filter tutors">
+          <div class="field mb-0">
+            <label for="q">Subject or name</label>
+            <input class="input" id="q" type="search" placeholder="e.g. Calculus, Python, French">
+          </div>
+          <div class="field mb-0">
+            <label for="level">Level</label>
+            <select class="input" id="level">
+              <option value="">Any level</option>
+              <option>Elementary</option>
+              <option>Middle school</option>
+              <option>High school</option>
+              <option>College</option>
+              <option>Professional</option>
+            </select>
+          </div>
+          <div class="field mb-0">
+            <label for="price">Max price per hour</label>
+            <select class="input" id="price">
+              <option value="">Any price</option>
+              <option value="25">$25 or less</option>
+              <option value="35">$35 or less</option>
+              <option value="50">$50 or less</option>
+            </select>
+          </div>
+          <div class="field mb-0">
+            <label for="avail">Available</label>
+            <select class="input" id="avail">
+              <option value="">Any time</option>
+              <option>Today</option>
+              <option>Tomorrow</option>
+              <option>This week</option>
+            </select>
+          </div>
+        </form>
+
+        <p class="muted mt-20" id="result-count" role="status" aria-live="polite"></p>
+        <div class="grid grid-3" id="tutor-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="book-dialog" aria-labelledby="book-title">
+    <form class="dialog-body" id="book-form" method="dialog" novalidate>
+      <h2 id="book-title">Book a session</h2>
+      <p class="muted" id="book-who"></p>
+      <div class="field">
+        <label for="book-topic">What do you need help with?</label>
+        <input class="input" id="book-topic" maxlength="120" required>
+      </div>
+      <div class="grid grid-2">
+        <div class="field">
+          <label for="book-date">Date</label>
+          <input class="input" id="book-date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="book-time">Time</label>
+          <input class="input" id="book-time" type="time" required>
+        </div>
+      </div>
+      <span class="hint" id="book-error" role="alert"></span>
+      <div class="notice notice-backend">
+        <span class="badge badge-backend">Needs backend</span>
+        Your request is saved in this browser only and shows on your Student dashboard. Sending it to the tutor, payments and calendar invites need a server.
+      </div>
+      <div class="dialog-actions">
+        <button class="btn btn-outline" type="button" id="book-cancel">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save request</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer id="site-footer"></footer>
+  <script src="js/common.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/tutors.js"></script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <title>AI Homework Help — SmartShare Classroom</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header id="site-header"></header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <h1>AI Homework Help</h1>
+        <p>Get guided, step-by-step help that teaches you how to solve a problem, not just the answer.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container ai-layout">
+        <div class="grid">
+          <!-- Working now: local math solver -->
+          <section class="card" aria-labelledby="solver-title">
+            <div class="card-head">
+              <h2 id="solver-title" class="h3">Math step solver</h2>
+              <span class="badge badge-live">Works now</span>
+            </div>
+            <p>Solves linear equations and arithmetic with fractions, step by step, right in your browser.</p>
+            <form id="solver-form" novalidate>
+              <div class="field">
+                <label for="solver-input">Equation or expression</label>
+                <input class="input code" id="solver-input" maxlength="200" autocomplete="off" spellcheck="false" placeholder="3(x - 2) = 2x + 5" aria-describedby="solver-hint">
+                <span class="hint" id="solver-hint">Examples: <button type="button" class="link-btn" data-example="2x + 3 = 11">2x + 3 = 11</button>, <button type="button" class="link-btn" data-example="3(x - 2) = 2x + 5">3(x - 2) = 2x + 5</button>, <button type="button" class="link-btn" data-example="3/4 + 2/3">3/4 + 2/3</button></span>
+              </div>
+              <button class="btn btn-primary" type="submit">Show steps</button>
+            </form>
+            <div id="solver-out" class="mt-20" aria-live="polite"></div>
+          </section>
+
+          <!-- Needs backend: AI tutor -->
+          <section class="card" aria-labelledby="ai-title">
+            <div class="card-head">
+              <h2 id="ai-title" class="h3">Ask the AI tutor</h2>
+              <span class="badge badge-backend">Needs backend</span>
+            </div>
+            <form id="ai-form" novalidate>
+              <div class="grid grid-2">
+                <div class="field">
+                  <label for="ai-subject">Subject</label>
+                  <select class="input" id="ai-subject">
+                    <option>Math</option><option>Science</option><option>English &amp; writing</option>
+                    <option>History &amp; social studies</option><option>Computer science</option><option>Languages</option><option>Other</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ai-level">Level</label>
+                  <select class="input" id="ai-level">
+                    <option>Elementary</option><option>Middle school</option><option selected>High school</option><option>College</option>
+                  </select>
+                </div>
+              </div>
+              <fieldset class="field fieldset">
+                <legend>How should the tutor help?</legend>
+                <label class="radio"><input type="radio" name="mode" value="explain" checked> Explain step by step</label>
+                <label class="radio"><input type="radio" name="mode" value="hint"> Just give me a hint</label>
+                <label class="radio"><input type="radio" name="mode" value="check"> Check my answer</label>
+              </fieldset>
+              <div class="field">
+                <label for="ai-question">Your question</label>
+                <textarea class="input" id="ai-question" maxlength="4000" placeholder="Paste the problem and tell us where you're stuck." aria-describedby="ai-count ai-privacy"></textarea>
+                <span class="hint" id="ai-count">0 / 4000</span>
+                <span class="hint" id="ai-privacy">Don't include your full name, address or other personal details.</span>
+              </div>
+              <span class="hint" id="ai-error" role="alert"></span>
+              <button class="btn btn-primary" type="submit">Get help</button>
+            </form>
+            <div id="ai-out" class="mt-20" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <aside class="grid" aria-label="About homework help">
+          <section class="card">
+            <h2 class="h3">How it helps you learn</h2>
+            <ol class="step-list">
+              <li>Restates the problem in plain words.</li>
+              <li>Shows one step at a time, with the reason for each step.</li>
+              <li>Asks you to try the next step before revealing it.</li>
+              <li>Checks your final answer and points out mistakes.</li>
+            </ol>
+          </section>
+          <section class="card">
+            <h2 class="h3">Academic honesty</h2>
+            <p class="mb-0">Use the AI tutor to understand your work, not to replace it. Follow your school's rules on AI tools, and ask a tutor when you need a person.</p>
+            <a class="btn btn-outline btn-sm mt-20" href="tutors.html">Find a human tutor</a>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2 class="h3">Your recent questions</h2><span class="badge badge-live">Works now</span></div>
+            <ul class="list" id="history"></ul>
+            <p class="hint mb-0">Saved only in this browser tab. Clear it any time.</p>
+            <button class="btn btn-outline btn-sm mt-20" type="button" id="clear-history">Clear history</button>
+          </section>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script src="js/common.js"></script>
+  <script src="js/solver.js"></script>
+  <script src="js/homework.js"></script>
+</body>
+</html>

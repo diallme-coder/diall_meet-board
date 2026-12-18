@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <title>Meeting — SmartShare Classroom</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/meeting.css">
+</head>
+<body class="meeting-body">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header id="site-header"></header>
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="main">
+    <!-- ============ LOBBY ============ -->
+    <section id="lobby" class="lobby" aria-labelledby="lobby-title">
+      <div class="container lobby-grid">
+        <div class="lobby-preview">
+          <div class="tile tile-lobby">
+            <video id="lobby-video" autoplay playsinline muted aria-label="Your camera preview"></video>
+            <div class="tile-avatar" id="lobby-avatar" aria-hidden="true">?</div>
+            <div class="tile-name">Camera is off</div>
+          </div>
+          <div class="lobby-controls" role="group" aria-label="Device controls">
+            <button class="ctl" type="button" id="lobby-mic" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic-off"/></svg><span>Mic off</span>
+            </button>
+            <button class="ctl" type="button" id="lobby-cam" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam-off"/></svg><span>Camera off</span>
+            </button>
+          </div>
+          <p class="hint lobby-hint" id="lobby-device-msg">Your camera and microphone stay off until you turn them on.</p>
+        </div>
+
+        <div class="lobby-form card">
+          <h1 id="lobby-title">Ready to join?</h1>
+          <p class="muted">Meeting code <strong id="lobby-code" class="code"></strong></p>
+          <form id="lobby-form" novalidate>
+            <div class="field">
+              <label for="display-name">Your name</label>
+              <input class="input" id="display-name" maxlength="40" autocomplete="name" required aria-describedby="name-error">
+              <span class="hint" id="name-error" role="alert"></span>
+            </div>
+            <div class="field">
+              <label for="role-select">Joining as</label>
+              <select class="input" id="role-select">
+                <option value="Student">Student</option>
+                <option value="Tutor">Tutor</option>
+                <option value="Professional">Professional</option>
+                <option value="Guest">Guest</option>
+              </select>
+            </div>
+            <div class="row">
+              <button class="btn btn-primary" type="submit">Join meeting</button>
+              <button class="btn btn-outline" type="button" id="copy-link-lobby">Copy invite link</button>
+            </div>
+          </form>
+          <div class="notice notice-info mt-20">
+            <strong>How to test now:</strong> open this same meeting link in a second browser tab. Video, audio, screen sharing, chat, whiteboard and files work between tabs on this device.
+          </div>
+          <div class="notice notice-backend mt-20">
+            <span class="badge badge-backend">Needs backend</span>
+            Joining from another computer or phone needs a signaling server plus STUN/TURN servers. See the <a href="https://github.com/diallme-coder/diall_meet-board#backend-integration-plan" rel="noopener">integration plan</a>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ROOM ============ -->
+    <section id="room" class="room" hidden aria-label="Meeting room">
+      <div class="room-top">
+        <div class="room-title">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>Meeting <strong id="room-code" class="code"></strong></span>
+          <span class="room-timer" id="room-timer" aria-label="Meeting duration">00:00</span>
+        </div>
+        <div class="view-switch" role="group" aria-label="Main stage view">
+          <button type="button" class="view-btn" data-view="grid" aria-pressed="true">Gallery</button>
+          <button type="button" class="view-btn" data-view="screen" aria-pressed="false" disabled>Screen</button>
+          <button type="button" class="view-btn" data-view="board" aria-pressed="false">Whiteboard</button>
+          <button type="button" class="view-btn" data-view="doc" aria-pressed="false" disabled>Document</button>
+        </div>
+        <button class="btn btn-ghost-light btn-sm" type="button" id="copy-link-room">Copy invite link</button>
+      </div>
+
+      <div class="room-body">
+        <div class="stage" id="stage" data-mode="grid">
+          <div class="focus" id="focus">
+            <!-- Screen share -->
+            <div class="focus-pane" id="pane-screen" hidden>
+              <video id="screen-video" autoplay playsinline muted aria-label="Shared screen"></video>
+              <div class="focus-label" id="screen-label"></div>
+            </div>
+
+            <!-- Whiteboard -->
+            <div class="focus-pane pane-board" id="pane-board" hidden>
+              <div class="board-toolbar" role="toolbar" aria-label="Whiteboard tools">
+                <div class="tool-group" role="group" aria-label="Tool">
+                  <button type="button" class="tool" data-tool="pen" aria-pressed="true">Pen</button>
+                  <button type="button" class="tool" data-tool="highlighter" aria-pressed="false">Highlighter</button>
+                  <button type="button" class="tool" data-tool="text" aria-pressed="false">Text</button>
+                  <button type="button" class="tool" data-tool="eraser" aria-pressed="false">Eraser</button>
+                </div>
+                <div class="tool-group" role="radiogroup" aria-label="Color" id="color-group"></div>
+                <label class="tool-size">Size
+                  <input type="range" id="board-size" min="2" max="24" value="4">
+                </label>
+                <div class="tool-group">
+                  <button type="button" class="tool" id="board-undo">Undo</button>
+                  <button type="button" class="tool" id="board-clear">Clear</button>
+                  <button type="button" class="tool" id="board-export">Save PNG</button>
+                </div>
+              </div>
+              <div class="board-wrap">
+                <canvas id="board" width="1600" height="900" role="img" aria-label="Shared whiteboard. Draw with a mouse, pen or touch. Use the Text tool to add typed text."></canvas>
+              </div>
+            </div>
+
+            <!-- Document -->
+            <div class="focus-pane pane-doc" id="pane-doc" hidden>
+              <div class="doc-bar">
+                <strong id="doc-title">Document</strong>
+                <span class="muted" id="doc-meta"></span>
+                <a class="btn btn-outline btn-sm" id="doc-download" download>Download</a>
+              </div>
+              <div class="doc-view" id="doc-view"></div>
+            </div>
+          </div>
+
+          <div class="tiles" id="tiles" aria-label="Participants video"></div>
+        </div>
+
+        <!-- Side panel -->
+        <aside class="side" id="side" hidden aria-label="Meeting panel">
+          <div class="side-tabs" role="tablist" aria-label="Panels">
+            <button role="tab" type="button" id="tab-chat" aria-controls="panel-chat" aria-selected="true">Chat</button>
+            <button role="tab" type="button" id="tab-people" aria-controls="panel-people" aria-selected="false" tabindex="-1">People <span id="people-count">1</span></button>
+            <button role="tab" type="button" id="tab-files" aria-controls="panel-files" aria-selected="false" tabindex="-1">Files</button>
+            <button role="tab" type="button" id="tab-info" aria-controls="panel-info" aria-selected="false" tabindex="-1">Info</button>
+            <button type="button" class="side-close" id="side-close" aria-label="Close panel">&times;</button>
+          </div>
+
+          <div role="tabpanel" id="panel-chat" aria-labelledby="tab-chat" class="panel panel-chat">
+            <ol class="chat-log" id="chat-log" aria-label="Chat messages"></ol>
+            <form class="chat-form" id="chat-form">
+              <label for="chat-input" class="sr-only">Message</label>
+              <input class="input" id="chat-input" maxlength="1000" autocomplete="off" placeholder="Send a message to everyone">
+              <button class="btn btn-primary btn-sm" type="submit">Send</button>
+            </form>
+            <p class="hint panel-note"><span class="badge badge-backend">Needs backend</span> Chat history is not saved after the meeting.</p>
+          </div>
+
+          <div role="tabpanel" id="panel-people" aria-labelledby="tab-people" class="panel" hidden>
+            <ul class="people" id="people-list"></ul>
+          </div>
+
+          <div role="tabpanel" id="panel-files" aria-labelledby="tab-files" class="panel" hidden>
+            <label class="btn btn-primary btn-sm file-btn">
+              Share a file
+              <input type="file" id="file-input" class="sr-only" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.md,.csv">
+            </label>
+            <p class="hint">PDF, images, or text up to 10&nbsp;MB. Files go straight to people in this meeting and are never uploaded to a server.</p>
+            <ul class="files" id="file-list"></ul>
+          </div>
+
+          <div role="tabpanel" id="panel-info" aria-labelledby="tab-info" class="panel" hidden>
+            <h2 class="h-panel">What works in this meeting</h2>
+            <ul class="status-list">
+              <li><span class="badge badge-live">Works now</span> Camera, microphone and mute</li>
+              <li><span class="badge badge-live">Works now</span> Screen sharing and presenter view</li>
+              <li><span class="badge badge-live">Works now</span> Whiteboard with live sync</li>
+              <li><span class="badge badge-live">Works now</span> Chat, raise hand and file sharing</li>
+              <li><span class="badge badge-live">Works now</span> Peer-to-peer calls between tabs on this device</li>
+              <li><span class="badge badge-backend">Needs backend</span> Joining from other devices (signaling + TURN)</li>
+              <li><span class="badge badge-backend">Needs backend</span> Recording and cloud storage</li>
+              <li><span class="badge badge-backend">Needs backend</span> Live captions and transcripts</li>
+              <li><span class="badge badge-backend">Needs backend</span> Waiting room and host controls</li>
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      <div class="controls" role="toolbar" aria-label="Meeting controls">
+        <button class="ctl" type="button" id="ctl-mic" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mic-off"/></svg><span>Unmute</span></button>
+        <button class="ctl" type="button" id="ctl-cam" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cam-off"/></svg><span>Start video</span></button>
+        <button class="ctl" type="button" id="ctl-share" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-screen"/></svg><span>Share screen</span></button>
+        <button class="ctl" type="button" id="ctl-board" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-board"/></svg><span>Whiteboard</span></button>
+        <button class="ctl" type="button" id="ctl-files"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Files</span></button>
+        <button class="ctl" type="button" id="ctl-chat"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span><span class="unread" id="unread" hidden>0</span></button>
+        <button class="ctl" type="button" id="ctl-hand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hand"/></svg><span>Raise hand</span></button>
+        <button class="ctl ctl-backend" type="button" id="ctl-record" aria-disabled="true" aria-describedby="record-desc"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rec"/></svg><span>Record</span></button>
+        <span id="record-desc" class="sr-only">Recording needs a backend and is not available yet.</span>
+        <button class="ctl ctl-leave" type="button" id="ctl-leave"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-leave"/></svg><span>Leave</span></button>
+      </div>
+    </section>
+
+    <!-- ============ ENDED ============ -->
+    <section id="ended" class="ended" hidden aria-labelledby="ended-title">
+      <div class="card ended-card">
+        <h1 id="ended-title">You left the meeting</h1>
+        <p class="muted">Your camera, microphone and screen share have been turned off.</p>
+        <div class="row">
+          <a class="btn btn-primary" id="rejoin-link" href="meeting.html">Rejoin</a>
+          <a class="btn btn-outline" href="index.html">Back to home</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Icon sprite -->
+  <svg width="0" height="0" class="sr-only" aria-hidden="true">
+    <defs>
+      <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5"/></symbol>
+      <symbol id="i-mic-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9v1a3 3 0 0 0 5.1 2.1M15 9.3V5a3 3 0 0 0-5.9-.7"/><path d="M19 10a7 7 0 0 1-1.2 3.9M5 10a7 7 0 0 0 11.2 5.6M12 17v5M2 2l20 20"/></symbol>
+      <symbol id="i-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 8-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+      <symbol id="i-cam-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.7 0H14a2 2 0 0 1 2 2v3.3l1 1L22 8v8M2 2l20 20"/></symbol>
+      <symbol id="i-screen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M9 10l3-3 3 3M12 7v6"/></symbol>
+      <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></symbol>
+      <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+      <symbol id="i-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></symbol>
+      <symbol id="i-rec" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></symbol>
+      <symbol id="i-leave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.7 13.3a16 16 0 0 0 2.6 2l1.3-1.3a2 2 0 0 1 2.1-.4c.8.3 1.7.5 2.6.6A2 2 0 0 1 21 16v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3 5.2 2 2 0 0 1 5 3h3a2 2 0 0 1 2 1.7c.1.9.3 1.8.6 2.6a2 2 0 0 1-.4 2.1L8.9 10.7"/><path d="M22 2 2 22"/></symbol>
+    </defs>
+  </svg>
+
+  <script src="js/common.js"></script>
+  <script src="js/whiteboard.js"></script>
+  <script src="js/meeting.js"></script>
+</body>
+</html>

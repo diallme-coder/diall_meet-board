@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <title>Dashboards — SmartShare Classroom</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header id="site-header"></header>
+
+  <div class="dash">
+    <aside class="dash-side" aria-label="Choose a dashboard">
+      <div class="role-tabs" role="tablist" aria-label="Dashboard role" aria-orientation="vertical">
+        <button class="role-tab" role="tab" id="tab-student" aria-controls="dash-panel" data-role="student">Student</button>
+        <button class="role-tab" role="tab" id="tab-tutor" aria-controls="dash-panel" data-role="tutor">Tutor</button>
+        <button class="role-tab" role="tab" id="tab-professional" aria-controls="dash-panel" data-role="professional">Professional</button>
+        <button class="role-tab" role="tab" id="tab-admin" aria-controls="dash-panel" data-role="admin">Administrator</button>
+      </div>
+      <div class="notice notice-backend mt-20">
+        <span class="badge badge-backend">Needs backend</span>
+        Sign-in and role-based access. In this preview anyone can switch roles.
+      </div>
+    </aside>
+
+    <main id="main" class="dash-main">
+      <div id="dash-panel" role="tabpanel" tabindex="-1"></div>
+    </main>
+  </div>
+
+  <script src="js/common.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
