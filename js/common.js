@@ -12,7 +12,8 @@
     { href: "meeting.html", label: "Meetings" },
     { href: "tutors.html", label: "Find a Tutor" },
     { href: "homework.html", label: "AI Homework Help" },
-    { href: "dashboard.html", label: "Dashboards" }
+    { href: "dashboard.html", label: "Dashboards" },
+    { href: "admin.html", label: "Admin" }
   ];
 
   function currentPage() {

@@ -74,7 +74,7 @@
     let strokes = [];
     let current = null;
     let frame = 0;
-    const settings = { tool: "pen", color: "#0b1f3a", size: 4, author: opts.author || "me" };
+    const settings = { tool: "pen", color: "#0b1f3a", size: 4, author: opts.author || "me", readOnly: false };
 
     function rebuild() {
       cctx.clearRect(0, 0, W, H);
@@ -105,7 +105,7 @@
     }
 
     canvas.addEventListener("pointerdown", function (e) {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || settings.readOnly) return;
       const p = toLogical(e);
       if (settings.tool === "text") {
         const text = window.prompt("Text to add to the whiteboard:");

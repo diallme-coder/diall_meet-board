@@ -34,14 +34,14 @@ window.SSC_DATA = {
     schedule: [
       { time: "10:00 AM", student: "Jordan P.", topic: "Algebra II: quadratics", room: "alg-quad-jpp" },
       { time: "1:30 PM", student: "Mia T.", topic: "SAT math practice", room: "sat-math-mia" },
-      { time: "4:00 PM", student: "Mahmoud D.", topic: "Calculus: derivatives review", room: "cal-derv-rev" }
+      { time: "4:00 PM", student: "Lena M.", topic: "Calculus: derivatives review", room: "cal-derv-rev" }
     ],
     requests: [
       { id: "r1", student: "Chris L.", topic: "Statistics: hypothesis testing", when: "Thu, 5:00 PM" },
       { id: "r2", student: "Ana R.", topic: "Calculus: limits", when: "Fri, 11:00 AM" },
       { id: "r3", student: "Ben O.", topic: "Geometry proofs", when: "Sat, 2:00 PM" }
     ],
-    students: [["Jordan P.", "Algebra II", 78], ["Mia T.", "SAT Math", 84], ["Mahmoud D.", "Calculus", 72], ["Sara K.", "Statistics", 90]]
+    students: [["Jordan P.", "Algebra II", 78], ["Mia T.", "SAT Math", 84], ["Lena M.", "Calculus", 72], ["Sara K.", "Statistics", 90]]
   },
 
   professional: {

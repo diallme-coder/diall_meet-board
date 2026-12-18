@@ -362,3 +362,11 @@ progress::-moz-progress-bar { background: var(--blue-500); border-radius: 999px;
 .grow { flex: 1; display: grid; gap: 6px; }
 .dash-main:focus { outline: none; }
 #dash-panel:focus { outline: none; }
+
+/* Preview banner (all pages) */
+.preview-banner {
+  display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap;
+  background: #fff5e0; color: #5c3900; border-bottom: 1px solid #f3d79b; padding: 8px 16px; font-size: .9rem; font-weight: 600;
+}
+.locked-note { font-size: .85rem; color: var(--amber-800); background: var(--amber-50); border-radius: var(--radius-sm); padding: 8px 12px; }
+.cta[aria-disabled="true"], .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }

@@ -153,8 +153,24 @@
 
   const VIEWS = { student: student, tutor: tutor, professional: professional, admin: admin };
 
+  // In preview, show only the dashboards that match the user's active roles.
+  function allowedRoles() {
+    const u = SSCPolicy.previewUser();
+    if (!u) return ROLES.slice();
+    if (u.level !== "user") return ROLES.slice();
+    if (!u.enabled) return [];
+    return ROLES.filter(function (r) { return r !== "admin" && u.roles[r] && SSCPolicy.state.roles[r].enabled; });
+  }
   function show(role, focus) {
-    if (ROLES.indexOf(role) < 0) role = "student";
+    const allowed = allowedRoles();
+    ROLES.forEach(function (r) { document.getElementById("tab-" + r).hidden = allowed.indexOf(r) < 0; });
+    if (!allowed.length) {
+      const u = SSCPolicy.previewUser();
+      panel.innerHTML = '<div class="card"><h1 class="h-dash">No dashboard available</h1><p class="mb-0">' +
+        esc(u && !u.enabled ? "This account is disabled. Contact an administrator." : "This account has no active role. Contact an administrator.") + "</p></div>";
+      return;
+    }
+    if (allowed.indexOf(role) < 0) role = allowed[0];
     ROLES.forEach(function (r) {
       const t = document.getElementById("tab-" + r);
       const on = r === role;
@@ -166,6 +182,7 @@
     document.title = TITLES[role] + " — SmartShare Classroom";
     if (role === "admin") {
       renderUsers("");
+      panel.querySelector(".h-dash").insertAdjacentHTML("afterend", '<p class="mb-0"><a class="btn btn-primary btn-sm" href="admin.html">Open admin console</a></p>');
       document.getElementById("user-search").addEventListener("input", function (e) { renderUsers(e.target.value); });
     }
     if (focus) panel.focus();
@@ -208,6 +225,7 @@
     }
   });
 
+  window.addEventListener("ssc:policy", function () { show((location.hash || "#student").slice(1)); });
   window.addEventListener("hashchange", function () { show(location.hash.slice(1)); });
   show((location.hash || "#student").slice(1));
 })();

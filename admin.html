@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Admin console — SmartShare Classroom</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header id="site-header"></header>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container admin-head">
+        <div>
+          <h1>Admin console</h1>
+          <p>Turn each user's roles and account on or off, and choose what every role is allowed to do.</p>
+        </div>
+        <div class="actor-box">
+          <span class="actor-label" id="actor-label">Signed in as</span>
+          <div class="segmented" role="radiogroup" aria-labelledby="actor-label">
+            <button type="button" role="radio" data-actor="admin" aria-checked="true">Admin</button>
+            <button type="button" role="radio" data-actor="super" aria-checked="false">Super admin</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section admin-section">
+      <div class="container">
+        <div class="notice notice-backend mb-20">
+          <span class="badge badge-backend">Needs backend</span>
+          Real sign-in for admins and super admins, and enforcing these rules on the server. In this preview, you choose who you are signed in as above, and the rules are saved in this browser. Use <strong>Preview as</strong> to see the site exactly as a user would.
+        </div>
+
+        <div class="level-legend" id="level-legend"></div>
+
+        <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+          <button role="tab" type="button" id="tab-users" aria-controls="panel-users" aria-selected="true">Users</button>
+          <button role="tab" type="button" id="tab-reports" aria-controls="panel-reports" aria-selected="false" tabindex="-1">Reports</button>
+          <button role="tab" type="button" id="tab-perms" aria-controls="panel-perms" aria-selected="false" tabindex="-1">Role permissions</button>
+          <button role="tab" type="button" id="tab-admins" aria-controls="panel-admins" aria-selected="false" tabindex="-1">Administrators</button>
+          <button role="tab" type="button" id="tab-log" aria-controls="panel-log" aria-selected="false" tabindex="-1">Activity log</button>
+        </div>
+
+        <!-- Users -->
+        <div role="tabpanel" id="panel-users" aria-labelledby="tab-users" class="admin-panel">
+          <div class="toolbar">
+            <div class="field mb-0 grow-field">
+              <label for="user-q">Search</label>
+              <input class="input" id="user-q" type="search" placeholder="Name or email">
+            </div>
+            <div class="field mb-0">
+              <label for="user-filter">Show</label>
+              <select class="input" id="user-filter">
+                <option value="all">Everyone</option>
+                <option value="user">Simple users</option>
+                <option value="enabled">Enabled accounts</option>
+                <option value="disabled">Disabled accounts</option>
+                <option value="staff">Admins and super admins</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bulk" id="bulk" role="group" aria-label="Actions for selected users">
+            <span id="bulk-count">0 selected</span>
+            <button class="btn btn-sm btn-outline" type="button" data-bulk="roles-on" disabled>Enable all roles</button>
+            <button class="btn btn-sm btn-outline" type="button" data-bulk="roles-off" disabled>Disable all roles</button>
+            <button class="btn btn-sm btn-outline" type="button" data-bulk="acct-on" disabled>Enable accounts</button>
+            <button class="btn btn-sm btn-danger" type="button" data-bulk="acct-off" disabled>Disable accounts</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="admin-table">
+              <caption class="sr-only">Users, their account status and roles</caption>
+              <thead>
+                <tr>
+                  <th scope="col"><input type="checkbox" id="select-all" aria-label="Select all users you can manage"></th>
+                  <th scope="col">User</th>
+                  <th scope="col">Level</th>
+                  <th scope="col">Account</th>
+                  <th scope="col">Student</th>
+                  <th scope="col">Tutor</th>
+                  <th scope="col">Professional</th>
+                  <th scope="col">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="user-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Reports -->
+        <div role="tabpanel" id="panel-reports" aria-labelledby="tab-reports" class="admin-panel" hidden>
+          <div id="rep-library" class="rep-layout">
+            <nav class="rep-side" aria-label="Report categories">
+              <div class="field">
+                <label for="rep-q">Find a report</label>
+                <input class="input" id="rep-q" type="search" placeholder="e.g. inactive, MFA, share">
+              </div>
+              <ul class="rep-cats" id="rep-cats"></ul>
+            </nav>
+            <div>
+              <ul class="rep-list" id="rep-list"></ul>
+              <h2 class="h3 mt-28">Scheduled reports <span class="badge badge-backend">Needs backend</span></h2>
+              <p class="muted">Saved here now. Emailing them on schedule starts once the server has email set up.</p>
+              <ul class="list card" id="rep-schedules"></ul>
+            </div>
+          </div>
+
+          <div id="rep-view" hidden>
+            <button class="btn btn-outline btn-sm no-print" type="button" id="rep-back">← All reports</button>
+            <h2 class="h-dash mt-20" id="rep-title" tabindex="-1"></h2>
+            <p class="muted" id="rep-desc"></p>
+            <div class="rep-bar no-print">
+              <div class="field mb-0" id="rep-param"></div>
+              <div class="row">
+                <button class="btn btn-outline btn-sm" type="button" id="rep-csv">Export CSV</button>
+                <button class="btn btn-outline btn-sm" type="button" id="rep-print">Print / PDF</button>
+                <button class="btn btn-outline btn-sm" type="button" id="rep-sched">Schedule…</button>
+              </div>
+            </div>
+            <div class="bulk no-print" id="rep-actions" role="group" aria-label="Act on selected users">
+              <span id="rep-picked">0 selected</span>
+              <button class="btn btn-sm btn-outline" type="button" data-ract="roles-on" disabled>Enable all roles</button>
+              <button class="btn btn-sm btn-outline" type="button" data-ract="roles-off" disabled>Disable all roles</button>
+              <button class="btn btn-sm btn-outline" type="button" data-ract="acct-on" disabled>Enable accounts</button>
+              <button class="btn btn-sm btn-danger" type="button" data-ract="acct-off" disabled>Disable accounts</button>
+            </div>
+            <p class="hint" id="rep-count" role="status"></p>
+            <div class="table-wrap">
+              <table class="admin-table">
+                <caption class="sr-only">Report results</caption>
+                <thead id="rep-head"></thead>
+                <tbody id="rep-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Role permissions -->
+        <div role="tabpanel" id="panel-perms" aria-labelledby="tab-perms" class="admin-panel" hidden>
+          <h2 class="h3">Roles on the platform</h2>
+          <p class="muted">Turning a role off removes it from everyone at once. Super admin only.</p>
+          <div class="grid grid-3 mb-20" id="role-switches"></div>
+
+          <h2 class="h3">What each role can do</h2>
+          <p class="muted" id="perm-note"></p>
+          <div class="table-wrap mb-20">
+            <table class="admin-table">
+              <caption class="sr-only">Permissions by role</caption>
+              <thead><tr><th scope="col">Permission</th><th scope="col">Student</th><th scope="col">Tutor</th><th scope="col">Professional</th></tr></thead>
+              <tbody id="perm-rows"></tbody>
+            </table>
+          </div>
+
+          <h2 class="h3">What admins can do</h2>
+          <p class="muted">Super admins can always do everything. Only a super admin can change this list.</p>
+          <div class="table-wrap">
+            <table class="admin-table">
+              <caption class="sr-only">Admin permissions</caption>
+              <thead><tr><th scope="col">Permission</th><th scope="col">Admins</th></tr></thead>
+              <tbody id="admin-cap-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Administrators -->
+        <div role="tabpanel" id="panel-admins" aria-labelledby="tab-admins" class="admin-panel" hidden>
+          <div id="admins-body"></div>
+        </div>
+
+        <!-- Log -->
+        <div role="tabpanel" id="panel-log" aria-labelledby="tab-log" class="admin-panel" hidden>
+          <div class="card-head"><h2 class="h3 mb-0">Recent changes</h2><button class="btn btn-sm btn-outline" type="button" id="reset-all">Reset everything to defaults</button></div>
+          <ul class="list card" id="log-list"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="sched-dialog" aria-labelledby="sched-title">
+    <form class="dialog-body" id="sched-form" novalidate>
+      <h2 id="sched-title">Schedule this report</h2>
+      <div class="field">
+        <label for="sched-freq">How often</label>
+        <select class="input" id="sched-freq"><option>Daily</option><option selected>Weekly</option><option>Monthly</option></select>
+      </div>
+      <div class="field">
+        <label for="sched-format">Format</label>
+        <select class="input" id="sched-format"><option>CSV</option><option>PDF</option></select>
+      </div>
+      <div class="field">
+        <label for="sched-email">Email to</label>
+        <input class="input" id="sched-email" type="email" maxlength="120" autocomplete="email">
+        <span class="hint" id="sched-error" role="alert"></span>
+      </div>
+      <div class="notice notice-backend"><span class="badge badge-backend">Needs backend</span> The schedule is saved now. Emails start once the server has email set up.</div>
+      <div class="dialog-actions">
+        <button class="btn btn-outline" type="button" id="sched-cancel">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save schedule</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer id="site-footer"></footer>
+  <script src="js/common.js"></script>
+  <script src="js/policy.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/admin-reports.js"></script>
+</body>
+</html>

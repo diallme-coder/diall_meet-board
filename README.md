@@ -55,9 +55,36 @@ If the site is opened without the server (for example on GitHub Pages), meetings
 | Bookings sent to tutors, payments, email | 🟧 Needs backend | |
 | Recording, transcripts, captions | 🟧 Needs backend | Media server plus storage |
 | Waiting room, host controls, saved chat | 🟧 Needs backend | |
+| Admin console: enable/disable users and each of their roles, role permissions, admins, reports | ✅ Works now (this browser) | Admin and super admin rules, live enforcement, Preview as |
+| Real admin sign-in and server-side enforcement of roles | 🟧 Needs backend | |
 | Admin security policies (MFA, retention, consent) | 🟧 Needs backend | Shown read-only until enforced on the server |
 
 In the interface, every feature carries one of the badges **Works now**, **Needs backend** or **Sample data**.
+
+## Roles and permissions (Admin console)
+
+Open **Admin** in the menu (`admin.html`).
+
+| Who | Can do |
+|---|---|
+| **Simple user** | Holds any mix of the Student, Tutor and Professional roles. Can do what those roles allow |
+| **Admin** | Turn simple users' accounts and each of their roles on or off (one at a time, **All on / All off**, or in bulk), edit Student/Tutor/Professional permissions, run reports. Cannot touch admins or super admins |
+| **Super admin** | Everything an admin can, plus: manage admins and super admins, turn a role off for the whole platform, decide what admins may do (delegation), super-admin-only reports, reset. There is always at least one super admin |
+
+A user can do something only if their account is enabled, they hold a role that is on (for them and platform-wide), and that role has the permission. Permissions: start/join meetings, share screen, camera and mic, draw on the whiteboard, share files, chat, AI Homework Help, book tutors, appear in tutor search, view recordings.
+
+Changes apply straight away across the site, including **inside a running meeting**: turn off screen sharing or camera and it stops. Use **Preview as** on any user to browse the site exactly as they would.
+
+**Reports** (ideas adapted from directory-management report tools such as ManageEngine ADManager Plus):
+- A searchable library of 19 reports in 5 categories: Users, Roles, Permissions, Administrators, and Access reviews. Examples: inactive users, never signed in, no MFA, users with no active role, who can / who is blocked from a permission, privileged access review, and disabled accounts that still hold roles
+- Filters on each report, for example the inactive period, role or permission
+- Act from the report: select users and enable or disable their accounts or all their roles
+- Export to CSV (protected against spreadsheet formula injection), or Print / Save as PDF
+- Schedules (daily, weekly or monthly to an email address) are saved now; sending them needs email on the server
+- Delegation: super admins choose whether admins may run reports, and some reports are super admin only
+- Every change is recorded in the **Activity log**
+
+> **Needs backend:** real sign-in for admins and super admins, and enforcing these rules on the server. In this preview, the policy is stored in the browser (`localStorage`, see `js/policy.js`) and "Signed in as Admin / Super admin" is a switch. The server should expose the same model (`GET/PATCH /api/users/:id`, `/api/roles`, with checks on every request) and the client should load it instead.
 
 ## Project structure
 
@@ -77,6 +104,10 @@ js/solver.js      Equation and fraction solver
 js/homework.js    Homework page and AI endpoint hook
 js/tutors.js      Tutor search and booking
 js/dashboard.js   Role dashboards
+js/policy.js      Roles, permissions, admin vs super admin rules, checks used by every page
+js/admin.js       Admin console: users, role permissions, administrators, activity log
+js/admin-reports.js  Admin console: report library, actions, export, schedules
+admin.html        Admin console
 js/data.js        SAMPLE DATA (replace with API calls)
 ```
 

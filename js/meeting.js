@@ -29,6 +29,7 @@
 
   // ---------- Room code ----------
   const params = new URLSearchParams(location.search);
+  const isNewMeeting = !SSC.cleanRoomCode(params.get("room")) || params.get("new") === "1";
   let code = SSC.cleanRoomCode(params.get("room"));
   if (!code) {
     code = SSC.roomCode();
@@ -272,7 +273,51 @@
     if (local[kind]) { local[kind].stop(); local[kind] = null; }
   }
 
+  // ---------- Admin permissions (preview mode, see js/policy.js) ----------
+  function allowed(cap, quiet) {
+    const r = SSCPolicy.can(cap);
+    if (!r.ok && !quiet) SSC.toast(r.reason);
+    return r.ok;
+  }
+  function lockBtn(btn, cap) {
+    const r = SSCPolicy.can(cap);
+    btn.classList.toggle("ctl-locked", !r.ok);
+    btn.setAttribute("aria-disabled", String(!r.ok));
+    btn.title = r.reason;
+    return r.ok;
+  }
+  function applyPolicy() {
+    const camOk = lockBtn($("ctl-cam"), "camera.use") & lockBtn($("ctl-mic"), "camera.use");
+    lockBtn($("lobby-cam"), "camera.use"); lockBtn($("lobby-mic"), "camera.use");
+    const shareOk = lockBtn($("ctl-share"), "screen.share");
+    const drawOk = SSCPolicy.can("whiteboard.draw");
+    board.settings.readOnly = !drawOk.ok;
+    document.querySelectorAll(".board-toolbar button, .board-toolbar input").forEach(function (el) {
+      if (el.id !== "board-export") el.disabled = !drawOk.ok;
+    });
+    $("board").setAttribute("aria-label", drawOk.ok ? "Shared whiteboard. Draw with a mouse, pen or touch. Use the Text tool to add typed text." : "Shared whiteboard (view only). " + drawOk.reason);
+    const fileOk = SSCPolicy.can("files.share");
+    $("file-input").disabled = !fileOk.ok;
+    $("file-input").parentElement.classList.toggle("is-locked", !fileOk.ok);
+    $("file-input").parentElement.title = fileOk.reason;
+    const chatOk = SSCPolicy.can("chat.send");
+    $("chat-input").disabled = !chatOk.ok;
+    $("chat-input").placeholder = chatOk.ok ? "Send a message to everyone" : "Chat is turned off for your account";
+    $("chat-form").querySelector("button").disabled = !chatOk.ok;
+    // Join / start gate in the lobby.
+    const gate = SSCPolicy.can(isNewMeeting ? "meetings.start" : "meetings.join");
+    const joinBtn = $("lobby-form").querySelector('button[type="submit"]');
+    joinBtn.disabled = !gate.ok;
+    $("lobby-locked").hidden = gate.ok;
+    $("lobby-locked").textContent = gate.reason;
+    // If something was switched off mid-meeting, stop it now.
+    if (!camOk) { if (local.audio || local.video) { stopTrack("audio"); stopTrack("video"); me.mic = me.cam = false; pushTracks(); refreshLocalUI(); broadcastState(); } }
+    if (!shareOk && local.screen) stopShare();
+  }
+  window.addEventListener("ssc:policy", function () { if (typeof board !== "undefined") applyPolicy(); });
+
   async function toggleMic() {
+    if (!local.audio && !allowed("camera.use")) return;
     try {
       if (local.audio) stopTrack("audio"); else await startMic();
     } catch (err) { SSC.toast(mediaError(err, "Microphone")); return; }
@@ -283,6 +328,7 @@
     announce(me.mic ? "Microphone on" : "Microphone muted");
   }
   async function toggleCam() {
+    if (!local.video && !allowed("camera.use")) return;
     try {
       if (local.video) stopTrack("video"); else await startCam();
     } catch (err) { SSC.toast(mediaError(err, "Camera")); return; }
@@ -295,6 +341,7 @@
 
   async function toggleShare() {
     if (local.screen) { stopShare(); return; }
+    if (!allowed("screen.share")) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
       SSC.toast("Screen sharing isn't supported in this browser.");
       return;
@@ -699,7 +746,7 @@
     e.preventDefault();
     const input = $("chat-input");
     const text = input.value.trim().slice(0, MAX_CHAT);
-    if (!text) return;
+    if (!text || !allowed("chat.send")) return;
     const ts = Date.now();
     sendAll({ type: "chat", text: text, ts: ts });
     addChat(me.name, text, true, ts);
@@ -768,7 +815,7 @@
   $("file-input").addEventListener("change", async function (e) {
     const file = e.target.files[0];
     e.target.value = "";
-    if (!file) return;
+    if (!file || !allowed("files.share")) return;
     const mime = mimeFor(file);
     if (!mime) { SSC.toast("That file type isn't supported. Use PDF, an image, or a text file."); return; }
     if (file.size > MAX_FILE_BYTES) { SSC.toast("Files must be 10 MB or smaller."); return; }
@@ -911,6 +958,7 @@
     me.role = cleanRole($("role-select").value);
     SSC.store("name", name);
     SSC.store("role", me.role);
+    if (!allowed(isNewMeeting ? "meetings.start" : "meetings.join")) return;
     await modeReady;
     join();
   });
@@ -946,4 +994,5 @@
   $("ended-title").tabIndex = -1;
 
   refreshLocalUI();
+  applyPolicy();
 })();

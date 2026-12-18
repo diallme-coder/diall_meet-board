@@ -167,3 +167,9 @@
 .conn-ok { background: rgba(52, 211, 153, .15); color: #6ee7b7; }
 .conn-bad { background: rgba(245, 180, 0, .18); color: #fcd34d; }
 .lobby-form code { font-size: .85em; background: rgba(0,0,0,.06); padding: 1px 5px; border-radius: 4px; }
+
+/* Controls turned off by an administrator */
+.ctl.ctl-locked { opacity: .45; }
+.ctl.ctl-locked::after { content: "Off"; position: absolute; top: -8px; right: -6px; background: var(--red-50); color: var(--red-600); font-size: .62rem; padding: 1px 6px; border-radius: 999px; }
+.file-btn.is-locked { opacity: .5; cursor: not-allowed; }
+.lobby-form .locked-note { margin-bottom: 12px; }

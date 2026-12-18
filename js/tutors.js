@@ -20,6 +20,7 @@
     const level = f.level.value;
     const max = Number(f.price.value) || Infinity;
     const avail = f.avail.value;
+    const canBook = SSCPolicy.can("tutors.book");
     const shown = tutors.filter(function (t) {
       if (q && !(t.name + " " + t.subjects.join(" ")).toLowerCase().includes(q)) return false;
       if (level && t.levels.indexOf(level) < 0) return false;
@@ -37,7 +38,7 @@
         '<div class="tags" aria-label="Subjects">' + t.subjects.map(function (s) { return '<span class="tag">' + esc(s) + "</span>"; }).join("") + "</div>" +
         '<div class="meta"><span>' + esc(t.levels.join(", ")) + "</span><span>Speaks " + esc(t.languages.join(", ")) + '</span><span><span class="pill ok">' + esc(t.available) + "</span></span></div>" +
         '<div class="actions">' +
-          '<button class="btn btn-primary btn-sm" type="button" data-book="' + t.id + '">Book session</button>' +
+          '<button class="btn btn-primary btn-sm" type="button" data-book="' + t.id + '"' + (canBook.ok ? "" : ' aria-disabled="true" title="' + esc(canBook.reason) + '"') + '>Book session</button>' +
           '<a class="btn btn-outline btn-sm" href="meeting.html?new=1">Free intro call</a>' +
         "</div></article>";
     }).join("") || '<div class="card"><h3>No tutors match those filters</h3><p>Try a different subject or a higher price limit.</p></div>';
@@ -52,6 +53,8 @@
   list.addEventListener("click", function (e) {
     const b = e.target.closest("[data-book]");
     if (!b) return;
+    const r = SSCPolicy.can("tutors.book");
+    if (!r.ok) { SSC.toast(r.reason); return; }
     current = tutors.find(function (t) { return t.id === b.dataset.book; });
     document.getElementById("book-who").textContent = "with " + current.name + " · $" + current.rate + "/hr";
     document.getElementById("book-topic").value = "";
@@ -80,5 +83,6 @@
     SSC.toast("Request saved. You'll find it on your Student dashboard.");
   });
 
+  window.addEventListener("ssc:policy", render);
   render();
 })();
