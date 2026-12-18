@@ -575,10 +575,10 @@
         (!has("tutor") && !state.pendingApp && (has("student") || has("professional")) ? '<a class="btn btn-outline btn-sm" href="#' + (has("student") ? "student/apply" : "professional/apply") + '">Apply to be a tutor</a>' : "") +
         '</div><p class="hint mb-0">Administrator access can only be granted by a super admin.</p>') +
       card("Two-factor authentication", factor
-        ? '<p><span class="pill ok">On</span> Your account asks for a code from your authenticator app when you sign in.</p>' +
+        ? '<p><span class="pill ok">On</span> Each sign-in asks for the 6-digit code from Microsoft Authenticator.</p>' +
           (isStaff() ? '<p class="hint">Administrators must keep two-factor authentication on.</p>' : "") +
           '<button class="btn btn-outline" type="button" data-action="mfa-disable" data-id="' + esc(factor.id) + '">Turn off two-factor</button>'
-        : "<p>Add a second step to sign-in with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy…)." + (isStaff() ? " <strong>Required for administrators.</strong>" : "") + "</p>" +
+        : "<p>Add a second step to sign-in with <strong>Microsoft Authenticator</strong>. Other authenticator apps that show 6-digit codes work too." + (isStaff() ? " <strong>Required for administrators.</strong>" : "") + "</p>" +
           '<button class="btn btn-primary" type="button" data-action="mfa-enroll">Set up two-factor</button>') +
       card("Password", '<form data-form="password" class="form-grid">' +
         '<div class="field"><label for="pw-new">New password</label><input class="input" id="pw-new" name="password" type="password" autocomplete="new-password" minlength="10" required></div>' +
@@ -662,7 +662,7 @@
       case "export-users": exportUsers(); break;
       case "mfa-enroll": enrollMfa(); break;
       case "mfa-verify":
-        openModal('<form data-form="mfa-verify"><h2 id="modal-title">Verify it\'s you</h2><div class="field"><label for="mv">6-digit code from your authenticator app</label><input class="input otp" id="mv" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Verify</button></div></form>');
+        openModal('<form data-form="mfa-verify"><h2 id="modal-title">Verify it\'s you</h2><div class="field"><label for="mv">6-digit code from Microsoft Authenticator</label><input class="input otp" id="mv" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Verify</button></div></form>');
         break;
       case "mfa-disable":
         if (isStaff() && !confirm("Administrators must use two-factor. Turning it off blocks your admin tools. Continue?")) return;
@@ -708,9 +708,13 @@
     let f;
     try { f = await A.enrollTotp(); } catch (err) { toast(err.message); return; }
     openModal('<form data-form="mfa-confirm"><h2 id="modal-title">Set up two-factor</h2><input type="hidden" name="id" value="' + esc(f.id) + '">' +
-      "<ol class=\"step-list\"><li>Open your authenticator app and scan this QR code.</li><li>Enter the 6-digit code it shows.</li></ol>" +
+      "<p>We recommend <strong>Microsoft Authenticator</strong> (free for iPhone and Android).</p>" +
+      "<ol class=\"step-list\"><li>Open Microsoft Authenticator and tap <strong>+</strong> (Add account).</li>" +
+      "<li>Choose <strong>Other account (Google, Facebook, etc.)</strong>.</li>" +
+      "<li>Scan this QR code. \u201cSmartShare Classroom\u201d appears in the app.</li>" +
+      "<li>Type the 6-digit code it shows below.</li></ol>" +
       '<img class="qr mt-20" alt="QR code for your authenticator app" src="' + esc(f.totp.qr_code) + '">' +
-      '<p class="hint mt-20">Can\'t scan? Enter this key instead:</p><p class="secret">' + esc(f.totp.secret) + "</p>" +
+      '<p class="hint mt-20">Can\'t scan? In Microsoft Authenticator, choose <strong>Enter code manually</strong> and type this key:</p><p class="secret">' + esc(f.totp.secret) + "</p>" +
       '<div class="field"><label for="mc">6-digit code</label><input class="input otp" id="mc" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>' +
       '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Turn on</button></div></form>');
   }
