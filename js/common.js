@@ -52,8 +52,8 @@
     el.innerHTML =
       '<div class="container footer-grid">' +
         "<div><strong class=\"footer-title\">SmartShare Classroom</strong><br>Learn, teach and present in one place.</div>" +
-        "<div>Privacy first: no trackers, no third-party scripts. Camera, microphone and files stay in your browser in this version.</div>" +
-        '<div><span class="badge badge-live">Works now</span> <span class="badge badge-backend">Needs backend</span> <span class="badge badge-demo">Sample data</span></div>' +
+        "<div>Privacy first: no trackers or third-party scripts. Private meetings, homework and recordings are visible only to the people involved.</div>" +
+        '<div><a href="auth.html">Sign in</a> · <a href="auth.html?mode=signup">Create account</a></div>' +
       "</div>";
   }
 
