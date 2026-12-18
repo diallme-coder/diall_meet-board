@@ -140,8 +140,8 @@ supabase/migrations/  Database schema, RLS policies, secure functions, storage p
 ## Backend integration plan
 
 1. **Cross-device meetings: done** (`server.js`). Next steps: add a TURN provider (`TURN_*` variables) and, for more than about 6 people on video, an SFU such as LiveKit, mediasoup or Janus. To run several server instances, move room membership into Redis pub/sub.
-2. **Auth and roles.** Add sign-in with sessions in secure, HttpOnly cookies, require MFA for tutors and admins, and enforce roles on the server. Then gate `dashboard.html` behind it.
+2. **Auth and roles: done** (Supabase, see above).
 3. **AI tutor.** Create `POST /api/homework-help` that accepts `{ subject, level, mode, question }` and returns `{ steps: [], hint }`. Set `HOMEWORK_API = "/api/homework-help"` in `js/homework.js`. Keep the AI provider key on the server, and add rate limiting and content filtering.
-4. **Data.** Replace `js/data.js` with API calls for tutors, sessions, assignments, bookings, users, verification and reports.
+4. **Data: done** for tutors, requests, lessons, homework, meetings and recordings. Next: payments for tutoring sessions.
 5. **Recording and storage.** Add a media server for recording, object storage with signed URLs, and retention rules from the admin settings.
 6. **Headers: done.** `server.js` sends CSP, HSTS, `nosniff`, `Referrer-Policy` and `Permissions-Policy` on every response.
