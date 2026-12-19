@@ -151,3 +151,59 @@ tr.suspended td { background: #fff7f7; }
 .live-dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 rgba(34,197,94,.6); animation: live-pulse 1.6s infinite; }
 @keyframes live-pulse { 70% { box-shadow: 0 0 0 10px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+/* Charts */
+.chart { width: 100%; height: auto; display: block; }
+.chart .hit:hover path, .chart .hit:hover rect[fill="#2563eb"] { fill: #1d4ed8; }
+.stat .hint { margin-top: 4px; font-size: .8rem; }
+.data-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.data-table th, .data-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+.data-table thead th { font-size: .8rem; color: var(--gray-500); font-weight: 600; }
+.data-table tbody th { font-weight: 600; }
+
+/* Calendar */
+.cal { border: 1px solid var(--gray-100); border-radius: 12px; overflow: hidden; }
+.cal-head, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-head span { padding: 8px; font-size: .78rem; font-weight: 700; color: var(--gray-500); background: var(--gray-50); text-align: center; }
+.cal-cell { min-height: 96px; padding: 6px; border-top: 1px solid var(--gray-100); border-left: 1px solid var(--gray-100); display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cal-cell:nth-child(7n + 1) { border-left: 0; }
+.cal-cell.other { background: var(--gray-50); }
+.cal-cell.other .cal-day { color: var(--gray-400, #94a3b8); }
+.cal-day { font-size: .8rem; font-weight: 700; color: var(--navy-800); }
+.cal-cell.today .cal-day { background: var(--blue-500); color: #fff; border-radius: 999px; width: 24px; height: 24px; display: inline-grid; place-items: center; }
+.cal-more { font-size: .72rem; color: var(--gray-500); }
+.ev { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid var(--blue-500); background: var(--blue-50); color: var(--navy-800); border-radius: 6px; padding: 2px 6px; font: inherit; font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: background-color .12s; }
+.ev:hover { background: #dbe7ff; }
+.ev:focus-visible { outline: 3px solid var(--blue-400); outline-offset: 1px; }
+.ev-pending_parent { border-left-color: #d97706; background: #fff5e0; }
+.ev-completed { border-left-color: #64748b; background: var(--gray-100); }
+.ev-cancelled { border-left-color: #b42318; background: #fde8e8; text-decoration: line-through; }
+.ev-attn { box-shadow: inset 0 0 0 1.5px #d97706; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.cal-legend .ev { width: auto; cursor: default; }
+.ev-details { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 12px; }
+.ev-details dt { color: var(--gray-500); font-weight: 600; }
+.ev-details dd { margin: 0; }
+.dialog-actions.wrap { flex-wrap: wrap; }
+@media (max-width: 700px) {
+  .cal-cell { min-height: 64px; padding: 3px; }
+  .ev { font-size: 0; padding: 0; height: 8px; border-left-width: 0; }
+  .cal-head span { font-size: .7rem; padding: 6px 2px; }
+}
+.rating { border: 0; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rating legend { font-weight: 600; margin-bottom: 6px; width: 100%; }
+.rating label { display: inline-flex; }
+.rating input { position: absolute; opacity: 0; }
+.rating span { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--gray-200); display: grid; place-items: center; font-weight: 700; cursor: pointer; }
+.rating input:checked + span { background: var(--blue-500); color: #fff; border-color: var(--blue-500); }
+.rating input:focus-visible + span { outline: 3px solid var(--blue-400); outline-offset: 2px; }
+
+/* Printing a report */
+.print-only { display: none; }
+@media print {
+  .app-top, .app-side, .view-head .row, .child-pick, .row:has(.child-pick), .toast, .skip-link { display: none !important; }
+  .app-shell, .app-main, #view { display: block !important; margin: 0 !important; padding: 0 !important; }
+  .print-only { display: block; }
+  .card { box-shadow: none !important; break-inside: avoid; border: 1px solid #ddd; }
+  body { background: #fff !important; }
+}

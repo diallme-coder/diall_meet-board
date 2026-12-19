@@ -93,6 +93,8 @@ To turn on email and SMS, add these in Supabase → Edge Functions → Secrets: 
 
 **Watch Live.** A verified parent of a student in a lesson or Study Circle sees a 🟢 In session status and a Watch Live button. They join as an observer with microphone and camera off; everyone sees a banner and a badge on their tile; the professional and the child get a notification; the observer can ask to speak and only the host can allow it. Recording stays off: it needs consent from everyone in the session and a recording service, which are not set up.
 
+**Progress, calendar and scheduling.** Students and parents see attendance, homework completion (assignments submitted ÷ assigned), average lesson rating, progress by subject, professionals' feedback and next-step recommendations, with charts and a report to download (CSV) or print/save as PDF. A month calendar shows lessons and Study Circle sessions. Parents approve lessons for children under 18 before they happen; parents, adult students and professionals can cancel or propose a new time, and the other side accepts or keeps the old time. Professionals finish a lesson with a short report (1–5 progress, feedback, recommendation), set assignments for a student or a whole circle, and schedule circle sessions. Reminders go out 30 minutes before both kinds of session.
+
 **How it is enforced:**
 - Every table has RLS. Roles, statuses, approvals and feedback can only change through `SECURITY DEFINER` functions that check the caller, never by direct writes.
 - **No self-escalation.** Sign-up can only create Student or Parent, or a *pending* Professional (Tutor) application. Nobody can change their own roles. Only super admins grant admin access. Professional access requires an approved application.

@@ -23,12 +23,12 @@
 
   // Menus per role. [section id, label]
   const MENUS = {
-    student: [["home", "Overview"], ["find", "Find a professional"], ["requests", "My requests"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["homework", "Homework"], ["meetings", "My meetings"], ["family", "My parents"], ["apply", "Become a professional"]],
+    student: [["home", "Overview"], ["calendar", "Calendar"], ["find", "Find a professional"], ["requests", "My requests"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Homework"], ["progress", "My progress"], ["meetings", "My meetings"], ["family", "My parents"], ["apply", "Become a professional"]],
     // Students under 18: tutoring only inside parent-approved circles and lessons.
-    student_minor: [["home", "Overview"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["homework", "Homework"], ["family", "My parents"]],
+    student_minor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Homework"], ["progress", "My progress"], ["family", "My parents"]],
     student_locked: [["home", "Overview"], ["family", "My parents"]],
-    parent: [["home", "Overview"], ["children", "My children"], ["circles", "Study Circles"], ["progress", "Progress"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
-    tutor: [["home", "Overview"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["homework", "Students' homework"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
+    parent: [["home", "Overview"], ["calendar", "Calendar"], ["children", "My children"], ["circles", "Study Circles"], ["progress", "Progress"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
+    tutor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
     admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
     super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
     applicant: [["home", "Application status"]],
@@ -42,8 +42,8 @@
   const fmtDay = function (d) { return d ? new Date(d).toLocaleDateString([], { dateStyle: "medium" }) : ""; };
   const initials = function (n) { const p = String(n || "?").trim().split(/\s+/); return ((p[0] || "?")[0] + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); };
   const pill = function (status) {
-    const cls = { open: "warn", pending: "warn", accepted: "ok", approved: "ok", scheduled: "ok", completed: "", declined: "bad", rejected: "bad", cancelled: "bad", active: "ok", suspended: "bad" }[status] || "";
-    return '<span class="pill ' + cls + '">' + esc(status) + "</span>";
+    const cls = { open: "warn", pending: "warn", pending_parent: "warn", accepted: "ok", approved: "ok", scheduled: "ok", completed: "", declined: "bad", rejected: "bad", cancelled: "bad", active: "ok", suspended: "bad" }[status] || "";
+    return '<span class="pill ' + cls + '">' + esc(String(status).replace(/_/g, " ").replace("pending parent", "waiting for parent")) + "</span>";
   };
   const card = function (title, body, extra) {
     return '<section class="card"><div class="card-head"><h2 class="h3">' + esc(title) + "</h2>" + (extra || "") + "</div>" + body + "</section>";
@@ -94,7 +94,19 @@
     if (f) f.focus();
   }
   function closeModal() { $("modal").close(); }
-  $("modal").addEventListener("click", function (e) { if (e.target.closest("[data-close]")) closeModal(); });
+  $("modal").addEventListener("click", async function (e) {
+    if (e.target.closest("[data-close]")) { closeModal(); return; }
+    const b = e.target.closest("[data-cal]");
+    if (!b) return;
+    const id = b.dataset.id, a = b.dataset.cal;
+    const run = async function (fn, msg) { b.disabled = true; if (await act(fn, msg)) { closeModal(); rerender(); } else b.disabled = false; };
+    if (a === "approve") run(function () { return DB.rpc("lesson_action", { _lesson: id, _action: "approve" }); }, "Lesson approved");
+    else if (a === "cancel") { if (confirm("Cancel this lesson? Everyone involved is told.")) run(function () { return DB.rpc("lesson_action", { _lesson: id, _action: "cancel" }); }, "Lesson cancelled"); }
+    else if (a === "accept" || a === "decline") run(function () { return DB.rpc("respond_reschedule", { _lesson: id, _accept: a === "accept" }); }, a === "accept" ? "New time accepted" : "Kept the old time");
+    else if (a === "propose") openModal(proposeForm(id));
+    else if (a === "complete") { const ev = state.calEvents["lesson:" + id]; openModal(completeForm(id, ev && ev.title)); }
+    else if (a === "cancel-session") { if (confirm("Cancel this Study Circle session?")) run(function () { return DB.rpc("cancel_circle_session", { _session: id }); }, "Session cancelled"); }
+  });
 
   // ---------- Boot ----------
   async function boot() {
@@ -396,7 +408,8 @@
         return '<div class="item"><div><div class="t">' + esc(l.title) + " " + pill(l.status) + '</div><div class="s">' + esc(d.n[l.student_id] || "Student") + " · " + esc(fmt(l.starts_at)) + "</div>" + (l.notes ? '<div class="d">' + esc(l.notes) + "</div>" : "") + "</div>" +
           '<div class="actions">' + (l.meetings && l.status === "scheduled" ? joinLink(l.meetings.code, "Start") : "") +
           '<button class="btn btn-outline btn-sm" type="button" data-action="lesson-notes" data-id="' + esc(l.id) + '" data-notes="' + esc(l.notes) + '">Notes</button>' +
-          (l.status === "scheduled" ? '<button class="btn btn-outline btn-sm" type="button" data-action="lesson-status" data-status="completed" data-id="' + esc(l.id) + '">Mark done</button><button class="btn btn-outline btn-sm" type="button" data-action="lesson-status" data-status="cancelled" data-id="' + esc(l.id) + '">Cancel</button>' : "") +
+          (l.status === "scheduled" ? '<button class="btn btn-outline btn-sm" type="button" data-action="lesson-report" data-id="' + esc(l.id) + '" data-title="' + esc(l.title) + '">Complete & report</button>' : "") +
+          (l.status === "scheduled" || l.status === "pending_parent" ? '<button class="btn btn-outline btn-sm" type="button" data-action="lesson-propose" data-id="' + esc(l.id) + '">New time</button><button class="btn btn-outline btn-sm" type="button" data-action="lesson-status" data-status="cancelled" data-id="' + esc(l.id) + '">Cancel</button>' : "") +
           "</div></div>";
       }).join("") : empty("No lessons yet. Accept a request and schedule one."));
   };
@@ -657,25 +670,6 @@
       '<template id="tutor-options">' + tutors.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.full_name || "Professional") + ((t.subjects || []).length ? " — " + esc(t.subjects.join(", ")) : "") + "</option>"; }).join("") + "</template>";
   };
 
-  sections["parent.progress"] = async function () {
-    const id = currentChild();
-    if (!id) return head("Child's progress") + linkFirst();
-    const o = await DB.rpc("child_overview", { _child: id });
-    const nm = o.child.full_name || "Your child";
-    return head(nm + "'s progress", "Lessons, tutoring requests and homework. Homework files and recordings stay private to " + firstName(nm) + " and their professional.",
-        '<button class="btn btn-primary" type="button" data-action="request-tutor">Book tutoring</button>') + childPicker() + '<div class="stack">' +
-      card("Lessons", o.lessons.length ? o.lessons.map(function (l) {
-        return '<div class="item"><div><div class="t">' + esc(l.title) + " " + pill(l.status) + '</div><div class="s">with ' + esc(l.tutor || "a professional") + " · " + esc(fmt(l.starts_at)) + "</div></div></div>";
-      }).join("") : empty("No lessons yet.")) +
-      card("Tutoring requests", o.requests.length ? o.requests.map(function (r) {
-        return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + (r.tutor ? "Professional: " + esc(r.tutor) : "Open to any professional") + " · " + esc(fmtDay(r.created_at)) + (r.by_parent ? " · booked by a parent" : "") + "</div></div></div>";
-      }).join("") : empty("No requests yet.")) +
-      card("Homework", o.homework.length ? o.homework.map(function (h) {
-        return '<div class="item"><div><div class="t">' + esc(h.title) + " " + (h.reviewed ? '<span class="pill ok">reviewed</span>' : '<span class="pill warn">waiting for feedback</span>') + '</div><div class="s">' + esc(fmtDay(h.created_at)) + (h.tutor ? " · sent to " + esc(h.tutor) : " · not sent to a professional") + "</div>" +
-          (h.feedback ? '<div class="d"><strong>Feedback:</strong> ' + esc(h.feedback) + "</div>" : "") + "</div></div>";
-      }).join("") : empty("No homework uploaded yet.")) + "</div>";
-  };
-
   sections["parent.requests"] = async function () {
     const kids = children();
     if (!kids.length) return head("Tutoring requests") + linkFirst();
@@ -723,6 +717,7 @@
           }).join("") : empty("No students yet.")) +
           '<form data-form="circle-invite" class="row mt-20"><input type="hidden" name="circle" value="' + esc(c.id) + '"><label class="sr-only" for="ci-' + esc(c.id) + '">Student email</label><input class="input" id="ci-' + esc(c.id) + '" name="email" type="email" placeholder="Student\'s email" required><button class="btn btn-outline" type="submit">Invite student</button></form>',
           '<div class="actions">' + (c.code ? joinLink(c.code, "Start session") : "") +
+          '<button class="btn btn-outline btn-sm" type="button" data-action="circle-session" data-id="' + esc(c.id) + '" data-name="' + esc(c.name) + '">Schedule</button>' +
           '<button class="btn btn-outline btn-sm" type="button" data-action="circle-edit" data-id="' + esc(c.id) + '" data-name="' + esc(c.name) + '" data-subject="' + esc(c.subject) + '" data-description="' + esc(c.description) + '">Edit</button>' +
           '<button class="btn btn-outline btn-sm" type="button" data-action="circle-delete" data-id="' + esc(c.id) + '">Delete</button></div>');
       }).join("") : card("No circles yet", empty("Create your first Study Circle, then invite students by email."))) + "</div>";
@@ -739,6 +734,290 @@
       (!c && parent ? '<div class="field"><label for="sc-tutor">Professional (Tutor)</label><select class="input" id="sc-tutor" name="tutor" required>' + (tpl ? tpl.innerHTML : "") + "</select></div>" +
         '<div class="field"><label for="sc-child">Child</label><select class="input" id="sc-child" name="child">' + children().map(function (k) { return '<option value="' + esc(k.id) + '"' + (k.id === currentChild() ? " selected" : "") + ">" + esc(k.full_name || "My child") + "</option>"; }).join("") + "</select></div>" : "") +
       '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">' + (c ? "Save" : "Create circle") + "</button></div></form>";
+  }
+
+  // ---------------- CHARTS (single series, one hue; value at the tip; hover tooltip; table beside) ----------------
+  const BAR = "#2563eb";
+  function svgEsc(s) { return esc(String(s)); }
+  // Bar with a 4px rounded data end and a square baseline.
+  function hbarPath(x, y, w, h) {
+    if (w < 5) return '<rect x="' + x + '" y="' + y + '" width="' + Math.max(w, 1) + '" height="' + h + '" fill="' + BAR + '"/>';
+    return '<path fill="' + BAR + '" d="M' + x + " " + y + "h" + (w - 4) + "a4 4 0 0 1 4 4v" + (h - 8) + "a4 4 0 0 1 -4 4h" + (-(w - 4)) + 'z"/>';
+  }
+  function colPath(x, y, w, h) {
+    if (h < 5) return '<rect x="' + x + '" y="' + (y - Math.max(h, 1)) + '" width="' + w + '" height="' + Math.max(h, 1) + '" fill="' + BAR + '"/>';
+    return '<path fill="' + BAR + '" d="M' + x + " " + y + "v" + (-(h - 4)) + "a4 4 0 0 1 4 -4h" + (w - 8) + "a4 4 0 0 1 4 4v" + (h - 4) + 'z"/>';
+  }
+  // rows: [{ label, value (0-100), text, tip }]
+  function hbarChart(rows, title) {
+    const W = 460, L = 104, R = 50, ROW = 40, BH = 18, H = rows.length * ROW + 8;
+    const bw = W - L - R;
+    return '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + svgEsc(title) + '">' +
+      '<line x1="' + L + '" y1="0" x2="' + L + '" y2="' + (H - 4) + '" stroke="#e2e8f0" stroke-width="1"/>' +
+      rows.map(function (r, i) {
+        const y = i * ROW + (ROW - BH) / 2, w = Math.round(bw * Math.max(0, Math.min(100, r.value)) / 100);
+        return '<g class="hit"><title>' + svgEsc(r.tip) + "</title>" +
+          '<rect x="0" y="' + i * ROW + '" width="' + W + '" height="' + ROW + '" fill="transparent"/>' +
+          '<text x="' + (L - 10) + '" y="' + (y + BH / 2) + '" text-anchor="end" dominant-baseline="central" font-size="14" fill="#334155">' + svgEsc(r.label.length > 13 ? r.label.slice(0, 12) + "…" : r.label) + "</text>" +
+          hbarPath(L, y, w, BH) +
+          '<text x="' + (L + w + 8) + '" y="' + (y + BH / 2) + '" dominant-baseline="central" font-size="14" font-weight="700" fill="#0b1b3a">' + svgEsc(r.text) + "</text></g>";
+      }).join("") + "</svg>";
+  }
+  // rows: [{ label, value (count), tip }]
+  function colChart(rows, title) {
+    const W = 460, H = 200, T = 24, B = 28, Lpad = 4, max = Math.max(1, Math.max.apply(null, rows.map(function (r) { return r.value; })));
+    const slot = (W - Lpad * 2) / rows.length, cw = Math.min(24, slot * 0.5), base = H - B, ph = H - B - T;
+    return '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + svgEsc(title) + '">' +
+      '<line x1="0" y1="' + base + '" x2="' + W + '" y2="' + base + '" stroke="#e2e8f0" stroke-width="1"/>' +
+      rows.map(function (r, i) {
+        const cx = Lpad + slot * i + slot / 2, h = Math.round(ph * r.value / max);
+        return '<g class="hit"><title>' + svgEsc(r.tip) + "</title>" +
+          '<rect x="' + (cx - slot / 2) + '" y="0" width="' + slot + '" height="' + H + '" fill="transparent"/>' +
+          (r.value ? colPath(cx - cw / 2, base, cw, h) + '<text x="' + cx + '" y="' + (base - h - 6) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#0b1b3a">' + r.value + "</text>" : "") +
+          '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" fill="#64748b">' + svgEsc(r.label) + "</text></g>";
+      }).join("") + "</svg>";
+  }
+  const pct = function (a, b) { return b ? Math.round(100 * a / b) : null; };
+
+  // ---------------- PROGRESS (student for themselves, parent for a linked child) ----------------
+  function summarize(rep) {
+    const att = rep.attendance || [], asg = rep.assignments || [];
+    const attended = att.filter(function (a) { return a.attended; }).length;
+    const rated = att.filter(function (a) { return a.progress; });
+    const subj = {};
+    const S = function (k) { k = (k || "").trim() || "General"; return (subj[k] = subj[k] || { name: k, lessons: 0, attended: 0, ratings: [], assigned: 0, submitted: 0, rec: "" }); };
+    att.forEach(function (a) { const s = S(a.subject); s.lessons++; if (a.attended) s.attended++; if (a.progress) s.ratings.push(a.progress); if (!s.rec && a.recommendation) s.rec = a.recommendation; });
+    asg.forEach(function (a) { const s = S(a.subject); s.assigned++; if (a.submitted_at) s.submitted++; });
+    // Lessons attended in each of the last 8 weeks (weeks start on Monday).
+    const weeks = [], now = new Date(), monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    for (let i = 7; i >= 0; i--) {
+      const start = new Date(monday); start.setDate(start.getDate() - 7 * i);
+      const end = new Date(start); end.setDate(end.getDate() + 7);
+      const inWeek = att.filter(function (a) { const d = new Date(a.starts_at); return d >= start && d < end; });
+      weeks.push({ start: start, total: inWeek.length, attended: inWeek.filter(function (a) { return a.attended; }).length });
+    }
+    return {
+      lessons: att.length, attended: attended, attendanceRate: pct(attended, att.length),
+      assigned: asg.length, submitted: asg.filter(function (a) { return a.submitted_at; }).length,
+      avg: rated.length ? (rated.reduce(function (s, a) { return s + a.progress; }, 0) / rated.length) : null,
+      subjects: Object.keys(subj).sort().map(function (k) { return subj[k]; }), weeks: weeks,
+      notes: att.filter(function (a) { return a.feedback || a.recommendation; }).slice(0, 6)
+    };
+  }
+  function progressHtml(rep, forParent) {
+    const s = summarize(rep);
+    const nm = forParent ? firstName(rep.student.name) : "You";
+    const tile = function (v, label, hint) { return '<div class="card stat"><div class="num">' + esc(v) + '</div><div class="lbl">' + esc(label) + "</div>" + (hint ? '<div class="hint">' + esc(hint) + "</div>" : "") + "</div>"; };
+    const withAsg = s.subjects.filter(function (x) { return x.assigned; });
+    return '<div class="grid grid-4 mb-20">' +
+        tile(s.attendanceRate == null ? "—" : s.attendanceRate + "%", "Attendance", s.attended + " of " + s.lessons + " lessons") +
+        tile(s.assigned ? pct(s.submitted, s.assigned) + "%" : "—", "Homework completion", s.submitted + " of " + s.assigned + " assignments") +
+        tile(s.avg == null ? "—" : s.avg.toFixed(1) + " / 5", "Average progress", "From professionals' lesson reports") +
+        tile(s.subjects.length, "Subjects", "") + "</div>" +
+      '<div class="grid grid-2 mb-20">' +
+      card("Homework completion by subject", withAsg.length ? hbarChart(withAsg.map(function (x) {
+          const v = pct(x.submitted, x.assigned);
+          return { label: x.name, value: v, text: v + "%", tip: x.name + ": " + x.submitted + " of " + x.assigned + " assignments submitted (" + v + "%)" };
+        }), "Homework completion by subject") : empty("No assignments yet.")) +
+      card("Lessons attended per week", s.lessons ? colChart(s.weeks.map(function (w) {
+          const lbl = w.start.toLocaleDateString([], { month: "short", day: "numeric" });
+          return { label: lbl, value: w.attended, tip: "Week of " + lbl + ": attended " + w.attended + " of " + w.total + " lesson" + (w.total === 1 ? "" : "s") };
+        }), "Lessons attended per week, last 8 weeks") : empty("No lessons yet.")) + "</div>" +
+      '<div class="stack">' +
+      card("Progress by subject", s.subjects.length ? '<div class="table-wrap"><table class="data-table"><caption class="sr-only">Progress by subject</caption><thead><tr><th scope="col">Subject</th><th scope="col">Lessons attended</th><th scope="col">Assignments done</th><th scope="col">Average progress</th><th scope="col">Latest recommendation</th></tr></thead><tbody>' +
+        s.subjects.map(function (x) {
+          return '<tr><th scope="row">' + esc(x.name) + "</th><td>" + x.attended + " / " + x.lessons + "</td><td>" + x.submitted + " / " + x.assigned + "</td><td>" +
+            (x.ratings.length ? (x.ratings.reduce(function (a, b) { return a + b; }, 0) / x.ratings.length).toFixed(1) + " / 5" : "—") + "</td><td>" + esc(x.rec || "—") + "</td></tr>";
+        }).join("") + "</tbody></table></div>" : empty("Nothing to show yet.")) +
+      card("Feedback and recommendations", s.notes.length ? s.notes.map(function (a) {
+        return '<div class="item"><div><div class="t">' + esc(a.title) + (a.progress ? ' <span class="pill ok">' + a.progress + " / 5</span>" : "") + '</div><div class="s">' + esc(a.tutor || "Professional") + " · " + esc(fmtDay(a.starts_at)) + "</div>" +
+          (a.feedback ? '<div class="d"><strong>Feedback:</strong> ' + esc(a.feedback) + "</div>" : "") + (a.recommendation ? '<div class="d"><strong>Next steps:</strong> ' + esc(a.recommendation) + "</div>" : "") + "</div></div>";
+      }).join("") : empty(forParent ? "Professionals' lesson reports for " + nm + " appear here." : "Your professionals' lesson reports appear here.")) +
+      card("Attendance history", (rep.attendance || []).length ? '<div class="table-wrap"><table class="data-table"><caption class="sr-only">Attendance history</caption><thead><tr><th scope="col">Date</th><th scope="col">Lesson</th><th scope="col">Subject</th><th scope="col">Professional</th><th scope="col">Attendance</th></tr></thead><tbody>' +
+        rep.attendance.map(function (a) {
+          return "<tr><td>" + esc(fmt(a.starts_at)) + "</td><td>" + esc(a.title) + "</td><td>" + esc(a.subject || "—") + "</td><td>" + esc(a.tutor || "—") + "</td><td>" +
+            (a.attended ? '<span class="pill ok">✓ Attended</span>' : '<span class="pill bad">✗ Missed</span>') + "</td></tr>";
+        }).join("") + "</tbody></table></div>" : empty("No past lessons yet.")) + "</div>";
+  }
+  function reportCsv(rep) {
+    const cell = function (x) { let v = String(x == null ? "" : x); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    const s = summarize(rep);
+    const lines = [["SmartShare Classroom progress report"], ["Student", rep.student.name], ["Generated", new Date(rep.generated_at).toLocaleString()], [],
+      ["Attendance", (s.attendanceRate == null ? "" : s.attendanceRate + "%"), s.attended + " of " + s.lessons],
+      ["Homework completion", s.assigned ? pct(s.submitted, s.assigned) + "%" : "", s.submitted + " of " + s.assigned],
+      ["Average progress", s.avg == null ? "" : s.avg.toFixed(1) + " / 5"], [],
+      ["Subject", "Lessons", "Attended", "Assignments", "Submitted", "Average progress", "Latest recommendation"]]
+      .concat(s.subjects.map(function (x) { return [x.name, x.lessons, x.attended, x.assigned, x.submitted, x.ratings.length ? (x.ratings.reduce(function (a, b) { return a + b; }, 0) / x.ratings.length).toFixed(1) : "", x.rec]; }))
+      .concat([[], ["Date", "Lesson", "Subject", "Professional", "Attended", "Progress", "Feedback", "Recommendation"]])
+      .concat((rep.attendance || []).map(function (a) { return [new Date(a.starts_at).toLocaleString(), a.title, a.subject, a.tutor, a.attended ? "yes" : "no", a.progress || "", a.feedback, a.recommendation]; }));
+    const blob = new Blob(["\ufeff" + lines.map(function (r) { return r.map(cell).join(","); }).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "progress-" + String(rep.student.name || "student").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() + "-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  const reportActions = '<div class="row"><button class="btn btn-outline" type="button" data-action="report-csv">Download CSV</button><button class="btn btn-outline" type="button" data-action="report-print">Print or save as PDF</button></div>';
+
+  sections["parent.progress"] = async function () {
+    const id = currentChild();
+    if (!id) return head("Progress") + linkFirst();
+    const rep = await DB.rpc("progress_report", { _student: id });
+    state.report = rep;
+    const nm = rep.student.name || "Your child";
+    return head(nm + "'s progress", "Attendance, homework and professionals' feedback. Homework files and recordings stay private to " + firstName(nm) + " and their professional.", reportActions) +
+      childPicker() + '<p class="print-only">Report for ' + esc(nm) + " · " + esc(new Date().toLocaleDateString()) + "</p>" + progressHtml(rep, true);
+  };
+  sections["student.progress"] = async function () {
+    const rep = await DB.rpc("progress_report", {});
+    state.report = rep;
+    return head("My progress", "Attendance, homework and your professionals' feedback.", reportActions) + progressHtml(rep, false);
+  };
+
+  // ---------------- CALENDAR (students, parents, professionals) ----------------
+  const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const EV_STATUS = { pending_parent: "waiting for parent", scheduled: "scheduled", completed: "completed", cancelled: "cancelled" };
+  async function calendarView() {
+    const m = state.calMonth || (function () { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+    state.calMonth = m;
+    const gridStart = new Date(m); gridStart.setDate(1 - ((m.getDay() + 6) % 7));
+    const gridEnd = new Date(gridStart); gridEnd.setDate(gridEnd.getDate() + 42);
+    const evs = await DB.rpc("calendar_events", { _from: gridStart.toISOString(), _to: gridEnd.toISOString() });
+    const upcoming = await DB.rpc("calendar_events", { _from: new Date(Date.now() - 3 * 3600e3).toISOString(), _to: new Date(Date.now() + 60 * 864e5).toISOString() });
+    state.calEvents = {};
+    evs.concat(upcoming).forEach(function (e) { state.calEvents[e.type + ":" + e.id] = e; });
+    const byDay = {};
+    evs.forEach(function (e) { const k = new Date(e.starts_at).toDateString(); (byDay[k] = byDay[k] || []).push(e); });
+    const today = new Date().toDateString();
+    let cells = "";
+    for (let i = 0; i < 42; i++) {
+      const d = new Date(gridStart); d.setDate(d.getDate() + i);
+      const list = byDay[d.toDateString()] || [];
+      cells += '<div class="cal-cell' + (d.getMonth() !== m.getMonth() ? " other" : "") + (d.toDateString() === today ? " today" : "") + '" role="gridcell" aria-label="' + esc(d.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }) + (list.length ? ", " + list.length + " event" + (list.length > 1 ? "s" : "") : "")) + '">' +
+        '<span class="cal-day" aria-hidden="true">' + d.getDate() + "</span>" +
+        list.slice(0, 3).map(function (e) { return evChip(e); }).join("") + (list.length > 3 ? '<span class="cal-more">+' + (list.length - 3) + " more</span>" : "") + "</div>";
+    }
+    const needs = upcoming.filter(function (e) { return evNeedsMe(e); });
+    const roleWord = state.role === "parent" ? "your children's" : "your";
+    return head("Calendar", "Lessons and Study Circle sessions in " + roleWord + " schedule. Times are shown in your time zone.") +
+      (needs.length ? card("Needs your answer", needs.map(evRow).join("")) + '<div class="mt-20"></div>' : "") +
+      '<section class="card"><div class="card-head"><h2 class="h3">' + esc(m.toLocaleDateString([], { month: "long", year: "numeric" })) + '</h2><div class="row"><button class="btn btn-outline btn-sm" type="button" data-action="cal-move" data-step="-1" aria-label="Previous month">‹</button><button class="btn btn-outline btn-sm" type="button" data-action="cal-move" data-step="0">Today</button><button class="btn btn-outline btn-sm" type="button" data-action="cal-move" data-step="1" aria-label="Next month">›</button></div></div>' +
+      '<div class="cal-legend"><span class="ev ev-scheduled">Scheduled</span><span class="ev ev-pending_parent">Waiting for parent</span><span class="ev ev-completed">Completed</span><span class="ev ev-cancelled">Cancelled</span></div>' +
+      '<div class="cal" role="grid" aria-label="Month calendar"><div class="cal-head" role="row">' + DOW.map(function (x) { return '<span role="columnheader">' + x + "</span>"; }).join("") + "</div>" +
+      '<div class="cal-grid">' + cells + "</div></div></section>" +
+      '<div class="mt-20"></div>' + card("Coming up (next 60 days)", upcoming.filter(function (e) { return e.status === "scheduled" || e.status === "pending_parent"; }).map(evRow).join("") || empty("Nothing scheduled."));
+  }
+  function evNeedsMe(e) {
+    if (e.type !== "lesson") return false;
+    if (e.status === "pending_parent" && e.role === "parent") return true;
+    return !!(e.proposed_starts_at && !e.proposed_by_me && e.can_act && (e.proposed_by_tutor ? e.role !== "tutor" : e.role === "tutor"));
+  }
+  function evWho(e) {
+    if (e.type === "circle") return "Study Circle “" + (e.circle || "") + "”" + (e.role === "parent" && e.children && e.children.length ? " · " + e.children.join(", ") : "") + (e.role !== "tutor" ? " · " + (e.tutor || "") : "");
+    return e.role === "tutor" ? "with " + (e.student || "student") : e.role === "parent" ? (e.student || "") + " with " + (e.tutor || "") : "with " + (e.tutor || "");
+  }
+  function evChip(e) {
+    const t = new Date(e.starts_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    return '<button type="button" class="ev ev-' + esc(e.status) + (evNeedsMe(e) ? " ev-attn" : "") + '" data-action="cal-open" data-key="' + esc(e.type + ":" + e.id) + '">' + esc(t) + " " + esc(e.title) + "</button>";
+  }
+  function evRow(e) {
+    return '<div class="item"><div><div class="t">' + esc(e.title) + " " + (e.type === "circle" ? '<span class="pill">Study Circle</span> ' : "") + '<span class="pill ' + ({ scheduled: "ok", pending_parent: "warn", cancelled: "bad" }[e.status] || "") + '">' + esc(EV_STATUS[e.status] || e.status) + "</span>" +
+      (e.proposed_starts_at ? ' <span class="pill warn">new time proposed</span>' : "") + '</div><div class="s">' + esc(fmt(e.starts_at)) + " · " + esc(e.minutes + " min") + " · " + esc(evWho(e)) + "</div></div>" +
+      '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="cal-open" data-key="' + esc(e.type + ":" + e.id) + '">' + (evNeedsMe(e) ? "Answer" : "Details") + "</button>" + (e.code ? joinLink(e.code, e.role === "tutor" ? "Start" : "Join") : "") + "</div></div>";
+  }
+  function evModal(e) {
+    const btn = function (action, label, cls) { return '<button class="btn ' + (cls || "btn-outline") + '" type="button" data-cal="' + action + '" data-type="' + esc(e.type) + '" data-id="' + esc(e.id) + '">' + esc(label) + "</button>"; };
+    const upcoming = e.status === "scheduled" || e.status === "pending_parent";
+    let actions = "";
+    if (e.code) actions += joinLink(e.code, e.role === "tutor" ? "Start session" : "Join session");
+    if (e.type === "lesson") {
+      if (e.status === "pending_parent" && e.role === "parent") actions += btn("approve", "Approve lesson", "btn-primary");
+      if (evNeedsMe(e) && e.proposed_starts_at) actions += btn("accept", "Accept new time", "btn-primary") + btn("decline", "Keep old time");
+      if (upcoming && e.can_act) actions += btn("propose", "Propose a new time") + btn("cancel", "Cancel lesson", "btn-danger");
+      if (e.role === "tutor" && e.status === "scheduled" && new Date(e.starts_at) < new Date()) actions += btn("complete", "Complete & write report", "btn-primary");
+    } else if (e.role === "tutor" && e.status === "scheduled") actions += btn("cancel-session", "Cancel session", "btn-danger");
+    return '<div><h2 id="modal-title">' + esc(e.title) + "</h2>" +
+      '<dl class="ev-details"><dt>When</dt><dd>' + esc(fmt(e.starts_at)) + " (" + esc(e.minutes) + " minutes)</dd>" +
+      (e.subject ? "<dt>Subject</dt><dd>" + esc(e.subject) + "</dd>" : "") + "<dt>Who</dt><dd>" + esc(evWho(e)) + "</dd>" +
+      "<dt>Status</dt><dd>" + esc(EV_STATUS[e.status] || e.status) + "</dd>" +
+      (e.proposed_starts_at ? "<dt>New time proposed</dt><dd>" + esc(fmt(e.proposed_starts_at)) + (e.proposed_by_me ? " (by you, waiting for an answer)" : "") + "</dd>" : "") + "</dl>" +
+      (e.role === "parent" && e.status === "scheduled" ? '<p class="hint">When the session starts, Watch Live appears on your overview.</p>' : "") +
+      '<div class="dialog-actions wrap">' + actions + '<button class="btn btn-outline" type="button" data-close>Close</button></div></div>';
+  }
+  function proposeForm(id) {
+    return '<form data-form="propose"><h2 id="modal-title">Propose a new time</h2><input type="hidden" name="id" value="' + esc(id) + '">' +
+      '<div class="field"><label for="pp-when">New date and time</label><input class="input" id="pp-when" name="starts_at" type="datetime-local" required></div>' +
+      '<p class="hint">The other side accepts or keeps the old time. Nothing changes until they answer.</p>' +
+      '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Send</button></div></form>';
+  }
+  function completeForm(id, title) {
+    return '<form data-form="complete-lesson"><h2 id="modal-title">Lesson report</h2><input type="hidden" name="id" value="' + esc(id) + '">' +
+      "<p>" + esc(title || "") + ". The student and their linked parents see this report.</p>" +
+      '<fieldset class="rating"><legend>Progress in this lesson</legend>' + [1, 2, 3, 4, 5].map(function (n) {
+        return '<label><input type="radio" name="progress" value="' + n + '"' + (n === 3 ? " checked" : "") + "><span>" + n + "</span></label>";
+      }).join("") + '<span class="hint">1 = struggling, 5 = mastered</span></fieldset>' +
+      '<div class="field"><label for="cl-fb">What went well, what to work on</label><textarea class="input" id="cl-fb" name="feedback" maxlength="2000" rows="4"></textarea></div>' +
+      '<div class="field"><label for="cl-rec">Recommendation for next steps</label><textarea class="input" id="cl-rec" name="recommendation" maxlength="1000" rows="2"></textarea></div>' +
+      '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Complete lesson</button></div></form>';
+  }
+  sections["student.calendar"] = calendarView;
+  sections["parent.calendar"] = calendarView;
+  sections["tutor.calendar"] = calendarView;
+
+  // ---------------- ASSIGNMENTS ----------------
+  sections["student.assignments"] = async function () {
+    const [list, hw] = await Promise.all([
+      DB.select("assignments", "select=*&order=due_at.asc.nullslast"),
+      DB.select("homework", "select=id,assignment_id,feedback,created_at&student_id=eq." + state.me.id + "&assignment_id=not.is.null")
+    ]);
+    const n = await names(list.map(function (a) { return a.tutor_id; }));
+    const sub = {}; hw.forEach(function (h) { sub[h.assignment_id] = h; });
+    const now = new Date();
+    const row = function (a) {
+      const h = sub[a.id], late = !h && a.due_at && new Date(a.due_at) < now;
+      return '<div class="item"><div><div class="t">' + esc(a.title) + (a.subject ? ' <span class="pill">' + esc(a.subject) + "</span>" : "") + " " +
+        (h ? (h.feedback ? '<span class="pill ok">reviewed</span>' : '<span class="pill ok">submitted</span>') : late ? '<span class="pill bad">overdue</span>' : '<span class="pill warn">to do</span>') + "</div>" +
+        '<div class="s">' + esc(n[a.tutor_id] || "Professional") + " · " + (a.due_at ? "due " + esc(fmt(a.due_at)) : "no due date") + "</div>" +
+        (a.instructions ? '<div class="d">' + esc(a.instructions) + "</div>" : "") + (h && h.feedback ? '<div class="d"><strong>Feedback:</strong> ' + esc(h.feedback) + "</div>" : "") + "</div>" +
+        (h ? "" : '<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-action="submit-assignment" data-id="' + esc(a.id) + '" data-tutor="' + esc(a.tutor_id) + '" data-title="' + esc(a.title) + '">Submit work</button></div>') + "</div>";
+    };
+    const open = list.filter(function (a) { return !sub[a.id]; }), done = list.filter(function (a) { return sub[a.id]; });
+    return head("Assignments", "Work your professionals set for you. Submitted files are private to you and that professional.") + '<div class="stack">' +
+      card("To do", open.length ? open.map(row).join("") : empty("Nothing to do. Nice!")) + card("Submitted", done.length ? done.map(row).join("") : empty("Nothing submitted yet.")) + "</div>";
+  };
+  sections["tutor.assignments"] = async function () {
+    const [list, lessons, circs, hw] = await Promise.all([
+      DB.select("assignments", "select=*&tutor_id=eq." + state.me.id + "&order=created_at.desc"),
+      DB.select("lessons", "select=student_id&tutor_id=eq." + state.me.id),
+      circles(),
+      DB.select("homework", "select=id,assignment_id,student_id,feedback&tutor_id=eq." + state.me.id + "&assignment_id=not.is.null")
+    ]);
+    const mine = circs.filter(function (c) { return c.tutor_id === state.me.id; });
+    const studentIds = Array.from(new Set(lessons.map(function (l) { return l.student_id; }).concat([].concat.apply([], mine.map(function (c) { return c.members.filter(function (m) { return m.status === "active"; }).map(function (m) { return m.student_id; }); })))));
+    const n = await names(studentIds.concat(list.map(function (a) { return a.student_id; })));
+    const cname = {}; mine.forEach(function (c) { cname[c.id] = c.name; });
+    const count = {}; hw.forEach(function (h) { count[h.assignment_id] = (count[h.assignment_id] || 0) + 1; });
+    const targets = studentIds.map(function (id) { return '<option value="s:' + esc(id) + '">' + esc(n[id] || "Student") + "</option>"; }).join("") +
+      (mine.length ? '<optgroup label="Study Circles">' + mine.map(function (c) { return '<option value="c:' + esc(c.id) + '">' + esc(c.name) + " (whole circle)</option>"; }).join("") + "</optgroup>" : "");
+    return head("Assignments", "Set work for a student or a whole Study Circle. Students and their parents are notified.") + '<div class="stack">' +
+      card("New assignment", targets ? '<form data-form="assignment" class="form-grid">' +
+        '<div class="field"><label for="as-title">Title</label><input class="input" id="as-title" name="title" maxlength="120" required></div>' +
+        '<div class="field"><label for="as-target">For</label><select class="input" id="as-target" name="target" required>' + targets + "</select></div>" +
+        '<div class="field"><label for="as-subject">Subject</label><input class="input" id="as-subject" name="subject" maxlength="80"></div>' +
+        '<div class="field"><label for="as-due">Due (optional)</label><input class="input" id="as-due" name="due" type="datetime-local"></div>' +
+        '<div class="field full"><label for="as-ins">Instructions</label><textarea class="input" id="as-ins" name="instructions" maxlength="4000" rows="3"></textarea></div>' +
+        '<div class="full"><button class="btn btn-primary" type="submit">Assign</button></div></form>' : empty("You can assign work once you have students in lessons or Study Circles.")) +
+      card("Your assignments", list.length ? list.map(function (a) {
+        return '<div class="item"><div><div class="t">' + esc(a.title) + (a.subject ? ' <span class="pill">' + esc(a.subject) + "</span>" : "") + '</div><div class="s">' +
+          esc(a.circle_id ? "Circle: " + (cname[a.circle_id] || "Study Circle") : n[a.student_id] || "Student") + " · " + (a.due_at ? "due " + esc(fmt(a.due_at)) : "no due date") + " · " + (count[a.id] || 0) + " submitted</div></div>" +
+          '<div class="actions"><a class="btn btn-outline btn-sm" href="#tutor/homework">Review</a><button class="btn btn-outline btn-sm" type="button" data-action="delete-assignment" data-id="' + esc(a.id) + '">Delete</button></div></div>';
+      }).join("") : empty("No assignments yet.")) + "</div>";
+  };
+  function submitForm(d) {
+    return '<form data-form="homework"><h2 id="modal-title">Submit “' + esc(d.title) + '”</h2>' +
+      '<input type="hidden" name="assignment_id" value="' + esc(d.id) + '"><input type="hidden" name="tutor_id" value="' + esc(d.tutor) + '"><input type="hidden" name="title" value="' + esc(d.title) + '">' +
+      '<div class="field"><label for="sa-note">Note (optional)</label><textarea class="input" id="sa-note" name="note" maxlength="2000" rows="2"></textarea></div>' +
+      '<div class="field"><label for="sa-file">File</label><input class="input" id="sa-file" name="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.docx" required><span class="hint">PDF, image, text or Word file up to 10 MB.</span></div>' +
+      '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Submit</button></div></form>';
   }
 
   // ---------------- ADMIN & SUPER ADMIN ----------------
@@ -1046,10 +1325,34 @@
         openModal('<form data-form="schedule"><h2 id="modal-title">Schedule a lesson</h2><input type="hidden" name="request" value="' + esc(d.id) + '">' +
           '<div class="field"><label for="sl-title">Lesson title</label><input class="input" id="sl-title" name="title" maxlength="120" value="' + esc(d.subject) + '" required></div>' +
           '<div class="field"><label for="sl-when">Date and time</label><input class="input" id="sl-when" name="starts_at" type="datetime-local" required></div>' +
-          '<p class="hint">A private meeting is created for you and the student.</p><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Schedule</button></div></form>');
+          '<div class="field"><label for="sl-min">Length</label><select class="input" id="sl-min" name="minutes"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option></select></div>' +
+          '<p class="hint">A private meeting is created for you and the student. For students under 18, a parent approves the time first.</p><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Schedule</button></div></form>');
         break;
       case "lesson-status":
-        if (await act(function () { return DB.update("lessons", "id=eq." + q(d.id), { status: d.status }); }, "Lesson updated")) rerender();
+        if (d.status === "cancelled" && !confirm("Cancel this lesson? The student and their parents are told.")) return;
+        if (await act(function () { return DB.rpc("set_lesson_status", { _lesson: d.id, _status: d.status }); }, "Lesson updated")) rerender();
+        break;
+      case "lesson-report": openModal(completeForm(d.id, d.title)); break;
+      case "lesson-propose": openModal(proposeForm(d.id)); break;
+      case "cal-move": {
+        const m = state.calMonth || new Date();
+        state.calMonth = d.step === "0" ? (function () { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), 1); })() : new Date(m.getFullYear(), m.getMonth() + Number(d.step), 1);
+        rerender();
+        break;
+      }
+      case "cal-open": { const e = state.calEvents && state.calEvents[d.key]; if (e) openModal(evModal(e)); break; }
+      case "report-csv": if (state.report) reportCsv(state.report); break;
+      case "report-print": window.print(); break;
+      case "submit-assignment": openModal(submitForm(d)); break;
+      case "delete-assignment":
+        if (confirm("Delete this assignment? Submitted homework stays with the student.") && await act(function () { return DB.remove("assignments", "id=eq." + q(d.id)); }, "Assignment deleted")) rerender();
+        break;
+      case "circle-session":
+        openModal('<form data-form="circle-session"><h2 id="modal-title">Schedule a session</h2><input type="hidden" name="circle" value="' + esc(d.id) + '">' +
+          '<div class="field"><label for="cs-title">Title</label><input class="input" id="cs-title" name="title" maxlength="120" value="' + esc(d.name) + '" required></div>' +
+          '<div class="field"><label for="cs-when">Date and time</label><input class="input" id="cs-when" name="starts_at" type="datetime-local" required></div>' +
+          '<div class="field"><label for="cs-min">Length</label><select class="input" id="cs-min" name="minutes"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option></select></div>' +
+          '<p class="hint">Members and their parents get a reminder 30 minutes before.</p><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Schedule</button></div></form>');
         break;
       case "lesson-notes":
         openModal('<form data-form="lesson-notes"><h2 id="modal-title">Lesson notes</h2><input type="hidden" name="id" value="' + esc(d.id) + '"><div class="field"><label for="ln">Notes (shared with the student)</label><textarea class="input" id="ln" name="notes" maxlength="4000" rows="6">' + esc(d.notes) + '</textarea></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save</button></div></form>');
@@ -1224,8 +1527,8 @@
       location.hash = "#student/requests"; route();
     },
     schedule: async function (f) {
-      await DB.rpc("schedule_lesson", { _request: f.request, _title: f.title, _starts_at: new Date(f.starts_at).toISOString() });
-      closeModal(); toast("Lesson scheduled. The student can now see it.");
+      const l = await DB.rpc("schedule_lesson", { _request: f.request, _title: f.title, _starts_at: new Date(f.starts_at).toISOString(), _minutes: Number(f.minutes) || 60 });
+      closeModal(); toast(l && l.status === "pending_parent" ? "Sent to the parent for approval." : "Lesson scheduled. The student can now see it.");
       location.hash = "#tutor/lessons"; route();
     },
     "lesson-notes": async function (f) {
@@ -1245,9 +1548,29 @@
       try {
         const row = { title: f.title.trim().slice(0, 120), note: (f.note || "").slice(0, 2000), file_path: path, file_name: file.name.slice(0, 200) };
         if (f.tutor_id) row.tutor_id = f.tutor_id;
+        if (f.assignment_id) row.assignment_id = f.assignment_id;
         await DB.insert("homework", row);
       } catch (err) { await ST.remove("homework", path).catch(function () {}); throw err; }
-      toast("Homework uploaded"); rerender();
+      if (f.assignment_id) closeModal();
+      toast(f.assignment_id ? "Submitted" : "Homework uploaded"); rerender();
+    },
+    propose: async function (f) {
+      await DB.rpc("propose_reschedule", { _lesson: f.id, _starts_at: new Date(f.starts_at).toISOString() });
+      closeModal(); toast("New time sent. Nothing changes until it's accepted."); rerender();
+    },
+    "complete-lesson": async function (f) {
+      await DB.rpc("complete_lesson", { _lesson: f.id, _feedback: f.feedback || "", _recommendation: f.recommendation || "", _progress: Number(f.progress) || null });
+      closeModal(); toast("Lesson completed. The report was shared."); rerender();
+    },
+    assignment: async function (f, form) {
+      const t = String(f.target || "");
+      await DB.rpc("create_assignment", { _title: f.title, _subject: f.subject || "", _instructions: f.instructions || "", _due: f.due ? new Date(f.due).toISOString() : null,
+        _student: t.indexOf("s:") === 0 ? t.slice(2) : null, _circle: t.indexOf("c:") === 0 ? t.slice(2) : null });
+      form.reset(); toast("Assigned"); rerender();
+    },
+    "circle-session": async function (f) {
+      await DB.rpc("schedule_circle_session", { _circle: f.circle, _title: f.title, _starts_at: new Date(f.starts_at).toISOString(), _minutes: Number(f.minutes) || 60 });
+      closeModal(); toast("Session scheduled"); rerender();
     },
     "link-request": async function (f, form) {
       const msg = await DB.rpc("request_child_link", { _email: f.email });
