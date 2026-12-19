@@ -173,3 +173,7 @@
 .ctl.ctl-locked::after { content: "Off"; position: absolute; top: -8px; right: -6px; background: var(--red-50); color: var(--red-600); font-size: .62rem; padding: 1px 6px; border-radius: 999px; }
 .file-btn.is-locked { opacity: .5; cursor: not-allowed; }
 .lobby-form .locked-note { margin-bottom: 12px; }
+
+/* Connection state on a participant's tile */
+.tile-conn { position: absolute; top: 10px; left: 10px; background: rgba(7, 21, 38, .82); color: #fcd34d; font-size: .78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+.tile-conn.bad { color: #fca5a5; }

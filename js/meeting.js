@@ -13,6 +13,7 @@
   "use strict";
 
   const APP_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-start", "doc-end", "doc-remove"];
+  const RELAY_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-remove"]; // never files
   let iceServers = []; // filled from /api/config in online mode
   const CHUNK = 16 * 1024;
   const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -108,14 +109,21 @@
 
   // Any device: Server-Sent Events in, POST out, through server.js.
   function ServerSignal() {
-    let es = null, secret = null, outbox = [], readyCount = 0, closed = false;
+    let es = null, secret = null, outbox = [], readyCount = 0, closed = false, chain = Promise.resolve();
+    // One request at a time, so the other person receives setup messages in order.
     function post(msg) {
+      chain = chain.then(function () { return postNow(msg); });
+      return chain;
+    }
+    function postNow(msg) {
       return fetch("api/signal/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
         keepalive: true,
         body: JSON.stringify({ room: code, id: myId, secret: secret, msg: msg })
+      }).then(function (r) {
+        if (r.status === 429) return new Promise(function (res) { setTimeout(res, 500); }).then(function () { return postNow(msg); });
       }).catch(function (err) { console.warn("Signal send failed", err); });
     }
     return {
@@ -202,9 +210,22 @@
   function sendTo(p, msg) {
     if (p.dc && p.dc.readyState === "open") {
       try { p.dc.send(JSON.stringify(msg)); } catch (err) { console.warn("Data send failed", err); }
+    } else if (p.relay && RELAY_TYPES.indexOf(msg.type) >= 0) {
+      // No direct link: pass chat/whiteboard through the meeting server (not stored).
+      const body = JSON.stringify(msg);
+      if (body.length < 60000) signal({ type: "relay", to: p.id, payload: msg });
     } else if (p.queue.length < 500) {
       p.queue.push(msg);
     }
+  }
+  function useRelay(p) {
+    if (p.relay || (p.dc && p.dc.readyState === "open")) return;
+    p.relay = true;
+    const pending = p.queue.splice(0);
+    pending.forEach(function (m) { if (RELAY_TYPES.indexOf(m.type) >= 0) sendTo(p, m); });
+    sendTo(p, { type: "state", state: stateMsg() });
+    board.getState().forEach(function (st) { sendTo(p, { type: "stroke", stroke: st }); });
+    paintConn(p);
   }
   function sendAll(msg) { peers.forEach(function (p) { sendTo(p, msg); }); }
 
@@ -213,6 +234,8 @@
     dc.binaryType = "arraybuffer";
     dc.bufferedAmountLowThreshold = 1024 * 1024;
     dc.onopen = function () {
+      p.relay = false;
+      paintConn(p);
       p.queue.splice(0).forEach(function (m) { sendTo(p, m); });
       // Bring the other person up to date.
       sendTo(p, { type: "state", state: stateMsg() });
@@ -424,10 +447,31 @@
       updateTile(peer);
       if (peer.sharing) pickPresenter();
     };
+    peer.conn = "connecting";
+    clearTimeout(peer.relayTimer);
+    // If no direct link within 10 s, keep chat and the whiteboard working through the server.
+    peer.relayTimer = setTimeout(function () { if (peer.pc === pc && peer.conn !== "connected") useRelay(peer); }, 10000);
     pc.onconnectionstatechange = function () {
-      if (pc.connectionState === "failed" && peer.pc === pc) {
-        SSC.toast("Couldn't connect to " + peer.name + ". Their network may need a TURN relay server.", 6000);
-      }
+      if (peer.pc !== pc) return;
+      const st = pc.connectionState;
+      if (st === "connected") { peer.conn = "connected"; peer.retries = 0; describeRoute(peer); }
+      else if (st === "failed") {
+        // The person with the smaller id retries the call (twice), so both sides don't call at once.
+        peer.retries = peer.retries || 0;
+        if (myId < peer.id && peer.retries < 2) {
+          peer.retries++;
+          peer.conn = "retrying";
+          setTimeout(function () { if (peers.get(peer.id) === peer) callPeer(peer).catch(function () {}); }, 800);
+        } else {
+          peer.conn = "failed";
+          useRelay(peer);
+          if (!peer.warned) {
+            peer.warned = true;
+            SSC.toast("Video with " + peer.name + " is blocked by a network. Chat and the whiteboard still work.", 7000);
+          }
+        }
+      } else if (st === "disconnected") peer.conn = "reconnecting";
+      paintConn(peer);
     };
     pc.ondatachannel = function (e) { if (e.channel.label === "app") setupChannel(peer, e.channel); };
     if (initiator) {
@@ -452,11 +496,17 @@
     for (const c of list) { try { await peer.pc.addIceCandidate(c); } catch (e) {} }
   }
 
-  async function onSignal(m) {
+  // Handle each person's setup messages strictly one after another.
+  function onSignal(m) {
     const peer = ensurePeer(m.from);
+    peer.sigChain = (peer.sigChain || Promise.resolve()).then(function () { return handleSignal(peer, m); });
+  }
+  async function handleSignal(peer, m) {
     try {
       if (m.sdp && typeof m.sdp.sdp === "string") {
         if (m.sdp.type === "offer") {
+          // Both called at the same moment: the larger id keeps its own call and ignores this one.
+          if (peer.pc && peer.pc.signalingState === "have-local-offer" && myId > peer.id) return;
           const pc = createPC(peer, false);
           await pc.setRemoteDescription(m.sdp);
           pc.getTransceivers().forEach(function (t) { t.direction = "sendrecv"; });
@@ -465,7 +515,7 @@
           await pc.setLocalDescription(answer);
           signal({ type: "signal", to: peer.id, sdp: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
           await flushCandidates(peer);
-        } else if (m.sdp.type === "answer" && peer.pc) {
+        } else if (m.sdp.type === "answer" && peer.pc && peer.pc.signalingState === "have-local-offer") {
           await peer.pc.setRemoteDescription(m.sdp);
           await flushCandidates(peer);
         }
@@ -481,6 +531,7 @@
   function removePeer(id) {
     const p = peers.get(id);
     if (!p) return;
+    clearTimeout(p.relayTimer);
     if (p.pc) { try { p.pc.close(); } catch (e) {} }
     if (p.tile) p.tile.remove();
     peers.delete(id);
@@ -529,6 +580,14 @@
         break;
       }
       case "signal": onSignal(m); break;
+      case "relay": {
+        const p = peers.get(m.from), pl = m.payload;
+        if (!p || !pl || typeof pl !== "object" || RELAY_TYPES.indexOf(pl.type) < 0) return;
+        if (!p.relay && !(p.dc && p.dc.readyState === "open")) useRelay(p);
+        pl.from = p.id;
+        onMessage(pl);
+        break;
+      }
       case "bye": removePeer(m.from); break;
       case "chat": {
         const p = ensurePeer(m.from);
@@ -586,11 +645,34 @@
     tile.setAttribute("aria-label", info.name + (isMe ? " (you)" : "") + ", " + (info.cam ? "camera on" : "camera off") + ", " + (info.mic ? "microphone on" : "muted") + (info.hand ? ", hand raised" : ""));
     return v;
   }
+  function paintConn(p) {
+    if (!p.tile) return;
+    let b = p.tile.querySelector(".tile-conn");
+    if (!b) { b = document.createElement("div"); b.className = "tile-conn"; p.tile.appendChild(b); }
+    const text = { connecting: "Connecting…", retrying: "Retrying…", reconnecting: "Reconnecting…", failed: "Video blocked by network" }[p.conn] || "";
+    b.textContent = p.relay && p.conn !== "connected" ? (p.conn === "failed" ? "Chat only: video blocked by network" : "Chat works · still trying video…") : text;
+    b.hidden = !b.textContent;
+    b.classList.toggle("bad", p.conn === "failed");
+  }
+  // Records whether the call is direct or goes through a relay server (shown in Info).
+  async function describeRoute(p) {
+    try {
+      const stats = await p.pc.getStats();
+      let pair = null, types = {};
+      stats.forEach(function (r) { if (r.type === "transport" && r.selectedCandidatePairId) pair = stats.get(r.selectedCandidatePairId); });
+      if (!pair) stats.forEach(function (r) { if (r.type === "candidate-pair" && r.nominated && r.state === "succeeded") pair = r; });
+      if (pair) { const l = stats.get(pair.localCandidateId); types = { local: l && l.candidateType }; }
+      p.route = types.local === "relay" ? "relay" : "direct";
+      renderPeople();
+    } catch (e) {}
+  }
+
   function updateTile(p) {
     if (!p.tile) { if (!joined) return; p.tile = makeTile(p.id, false); }
     const v = paintTile(p.tile, p, false);
     if (v.srcObject !== p.camStream) v.srcObject = p.camStream;
     v.play().catch(function () {});
+    paintConn(p);
   }
   let myTile = null;
   function refreshLocalUI() {
@@ -630,7 +712,8 @@
     $("people-count").textContent = String(all.length);
     list.innerHTML = all.map(function (p) {
       return '<li><span class="avatar" aria-hidden="true">' + esc(initials(p.name)) + "</span>" +
-        '<span class="p-name">' + esc(p.name) + (p.me ? " (you)" : "") + '<span class="p-role">' + esc(p.role) + "</span></span>" +
+        '<span class="p-name">' + esc(p.name) + (p.me ? " (you)" : "") + '<span class="p-role">' + esc(p.role) +
+          (p.me ? "" : " · " + esc(p.conn === "connected" ? (p.route === "relay" ? "connected via relay" : "connected directly") : p.relay ? "chat only (network blocks video)" : "connecting")) + "</span></span>" +
         '<span class="p-icons">' +
           (p.hand ? '<span title="Hand raised">✋<span class="sr-only">Hand raised</span></span>' : "") +
           (p.sharing ? icon("i-screen") + '<span class="sr-only">Presenting</span>' : "") +

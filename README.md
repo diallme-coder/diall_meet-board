@@ -23,13 +23,25 @@ Camera, microphone and screen sharing need **https** (or localhost), so deploy b
 
 If the site is opened without the server (for example on GitHub Pages), meetings fall back to **This browser only** mode, which connects tabs in the same browser. The lobby and room show which mode is active.
 
+### When people can't see or hear each other
+
+Calls connect directly between participants. Some networks block that: mobile data, school and office Wi-Fi, and strict firewalls. When a direct connection fails:
+- Each side retries twice. The person with the smaller ID makes the call, so both sides never call at once.
+- After 10 seconds, **chat, the whiteboard and hand raises automatically go through the meeting server** (passed along, never stored). The tile shows "Chat only".
+- **Video and audio need a TURN relay** on those networks. To turn it on (free tier):
+  1. In the Cloudflare dashboard, open **Realtime → TURN Server → Create**. Copy the **Turn Token ID** and **API Token**.
+  2. In the Render dashboard, open service `smartshare-classroom` → **Environment**. Add `CF_TURN_KEY_ID` and `CF_TURN_API_TOKEN`, then save. Render redeploys automatically.
+  3. In a meeting, open **People**. Each person shows "connected directly" or "connected via relay".
+
 ### Server settings (environment variables)
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `8080` | Port to listen on |
 | `STUN_URLS` | `stun:stun.l.google.com:19302` | STUN servers, comma-separated |
-| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | (none) | TURN relay for strict networks (some school and office Wi-Fi). Without it, a few networks can't connect directly |
+| `CF_TURN_KEY_ID`, `CF_TURN_API_TOKEN` | (none) | **Recommended.** Cloudflare Realtime TURN relay. Short-lived credentials are generated on the server |
+| `METERED_DOMAIN`, `METERED_API_KEY` | (none) | Alternative: Metered TURN relay |
+| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | (none) | Any other TURN server (static credentials) |
 | `MAX_PEERS` | `12` | People per room. Mesh calls work best with up to about 6 on video |
 
 ## Feature status

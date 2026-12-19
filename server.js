@@ -13,9 +13,13 @@
  * Environment variables (all optional)
  *   PORT              Port to listen on.
  *   STUN_URLS         Comma-separated STUN URLs. Default: stun:stun.l.google.com:19302
- *   TURN_URLS         Comma-separated TURN URLs (needed for some strict networks).
- *   TURN_USERNAME     TURN username.
- *   TURN_CREDENTIAL   TURN password.
+ *
+ * Relay (TURN) servers: needed when a network blocks direct connections (phone data,
+ * school and office Wi-Fi). Set ONE of these; credentials are generated on the server
+ * and are short-lived, so no long-term secret ever reaches the browser.
+ *   CF_TURN_KEY_ID + CF_TURN_API_TOKEN   Cloudflare Realtime TURN (generous free tier)
+ *   METERED_DOMAIN + METERED_API_KEY     Metered TURN (e.g. yourapp.metered.live)
+ *   TURN_URLS + TURN_USERNAME + TURN_CREDENTIAL   any other TURN server (static)
  *   MAX_PEERS         Max people per room. Default 12.
  *   SUPABASE_URL      Supabase project URL (defaults to the one in js/config.js).
  *   SUPABASE_KEY      Supabase publishable key (public; access is enforced by RLS).
@@ -39,7 +43,7 @@ const MAX_ROOMS = 2000;
 const MAX_BODY = 64 * 1024;
 const ROOM_RE = /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/;
 const ID_RE = /^[0-9a-f]{16}$/;
-const SIGNAL_TYPES = new Set(["hello", "welcome", "signal"]);
+const SIGNAL_TYPES = new Set(["hello", "welcome", "signal", "relay"]);
 const SUPABASE_URL = (process.env.SUPABASE_URL || "https://jictreknoeqqfnzwzpvy.supabase.co").replace(/\/$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_KEY || "sb_publishable_ruoGdoQ-HRcgeyNdKzF2jw_2uXj8LCU";
 const TICKET_TTL = 60 * 1000;
@@ -47,9 +51,11 @@ const tickets = new Map(); // ticket -> { room, exp }
 setInterval(() => { const now = Date.now(); tickets.forEach((t, k) => { if (t.exp < now) tickets.delete(k); }); }, 30000).unref();
 
 // ---------- ICE configuration ----------
-function iceServers() {
+let iceCache = { servers: null, exp: 0 };
+function staticIce() {
   const list = [];
-  const stun = (process.env.STUN_URLS || "stun:stun.l.google.com:19302").split(",").map((s) => s.trim()).filter(Boolean);
+  const stun = (process.env.STUN_URLS === undefined ? "stun:stun.l.google.com:19302" : process.env.STUN_URLS)
+    .split(",").map((s) => s.trim()).filter(Boolean);
   if (stun.length) list.push({ urls: stun });
   const turn = (process.env.TURN_URLS || "").split(",").map((s) => s.trim()).filter(Boolean);
   if (turn.length && process.env.TURN_USERNAME && process.env.TURN_CREDENTIAL) {
@@ -57,6 +63,45 @@ function iceServers() {
   }
   return list;
 }
+function cleanIce(list) {
+  return (Array.isArray(list) ? list : [list]).filter((s) => s && s.urls).map((s) => {
+    // Browsers block port 53, so drop those URLs.
+    const urls = (Array.isArray(s.urls) ? s.urls : [s.urls]).filter((u) => typeof u === "string" && !/:53(\?|$)/.test(u));
+    const out = { urls };
+    if (s.username) out.username = s.username;
+    if (s.credential) out.credential = s.credential;
+    return out;
+  }).filter((s) => s.urls.length);
+}
+async function iceServers() {
+  if (iceCache.servers && iceCache.exp > Date.now()) return iceCache.servers;
+  let servers = staticIce(), ttl = 60 * 60 * 1000;
+  try {
+    if (process.env.CF_TURN_KEY_ID && process.env.CF_TURN_API_TOKEN) {
+      const r = await fetch("https://rtc.live.cloudflare.com/v1/turn/keys/" + encodeURIComponent(process.env.CF_TURN_KEY_ID) + "/credentials/generate-ice-servers", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + process.env.CF_TURN_API_TOKEN, "Content-Type": "application/json" },
+        body: JSON.stringify({ ttl: 86400 }),
+        signal: AbortSignal.timeout(6000)
+      });
+      if (!r.ok) throw new Error("Cloudflare TURN HTTP " + r.status);
+      const body = await r.json();
+      servers = cleanIce(body.iceServers).concat(staticIce().filter((s) => !s.username));
+      ttl = 12 * 60 * 60 * 1000; // credentials last 24 h; refresh at 12 h
+    } else if (process.env.METERED_DOMAIN && process.env.METERED_API_KEY) {
+      const r = await fetch("https://" + process.env.METERED_DOMAIN.replace(/^https?:\/\//, "").replace(/\/.*$/, "") +
+        "/api/v1/turn/credentials?apiKey=" + encodeURIComponent(process.env.METERED_API_KEY), { signal: AbortSignal.timeout(6000) });
+      if (!r.ok) throw new Error("Metered TURN HTTP " + r.status);
+      servers = cleanIce(await r.json());
+    }
+  } catch (e) {
+    console.warn("TURN credentials unavailable, using STUN only:", e.message);
+    ttl = 60 * 1000;
+  }
+  iceCache = { servers, exp: Date.now() + ttl };
+  return servers;
+}
+function hasRelay(list) { return list.some((s) => s.urls.some((u) => /^turns?:/.test(u))); }
 
 // ---------- Static files ----------
 const TYPES = {
@@ -218,6 +263,7 @@ function relay(req, res) {
 
     if (!msg || typeof msg !== "object" || !SIGNAL_TYPES.has(msg.type)) return json(res, 400, { error: "Unknown message" });
     if (msg.to !== undefined && !ID_RE.test(msg.to)) return json(res, 400, { error: "Bad recipient" });
+    if (msg.type === "relay" && (!msg.to || !msg.payload || typeof msg.payload !== "object")) return json(res, 400, { error: "Bad relay" });
     msg.from = id; // never trust the sender's own claim
     deliver(room, id, msg);
     json(res, 200, { ok: true });
@@ -229,7 +275,9 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   const p = url.pathname;
   if (p === "/healthz") return json(res, 200, { ok: true, rooms: rooms.size });
-  if (p === "/api/config" && req.method === "GET") return json(res, 200, { signaling: true, iceServers: iceServers(), maxPeers: MAX_PEERS });
+  if (p === "/api/config" && req.method === "GET") {
+    return iceServers().then((list) => json(res, 200, { signaling: true, iceServers: list, relay: hasRelay(list), maxPeers: MAX_PEERS }));
+  }
   if (p === "/api/signal/ticket" && req.method === "POST") return issueTicket(req, res);
   if (p === "/api/signal/stream" && req.method === "GET") return openStream(req, res, url.searchParams);
   if (p === "/api/signal/send" && req.method === "POST") return relay(req, res);
