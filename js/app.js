@@ -713,7 +713,8 @@
       "<li>Choose <strong>Other account (Google, Facebook, etc.)</strong>.</li>" +
       "<li>Scan this QR code. \u201cSmartShare Classroom\u201d appears in the app.</li>" +
       "<li>Type the 6-digit code it shows below.</li></ol>" +
-      '<img class="qr mt-20" alt="QR code for your authenticator app" src="' + esc(f.totp.qr_code) + '">' +
+      '<img class="qr mt-20" alt="QR code for Microsoft Authenticator" src="' + esc(f.totp.qr_code) + '">' +
+      (f.totp.uri ? '<p class="mt-20"><a class="btn btn-outline btn-sm" href="' + esc(f.totp.uri) + '">On this phone? Open in Microsoft Authenticator</a></p>' : "") +
       '<p class="hint mt-20">Can\'t scan? In Microsoft Authenticator, choose <strong>Enter code manually</strong> and type this key:</p><p class="secret">' + esc(f.totp.secret) + "</p>" +
       '<div class="field"><label for="mc">6-digit code</label><input class="input otp" id="mc" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div>' +
       '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Turn on</button></div></form>');

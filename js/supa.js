@@ -159,8 +159,13 @@
       for (const f of auth.factors().filter(function (x) { return x.status !== "verified"; })) {
         try { await request("/auth/v1/factors/" + f.id, { method: "DELETE" }); } catch (e) {}
       }
-      const r = await request("/auth/v1/factors", { json: { factor_type: "totp", friendly_name: "Authenticator " + new Date().toISOString().slice(0, 16), issuer: "SmartShare Classroom" } });
-      return r.body; // { id, totp: { qr_code, secret, uri } }
+      const r = await request("/auth/v1/factors", { json: { factor_type: "totp", friendly_name: "Authenticator " + new Date().toISOString().slice(0, 19), issuer: "SmartShare Classroom" } });
+      const f = r.body; // { id, totp: { qr_code, secret, uri } }
+      // Supabase returns the QR code as raw SVG markup; turn it into an image URL.
+      const qr = f && f.totp && f.totp.qr_code;
+      if (qr && !/^data:/i.test(qr)) f.totp.qr_code = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qr);
+      await auth.getUser().catch(function () {});
+      return f;
     },
     verifyTotp: async function (factorId, code) {
       const ch = await request("/auth/v1/factors/" + factorId + "/challenge", { json: {} });
