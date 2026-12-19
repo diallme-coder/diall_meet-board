@@ -184,10 +184,11 @@ async function issueTicket(req, res) {
       return json(res, 503, { error: "Couldn't check meeting access. Try again." });
     }
     const status = result && result.status;
-    if (status !== "open" && status !== "allowed") return json(res, 403, { status: status || "denied" });
+    if (status !== "open" && status !== "allowed") return json(res, 403, { status: status || "denied", reason: (result && typeof result.reason === "string") ? result.reason.slice(0, 20) : undefined });
     const ticket = crypto.randomBytes(24).toString("hex");
     tickets.set(ticket, { room, exp: Date.now() + TICKET_TTL });
-    json(res, 200, { status, ticket, title: result.title || null, host: !!result.host });
+    const perms = result.perms && typeof result.perms === "object" ? result.perms : null; // parental limits for students under 18
+    json(res, 200, { status, ticket, title: result.title || null, host: !!result.host, perms });
   });
 }
 

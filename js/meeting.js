@@ -335,6 +335,8 @@
     const next = encodeURIComponent("meeting.html?room=" + code);
     let text = "", html = "";
     if (access.status === "signin") html = 'This is a private meeting. <a href="auth.html?next=' + next + '">Sign in</a> with an invited account to join.';
+    else if (access.status === "denied" && access.reason === "minor") text = "Students under 18 can join only their Study Circles and lessons. Open your dashboard to find them.";
+    else if (access.status === "denied" && access.reason === "parent") text = "Your parent hasn't approved this meeting yet, or meetings are turned off in your parental settings.";
     else if (access.status === "denied") text = "This is a private meeting and your account isn't invited. Ask the host to invite you.";
     else if (access.status === "error") text = access.error;
     msg.hidden = !(text || html);
@@ -346,7 +348,13 @@
     }
   }
 
+  // Parental limits for students under 18 (also enforced on the server in a later stage).
+  function blocked(key, label) {
+    if (access.perms && access.perms[key] === false) { SSC.toast(label + " is turned off by your parent."); return true; }
+    return false;
+  }
   async function toggleMic() {
+    if (!local.audio && blocked("microphone", "Your microphone")) return;
     try {
       if (local.audio) stopTrack("audio"); else await startMic();
     } catch (err) { SSC.toast(mediaError(err, "Microphone")); return; }
@@ -357,6 +365,7 @@
     announce(me.mic ? "Microphone on" : "Microphone muted");
   }
   async function toggleCam() {
+    if (!local.video && blocked("camera", "Your camera")) return;
     try {
       if (local.video) stopTrack("video"); else await startCam();
     } catch (err) { SSC.toast(mediaError(err, "Camera")); return; }
@@ -368,6 +377,7 @@
   }
 
   async function toggleShare() {
+    if (!local.screen && blocked("screen", "Screen sharing")) return;
     if (local.screen) { stopShare(); return; }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
       SSC.toast("Screen sharing isn't supported in this browser.");
@@ -833,7 +843,7 @@
     e.preventDefault();
     const input = $("chat-input");
     const text = input.value.trim().slice(0, MAX_CHAT);
-    if (!text) return;
+    if (!text || blocked("chat", "Chat")) return;
     const ts = Date.now();
     sendAll({ type: "chat", text: text, ts: ts });
     addChat(me.name, text, true, ts);
@@ -900,6 +910,7 @@
     return EXT_MIME[ext] || "";
   }
   $("file-input").addEventListener("change", async function (e) {
+    if (blocked("files", "File sharing")) { e.target.value = ""; return; }
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;

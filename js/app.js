@@ -23,9 +23,12 @@
 
   // Menus per role. [section id, label]
   const MENUS = {
-    student: [["home", "Overview"], ["find", "Find a professional"], ["requests", "My requests"], ["lessons", "My lessons"], ["homework", "Homework"], ["meetings", "My meetings"], ["family", "My parents"], ["apply", "Become a professional"]],
-    parent: [["home", "Overview"], ["progress", "Child's progress"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
-    tutor: [["home", "Overview"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["homework", "Students' homework"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
+    student: [["home", "Overview"], ["find", "Find a professional"], ["requests", "My requests"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["homework", "Homework"], ["meetings", "My meetings"], ["family", "My parents"], ["apply", "Become a professional"]],
+    // Students under 18: tutoring only inside parent-approved circles and lessons.
+    student_minor: [["home", "Overview"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["homework", "Homework"], ["family", "My parents"]],
+    student_locked: [["home", "Overview"], ["family", "My parents"]],
+    parent: [["home", "Overview"], ["children", "My children"], ["circles", "Study Circles"], ["progress", "Progress"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
+    tutor: [["home", "Overview"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["homework", "Students' homework"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
     admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
     super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
     applicant: [["home", "Application status"]],
@@ -54,6 +57,18 @@
   const isSuper = function () { return state.roles.indexOf("super_admin") >= 0; };
   const has = function (r) { return state.roles.indexOf(r) >= 0; };
   const canHost = function () { return has("tutor") || isStaff(); };
+  // Under 18 (or no birth date yet) and only a student: parent-controlled.
+  function isMinor() {
+    if (!has("student") || has("tutor") || isStaff()) return false;
+    const bd = state.profile && state.profile.birth_date;
+    if (!bd) return true;
+    const d = new Date(bd + "T00:00:00"); d.setFullYear(d.getFullYear() + 18);
+    return d > new Date();
+  }
+  function menuFor(role) {
+    if (role === "student" && isMinor()) return MENUS[parentsOf().length ? "student_minor" : "student_locked"];
+    return MENUS[role];
+  }
   function toast(msg) { SSC.toast(msg); }
   async function act(fn, okMsg) {
     try { await fn(); if (okMsg) toast(okMsg); return true; }
@@ -129,7 +144,7 @@
     else {
       if (state.available.indexOf(role) < 0) role = state.available[0];
       state.role = role;
-      const menu = MENUS[role];
+      const menu = menuFor(role);
       if (!menu.some(function (m) { return m[0] === section; })) section = "home";
     }
     state.section = section;
@@ -142,7 +157,7 @@
   function renderNav() {
     const r = state.role;
     $("side-role").innerHTML = '<div class="role-name">' + esc(ROLE_INFO[r].label) + '</div><div class="role-sub">' + esc(ROLE_INFO[r].sub) + "</div>";
-    $("side-nav").innerHTML = MENUS[r].map(function (m) {
+    $("side-nav").innerHTML = menuFor(r).map(function (m) {
       return '<li><a href="#' + r + "/" + m[0] + '"' + (state.section === m[0] ? ' aria-current="page"' : "") + ">" + esc(m[1]) + "</a></li>";
     }).join("") +
       '<li class="sep" role="separator"></li>' +
@@ -190,8 +205,11 @@
     ]);
     const n = await names(lessons.map(function (l) { return l.tutor_id; }));
     const next = lessons[0];
-    return head("Hi " + (state.profile.full_name.split(" ")[0] || "there") + " 👋", "Here's your learning at a glance.",
-        '<a class="btn btn-primary" href="#student/find">Request tutoring</a>') +
+    const notices = await studentNotices();
+    const hi = head("Hi " + (state.profile.full_name.split(" ")[0] || "there") + " 👋", "Here's your learning at a glance.",
+        isMinor() ? (parentsOf().length ? '<a class="btn btn-primary" href="#student/circles">My Study Circles</a>' : "") : '<a class="btn btn-primary" href="#student/find">Request tutoring</a>');
+    if (isMinor() && !parentsOf().length) return hi + notices;
+    return hi + notices +
       '<div class="grid grid-3 mb-20">' +
         stat(reqs.filter(function (r) { return r.status === "open"; }).length, "Open requests") +
         stat(lessons.length, "Upcoming lessons") +
@@ -199,7 +217,7 @@
       "</div>" +
       card("Next lesson", next
         ? '<div class="item"><div><div class="t">' + esc(next.title) + '</div><div class="s">with ' + esc(n[next.tutor_id] || "your tutor") + " · " + esc(fmt(next.starts_at)) + "</div></div>" + (next.meetings ? joinLink(next.meetings.code, "Join lesson") : "") + "</div>"
-        : empty("No lessons yet. Request tutoring to get started."));
+        : empty(isMinor() ? "No lessons yet. Your parent can book tutoring for you." : "No lessons yet. Request tutoring to get started."));
   };
   function stat(n, label) { return '<div class="card stat"><div class="num">' + esc(n) + '</div><div class="lbl">' + esc(label) + "</div></div>"; }
 
@@ -443,7 +461,9 @@
   }
   sections["tutor.recordings"] = recordingsView;
 
-  // ---------------- FAMILY (students link parents with a one-time code) ----------------
+  // ---------------- FAMILY & STUDY CIRCLES ----------------
+  // Parents ask to link a child by email; the child confirms. Students under 18 use tutoring only
+  // inside Study Circles their parent approved. The database enforces all of this.
   function children() { return (state.family || []).filter(function (f) { return f.relation === "child"; }); }
   function parentsOf() { return (state.family || []).filter(function (f) { return f.relation === "parent"; }); }
   function currentChild() {
@@ -451,42 +471,170 @@
     if (!kids.some(function (k) { return k.id === state.childId; })) state.childId = kids.length ? kids[0].id : null;
     return state.childId;
   }
+  function firstName(n) { return String(n || "").trim().split(/\s+/)[0] || "your child"; }
   function linkFirst() {
-    return card("Link your child first", "<p>To protect students' privacy, you only see a child's progress after they agree. Ask your child to sign in to SmartShare, open <strong>My parents</strong> and press <strong>Create a code</strong>. Then enter the code here.</p>" + linkForm());
+    return card("Link your child first", "<p>To protect students' privacy, you only see a child's activity after they confirm the link. Enter the email your child uses for SmartShare. They'll see your request when they sign in.</p>" + linkForm());
   }
   function linkForm() {
-    return '<form data-form="link-child" class="row"><label class="sr-only" for="lk-code">Code from your child</label>' +
-      '<input class="input code link-code" id="lk-code" name="code" placeholder="ABCD-EFGH" maxlength="12" autocomplete="off" spellcheck="false" required>' +
-      '<button class="btn btn-primary" type="submit">Link child</button></form>';
+    return '<form data-form="link-request" class="row"><label class="sr-only" for="lk-email">Your child\'s email</label>' +
+      '<input class="input" id="lk-email" name="email" type="email" placeholder="child@example.com" autocomplete="off" required>' +
+      '<button class="btn btn-primary" type="submit">Send link request</button></form>';
   }
-  function childPicker() {
+  function childPicker(section) {
     const kids = children();
     if (kids.length < 2) return "";
     return '<div class="row mb-20"><label for="child-pick"><strong>Child</strong></label><select class="input child-pick" id="child-pick" data-child-pick>' + kids.map(function (k) {
       return '<option value="' + esc(k.id) + '"' + (k.id === currentChild() ? " selected" : "") + ">" + esc(k.full_name || "My child") + "</option>";
     }).join("") + "</select></div>";
   }
-  function firstName(n) { return String(n || "").trim().split(/\s+/)[0] || "your child"; }
+  const STATUS_LABEL = { active: "active", pending_parent: "waiting for parent", pending_student: "waiting for student", declined: "declined", removed: "removed" };
+  const cpill = function (st) {
+    const cls = { active: "ok", pending_parent: "warn", pending_student: "warn" }[st] || "";
+    return '<span class="pill ' + cls + '">' + esc(STATUS_LABEL[st] || st) + "</span>";
+  };
+  async function circles() { return DB.rpc("my_circles", {}); }
+  function circleHead(c) {
+    return '<div class="t">' + esc(c.name) + ' <span class="pill">' + esc(c.subject) + "</span></div>" +
+      '<div class="s">Professional: ' + esc(c.tutor || "—") + (c.description ? " · " + esc(c.description) : "") + "</div>";
+  }
 
+  // ----- Student -----
+  async function studentNotices() {
+    let out = "";
+    if (!state.profile.birth_date) {
+      out += card("Add your date of birth", "<p>We use it to keep younger students safe. You can set it once; after that only an admin can change it.</p>" +
+        '<form data-form="birth-date" class="row"><label class="sr-only" for="bd">Date of birth</label><input class="input" id="bd" name="birth_date" type="date" required><button class="btn btn-primary" type="submit">Save</button></form>');
+    }
+    const reqs = await DB.rpc("my_link_requests", {}).catch(function () { return []; });
+    const incoming = reqs.filter(function (r) { return r.direction === "incoming"; });
+    if (incoming.length) {
+      out += card("Parent link requests", incoming.map(function (r) {
+        return '<div class="item"><div><div class="t">' + esc(r.other_name || "A parent") + '</div><div class="s">' + esc(r.other_email) + " wants to follow your lessons, requests and homework status.</div></div>" +
+          '<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-action="link-respond" data-accept="1" data-id="' + esc(r.id) + '">Confirm</button>' +
+          '<button class="btn btn-outline btn-sm" type="button" data-action="link-respond" data-accept="0" data-id="' + esc(r.id) + '">Decline</button></div></div>';
+      }).join("") + '<p class="hint mb-0">Only confirm requests from your own parent or guardian.</p>');
+    }
+    if (isMinor() && !parentsOf().length) {
+      out += '<div class="card gate"><h2 class="h3">Ask a parent to link your account</h2><p class="mb-0">Students under 18 can use tutoring, Study Circles and lessons after a parent or guardian links their account. Ask them to create a Parent account on SmartShare and send a link request to <strong>' + esc(state.me.email) + "</strong>. It will appear here for you to confirm.</p></div>";
+    }
+    return out ? '<div class="stack mb-20">' + out + "</div>" : "";
+  }
+
+  sections["student.circles"] = async function () {
+    const list = await circles();
+    const active = list.filter(function (c) { return c.members.some(function (m) { return m.student_id === state.me.id && m.status === "active"; }); });
+    const pending = list.filter(function (c) { return c.members.some(function (m) { return m.student_id === state.me.id && m.status !== "active"; }); });
+    const myStatus = function (c) { return (c.members.find(function (m) { return m.student_id === state.me.id; }) || {}).status; };
+    return head("My Study Circles", isMinor() ? "Your parent approves which circles you join." : "Small groups led by an approved professional.") + '<div class="stack">' +
+      card("Your circles", active.length ? active.map(function (c) {
+        return '<div class="item"><div>' + circleHead(c) + "</div>" + (c.code ? joinLink(c.code, "Join session") : "") + "</div>";
+      }).join("") : empty(isMinor() ? "No circles yet. When a professional invites you and your parent approves, the circle appears here." : "No circles yet.")) +
+      (pending.length ? card("Invitations", pending.map(function (c) {
+        const st = myStatus(c);
+        return '<div class="item"><div>' + circleHead(c) + "</div>" + (st === "pending_student" && !isMinor()
+          ? '<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-action="circle-respond" data-circle="' + esc(c.id) + '" data-student="' + esc(state.me.id) + '" data-accept="1">Accept</button><button class="btn btn-outline btn-sm" type="button" data-action="circle-respond" data-circle="' + esc(c.id) + '" data-student="' + esc(state.me.id) + '" data-accept="0">Decline</button></div>'
+          : cpill(st)) + "</div>";
+      }).join("")) : "") + "</div>";
+  };
+
+  sections["student.family"] = async function () {
+    const ps = parentsOf();
+    return head("My parents", "Linked parents see your lessons, tutoring requests, Study Circles and homework status. They can't open your homework files or recordings.") +
+      (await studentNotices()) +
+      card("Linked parents", ps.length ? ps.map(function (p) {
+        return '<div class="item"><div><div class="t">' + esc(p.full_name || "Parent") + '</div><div class="s">Linked ' + esc(fmtDay(p.linked_at)) + "</div></div>" +
+          (isMinor() ? "" : '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="unlink" data-id="' + esc(p.id) + '" data-name="' + esc(p.full_name || "this parent") + '">Remove</button></div>') + "</div>";
+      }).join("") : empty("No parents linked.")) +
+      (isMinor() && ps.length ? '<p class="hint mt-8">Need to change this? Your parent can remove the link, or contact an admin.</p>' : "");
+  };
+
+  // ----- Parent -----
   sections["parent.home"] = async function () {
     const kids = children();
-    const hi = head("Hi " + (state.profile.full_name.split(" ")[0] || "there") + " 👋", "Follow your children's tutoring, lessons and homework.",
-      kids.length ? '<a class="btn btn-primary" href="#parent/find">Request tutoring</a>' : "");
-    if (!kids.length) return hi + linkFirst();
-    const all = await Promise.all(kids.map(function (k) { return DB.rpc("child_overview", { _child: k.id }).catch(function () { return null; }); }));
-    return hi + '<div class="grid grid-2">' + all.map(function (o, i) {
+    const hi = head("Hi " + (state.profile.full_name.split(" ")[0] || "there") + " 👋", "Follow your children's tutoring, Study Circles and homework.",
+      kids.length ? '<a class="btn btn-primary" href="#parent/find">Book tutoring</a>' : "");
+    if (!kids.length) return hi + linkFirst() + (await outgoingRequests());
+    const [all, list] = await Promise.all([
+      Promise.all(kids.map(function (k) { return DB.rpc("child_overview", { _child: k.id }).catch(function () { return null; }); })),
+      circles()
+    ]);
+    const approvals = pendingApprovals(list);
+    return hi + (approvals.length ? '<div class="notice notice-info mb-20">🔔 <span>' + approvals.length + " Study Circle invitation" + (approvals.length > 1 ? "s" : "") + ' need your approval. <a href="#parent/circles">Review now</a></span></div>' : "") +
+      '<div class="grid grid-2">' + all.map(function (o, i) {
       const k = kids[i];
-      if (!o) return card(k.full_name || "Child", empty("Couldn't load this child's progress. Their account may be suspended."));
+      if (!o) return card(k.full_name || "Child", empty("Couldn't load this child's activity. Their account may be suspended."));
       const upcoming = o.lessons.filter(function (l) { return l.status === "scheduled"; }).sort(function (a, b) { return new Date(a.starts_at || 8.64e15) - new Date(b.starts_at || 8.64e15); });
       const next = upcoming[0];
-      return '<section class="card child-card"><div class="card-head"><div class="tutor-top"><span class="avatar" aria-hidden="true">' + esc(initials(k.full_name)) + '</span><div><h2 class="h3 mb-0">' + esc(k.full_name || "My child") + "</h2>" + (o.child.school ? '<div class="hint">' + esc(o.child.school) + "</div>" : "") + "</div></div>" +
-        '<a class="btn btn-outline btn-sm" href="#parent/progress" data-action="pick-child" data-id="' + esc(k.id) + '">Details</a></div>' +
+      const inCircles = list.filter(function (c) { return c.members.some(function (m) { return m.student_id === k.id && m.status === "active"; }); }).length;
+      return '<section class="card child-card"><div class="card-head"><div class="tutor-top"><span class="avatar" aria-hidden="true">' + esc(initials(k.full_name)) + '</span><div><h2 class="h3 mb-0">' + esc(k.full_name || "My child") + "</h2>" +
+        '<div class="hint">' + (o.child.minor ? "Under 18 · parent-controlled" : "18 or older") + (o.child.school ? " · " + esc(o.child.school) : "") + "</div></div></div>" +
+        '<a class="btn btn-outline btn-sm" href="#parent/children" data-action="pick-child" data-id="' + esc(k.id) + '">Manage</a></div>' +
         '<div class="mini-stats"><div><strong>' + upcoming.length + "</strong><span>Upcoming lessons</span></div>" +
-        "<div><strong>" + o.requests.filter(function (r) { return r.status === "open"; }).length + "</strong><span>Open requests</span></div>" +
+        "<div><strong>" + inCircles + "</strong><span>Study Circles</span></div>" +
         "<div><strong>" + o.homework.filter(function (h) { return !h.reviewed; }).length + "</strong><span>Homework waiting</span></div></div>" +
         (next ? '<div class="item"><div><div class="t">Next: ' + esc(next.title) + '</div><div class="s">with ' + esc(next.tutor || "a professional") + " · " + esc(fmt(next.starts_at)) + "</div></div></div>"
               : empty(firstName(k.full_name) + " has no lessons scheduled.")) + "</section>";
     }).join("") + "</div>";
+  };
+  function pendingApprovals(list) {
+    const out = [];
+    list.forEach(function (c) { c.members.forEach(function (m) { if (m.status === "pending_parent") out.push({ c: c, m: m }); }); });
+    return out;
+  }
+
+  // Child profile and parental settings
+  sections["parent.children"] = async function () {
+    const id = currentChild();
+    if (!id) return head("My children") + linkFirst() + (await outgoingRequests());
+    const o = await DB.rpc("child_overview", { _child: id });
+    const s = o.settings || { circle_mode: "single", allowed_subjects: [], allow_meetings: true, allow_camera: true, allow_microphone: true, allow_screen_share: false, allow_chat: true, allow_files: false };
+    const nm = o.child.full_name || "Your child";
+    const tog = function (key, label, hint) {
+      return '<label class="toggle-row"><input type="checkbox" name="' + key + '"' + (s[key] ? " checked" : "") + '><span><strong>' + esc(label) + "</strong><small>" + esc(hint) + "</small></span></label>";
+    };
+    return head(nm, o.child.minor ? "Under 18. These settings control what " + firstName(nm) + " can do in Study Circles and lessons." : firstName(nm) + " is 18 or older. Your settings apply only while they're under 18.") + childPicker() +
+      '<form data-form="child-settings" class="stack"><input type="hidden" name="child" value="' + esc(id) + '">' +
+      card("Study Circle membership",
+        '<fieldset class="choice-cards"><legend class="sr-only">Study Circle mode</legend>' +
+        '<label class="choice"><input type="radio" name="circle_mode" value="single"' + (s.circle_mode === "single" ? " checked" : "") + '><span><strong>Single Study Circle</strong><small>One circle at a time, with a professional you approve.</small></span></label>' +
+        '<label class="choice"><input type="radio" name="circle_mode" value="multiple"' + (s.circle_mode === "multiple" ? " checked" : "") + '><span><strong>Multiple Study Circles</strong><small>Several circles, limited to the subjects you allow.</small></span></label></fieldset>' +
+        '<div class="field mt-20"><label for="cs-subj">Allowed subjects</label><input class="input" id="cs-subj" name="allowed_subjects" maxlength="600" value="' + esc((s.allowed_subjects || []).join(", ")) + '" placeholder="Math, Science, French"><span class="hint">Leave empty to allow any subject. Separate with commas.</span></div>') +
+      card("Meeting permissions",
+        '<div class="toggle-list">' +
+        tog("allow_meetings", "Join live sessions", "Turn off to pause all Study Circle sessions and lessons.") +
+        tog("allow_camera", "Camera", "Let your child turn on their camera.") +
+        tog("allow_microphone", "Microphone", "Let your child unmute.") +
+        tog("allow_screen_share", "Screen sharing", "Let your child share their screen.") +
+        tog("allow_chat", "Chat", "Let your child send chat messages in sessions.") +
+        tog("allow_files", "File sharing", "Let your child share files in sessions.") + "</div>") +
+      '<div><button class="btn btn-primary" type="submit">Save settings</button></div></form>';
+  };
+
+  sections["parent.circles"] = async function () {
+    const kids = children();
+    if (!kids.length) return head("Study Circles") + linkFirst();
+    const [list, tutors] = await Promise.all([circles(), DB.rpc("list_tutors", {})]);
+    const approvals = pendingApprovals(list);
+    const kidName = {}; kids.forEach(function (k) { kidName[k.id] = k.full_name || "My child"; });
+    const mineKids = function (c) { return c.members.filter(function (m) { return kidName[m.student_id] && m.status === "active"; }); };
+    return head("Study Circles", "Approve professionals' invitations, or create a circle with a professional you choose.",
+        '<button class="btn btn-primary" type="button" data-action="new-circle">Create a circle</button>') + '<div class="stack">' +
+      card("Waiting for your approval", approvals.length ? approvals.map(function (x) {
+        return '<div class="item"><div>' + circleHead(x.c) + '<div class="d">For <strong>' + esc(kidName[x.m.student_id] || x.m.name) + "</strong></div></div>" +
+          '<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-action="circle-respond" data-circle="' + esc(x.c.id) + '" data-student="' + esc(x.m.student_id) + '" data-accept="1">Approve</button>' +
+          '<button class="btn btn-outline btn-sm" type="button" data-action="circle-respond" data-circle="' + esc(x.c.id) + '" data-student="' + esc(x.m.student_id) + '" data-accept="0">Reject</button></div></div>';
+      }).join("") : empty("Nothing to approve.")) +
+      card("Your children's circles", list.filter(function (c) { return mineKids(c).length || c.created_by === state.me.id; }).map(function (c) {
+        const ks = mineKids(c);
+        return '<div class="item"><div>' + circleHead(c) + '<div class="d">' + (ks.length ? ks.map(function (m) { return esc(kidName[m.student_id]); }).join(", ") : "No children added yet") + "</div></div>" +
+          '<div class="actions">' + ks.map(function (m) {
+            return '<button class="btn btn-outline btn-sm" type="button" data-action="circle-remove" data-circle="' + esc(c.id) + '" data-student="' + esc(m.student_id) + '" data-name="' + esc(kidName[m.student_id]) + '">Remove ' + esc(firstName(kidName[m.student_id])) + "</button>";
+          }).join("") +
+          (c.created_by === state.me.id ? '<button class="btn btn-outline btn-sm" type="button" data-action="circle-add-child" data-circle="' + esc(c.id) + '">Add child</button>' +
+            '<button class="btn btn-outline btn-sm" type="button" data-action="circle-edit" data-id="' + esc(c.id) + '" data-name="' + esc(c.name) + '" data-subject="' + esc(c.subject) + '" data-description="' + esc(c.description) + '">Edit</button>' +
+            '<button class="btn btn-outline btn-sm" type="button" data-action="circle-delete" data-id="' + esc(c.id) + '">Delete</button>' : "") + "</div></div>";
+      }).join("") || empty("No circles yet.")) + "</div>" +
+      '<template id="tutor-options">' + tutors.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.full_name || "Professional") + ((t.subjects || []).length ? " — " + esc(t.subjects.join(", ")) : "") + "</option>"; }).join("") + "</template>";
   };
 
   sections["parent.progress"] = async function () {
@@ -494,13 +642,13 @@
     if (!id) return head("Child's progress") + linkFirst();
     const o = await DB.rpc("child_overview", { _child: id });
     const nm = o.child.full_name || "Your child";
-    return head(nm + "'s progress", "Lessons, tutoring requests and homework. Homework files, meeting content and recordings stay private to " + firstName(nm) + " and their professional.",
-        '<button class="btn btn-primary" type="button" data-action="request-tutor">Request tutoring</button>') + childPicker() + '<div class="stack">' +
+    return head(nm + "'s progress", "Lessons, tutoring requests and homework. Homework files and recordings stay private to " + firstName(nm) + " and their professional.",
+        '<button class="btn btn-primary" type="button" data-action="request-tutor">Book tutoring</button>') + childPicker() + '<div class="stack">' +
       card("Lessons", o.lessons.length ? o.lessons.map(function (l) {
         return '<div class="item"><div><div class="t">' + esc(l.title) + " " + pill(l.status) + '</div><div class="s">with ' + esc(l.tutor || "a professional") + " · " + esc(fmt(l.starts_at)) + "</div></div></div>";
       }).join("") : empty("No lessons yet.")) +
       card("Tutoring requests", o.requests.length ? o.requests.map(function (r) {
-        return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + (r.tutor ? "Professional: " + esc(r.tutor) : "Open to any professional") + " · " + esc(fmtDay(r.created_at)) + (r.by_parent ? " · asked by a parent" : "") + "</div></div></div>";
+        return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + (r.tutor ? "Professional: " + esc(r.tutor) : "Open to any professional") + " · " + esc(fmtDay(r.created_at)) + (r.by_parent ? " · booked by a parent" : "") + "</div></div></div>";
       }).join("") : empty("No requests yet.")) +
       card("Homework", o.homework.length ? o.homework.map(function (h) {
         return '<div class="item"><div><div class="t">' + esc(h.title) + " " + (h.reviewed ? '<span class="pill ok">reviewed</span>' : '<span class="pill warn">waiting for feedback</span>') + '</div><div class="s">' + esc(fmtDay(h.created_at)) + (h.tutor ? " · sent to " + esc(h.tutor) : " · not sent to a professional") + "</div>" +
@@ -512,38 +660,65 @@
     const kids = children();
     if (!kids.length) return head("Tutoring requests") + linkFirst();
     const all = await Promise.all(kids.map(function (k) { return DB.rpc("child_overview", { _child: k.id }).catch(function () { return null; }); }));
-    return head("Tutoring requests", "Requests for your children, including the ones they made themselves.", '<button class="btn btn-primary" type="button" data-action="request-tutor">New request</button>') +
+    return head("Tutoring requests", "Requests for your children. Students under 18 can't send requests themselves.", '<button class="btn btn-primary" type="button" data-action="request-tutor">Book tutoring</button>') +
       '<div class="stack">' + all.map(function (o, i) {
         if (!o) return "";
         return card(kids[i].full_name || "My child", o.requests.length ? o.requests.map(function (r) {
-          return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + (r.tutor ? "Professional: " + esc(r.tutor) : "Open to any professional") + " · " + esc(fmtDay(r.created_at)) + (r.preferred_time ? " · " + esc(r.preferred_time) : "") + (r.by_parent ? " · asked by a parent" : "") + "</div></div></div>";
+          return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + (r.tutor ? "Professional: " + esc(r.tutor) : "Open to any professional") + " · " + esc(fmtDay(r.created_at)) + (r.preferred_time ? " · " + esc(r.preferred_time) : "") + (r.by_parent ? " · booked by a parent" : "") + "</div></div></div>";
         }).join("") : empty("No requests yet."));
-      }).join("") + '<p class="hint">To cancel a request, ask your child to cancel it from their account.</p></div>';
+      }).join("") + "</div>";
   };
+
+  async function outgoingRequests() {
+    const reqs = (await DB.rpc("my_link_requests", {}).catch(function () { return []; })).filter(function (r) { return r.direction === "outgoing"; });
+    if (!reqs.length) return "";
+    return '<div class="mt-20"></div>' + card("Link requests you sent", reqs.map(function (r) {
+      return '<div class="item"><div><div class="t">' + esc(r.other_email) + " " + (r.status === "pending" ? '<span class="pill warn">waiting for your child</span>' : pill(r.status)) + '</div><div class="s">Sent ' + esc(fmtDay(r.created_at)) + "</div></div>" +
+        (r.status === "pending" ? '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="link-respond" data-accept="0" data-id="' + esc(r.id) + '">Cancel</button></div>' : "") + "</div>";
+    }).join("") + '<p class="hint mb-0">For privacy we don\'t say whether an email has an account. If nothing happens, check the address with your child.</p>');
+  }
 
   sections["parent.family"] = async function () {
     const kids = children();
-    return head("Link a child", "Each link needs a one-time code from your child, so students always agree to share their progress.") + '<div class="stack">' +
-      card("Add a child", "<ol class=\"step-list\"><li>Your child signs in and opens <strong>My parents</strong>.</li><li>They press <strong>Create a code</strong> and give it to you. It works once, for 24 hours.</li><li>Enter it here.</li></ol>" + linkForm()) +
+    return head("Link a child", "Your child confirms each link from their own account, so you always know the link is real.") + '<div class="stack">' +
+      card("Add a child", "<ol class=\"step-list\"><li>Your child signs up as a Student (or already has an account).</li><li>Enter the email they use for SmartShare and send the request.</li><li>Your child confirms it from their dashboard.</li></ol>" + linkForm()) +
       card("Linked children", kids.length ? kids.map(function (k) {
         return '<div class="item"><div><div class="t">' + esc(k.full_name || "My child") + '</div><div class="s">Linked ' + esc(fmtDay(k.linked_at)) + "</div></div>" +
           '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="unlink" data-id="' + esc(k.id) + '" data-name="' + esc(k.full_name || "this child") + '">Remove</button></div></div>';
-      }).join("") : empty("No children linked yet.")) + "</div>";
+      }).join("") : empty("No children linked yet.")) + "</div>" + (await outgoingRequests());
   };
 
-  sections["student.family"] = async function () {
-    const ps = parentsOf();
-    return head("My parents", "Parents you link can see your lessons, tutoring requests and homework status. They can't open your homework files, meetings or recordings.") + '<div class="stack">' +
-      card("Link a parent", "<p>Create a code and give it to your parent or guardian. It works once, for 24 hours. Only give it to someone you trust.</p>" +
-        '<div id="parent-code">' + (state.parentCode ? codeBox(state.parentCode) : "") + "</div>" +
-        '<button class="btn btn-primary" type="button" data-action="parent-code">' + (state.parentCode ? "Create a new code" : "Create a code") + "</button>") +
-      card("Linked parents", ps.length ? ps.map(function (p) {
-        return '<div class="item"><div><div class="t">' + esc(p.full_name || "Parent") + '</div><div class="s">Linked ' + esc(fmtDay(p.linked_at)) + "</div></div>" +
-          '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="unlink" data-id="' + esc(p.id) + '" data-name="' + esc(p.full_name || "this parent") + '">Remove</button></div></div>';
-      }).join("") : empty("No parents linked.")) + "</div>";
+  // ----- Professional (Tutor) -----
+  sections["tutor.circles"] = async function () {
+    const list = (await circles()).filter(function (c) { return c.tutor_id === state.me.id; });
+    return head("Study Circles", "Create circles and invite students. Students under 18 join only after their parent approves.",
+        '<button class="btn btn-primary" type="button" data-action="new-circle">Create a circle</button>') +
+      '<div class="stack">' + (list.length ? list.map(function (c) {
+        const act = c.members.filter(function (m) { return m.status === "active"; }).length;
+        return card(c.name, '<div class="s mb-8"><span class="pill">' + esc(c.subject) + "</span> " + act + " active member" + (act === 1 ? "" : "s") + (c.created_by !== state.me.id ? " · created by a parent" : "") + "</div>" +
+          (c.description ? "<p>" + esc(c.description) + "</p>" : "") +
+          (c.members.length ? c.members.map(function (m) {
+            return '<div class="item"><div><div class="t">' + esc(m.name || "Student") + " " + cpill(m.status) + "</div>" + (m.minor ? '<div class="s">Under 18 · parent-controlled</div>' : "") + "</div>" +
+              '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="circle-remove" data-circle="' + esc(c.id) + '" data-student="' + esc(m.student_id) + '" data-name="' + esc(m.name || "this student") + '">Remove</button></div></div>';
+          }).join("") : empty("No students yet.")) +
+          '<form data-form="circle-invite" class="row mt-20"><input type="hidden" name="circle" value="' + esc(c.id) + '"><label class="sr-only" for="ci-' + esc(c.id) + '">Student email</label><input class="input" id="ci-' + esc(c.id) + '" name="email" type="email" placeholder="Student\'s email" required><button class="btn btn-outline" type="submit">Invite student</button></form>',
+          '<div class="actions">' + (c.code ? joinLink(c.code, "Start session") : "") +
+          '<button class="btn btn-outline btn-sm" type="button" data-action="circle-edit" data-id="' + esc(c.id) + '" data-name="' + esc(c.name) + '" data-subject="' + esc(c.subject) + '" data-description="' + esc(c.description) + '">Edit</button>' +
+          '<button class="btn btn-outline btn-sm" type="button" data-action="circle-delete" data-id="' + esc(c.id) + '">Delete</button></div>');
+      }).join("") : card("No circles yet", empty("Create your first Study Circle, then invite students by email."))) + "</div>";
   };
-  function codeBox(c) {
-    return '<div class="code-box"><span class="secret">' + esc(c.code) + '</span><span class="hint">Expires ' + esc(fmt(c.expires_at)) + "</span></div>";
+
+  function circleForm(c) {
+    const parent = state.role === "parent";
+    const tpl = document.getElementById("tutor-options");
+    return '<form data-form="circle"><h2 id="modal-title">' + (c ? "Edit circle" : "Create a Study Circle") + "</h2>" +
+      (c ? '<input type="hidden" name="id" value="' + esc(c.id) + '">' : "") +
+      '<div class="field"><label for="sc-name">Name</label><input class="input" id="sc-name" name="name" maxlength="80" value="' + esc(c ? c.name : "") + '" required></div>' +
+      '<div class="field"><label for="sc-subject">Subject</label><input class="input" id="sc-subject" name="subject" maxlength="80" value="' + esc(c ? c.subject : "") + '" required></div>' +
+      '<div class="field"><label for="sc-desc">Description (optional)</label><textarea class="input" id="sc-desc" name="description" maxlength="1000" rows="3">' + esc(c ? c.description : "") + "</textarea></div>" +
+      (!c && parent ? '<div class="field"><label for="sc-tutor">Professional (Tutor)</label><select class="input" id="sc-tutor" name="tutor" required>' + (tpl ? tpl.innerHTML : "") + "</select></div>" +
+        '<div class="field"><label for="sc-child">Child</label><select class="input" id="sc-child" name="child">' + children().map(function (k) { return '<option value="' + esc(k.id) + '"' + (k.id === currentChild() ? " selected" : "") + ">" + esc(k.full_name || "My child") + "</option>"; }).join("") + "</select></div>" : "") +
+      '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">' + (c ? "Save" : "Create circle") + "</button></div></form>";
   }
 
   // ---------------- ADMIN & SUPER ADMIN ----------------
@@ -655,7 +830,8 @@
     const ids = []; rows.forEach(function (r) { ids.push(r.actor_id, r.target_id); });
     const n = await names(ids);
     const LABEL = { "role.grant": "granted role", "role.revoke": "removed role", "user.suspended": "suspended", "user.active": "reactivated", "tutor.approve": "approved professional", "tutor.reject": "rejected professional", "bootstrap.super_admin": "made first super admin",
-      "family.code": "created a parent link code:", "family.link": "linked as parent of", "family.unlink": "removed a family link with", "family.request": "requested tutoring for" };
+      "family.request_link": "asked to link with", "family.link": "linked a parent with", "family.admin_unlink": "removed a family link for",
+      "family.settings": "changed parental settings for", "circle.create": "created a Study Circle", "circle.delete": "deleted a Study Circle", "circle.approve": "approved a Study Circle for", "circle.decline": "declined a Study Circle for", "user.birth_date": "corrected the birth date of", "family.unlink": "removed a family link with", "family.request": "requested tutoring for" };
     return head("Audit log", "Every administrator action is recorded and can't be edited.") +
       card("Recent actions", rows.length ? rows.map(function (r) {
         return '<div class="item"><div><div class="t">' + esc(r.actor_id ? (n[r.actor_id] || "Administrator") : "System") + " " + esc(LABEL[r.action] || r.action) + " " + esc(r.details && r.details.role && ROLE_INFO[r.details.role] ? ROLE_INFO[r.details.role].label + " for " : "") + esc(n[r.target_id] || "a user") + '</div><div class="s">' + esc(fmt(r.created_at)) + "</div></div></div>";
@@ -778,13 +954,27 @@
       case "pick-child":
         state.childId = d.id; SSC.store("child", d.id);
         break;
-      case "parent-code":
-        if (state.parentCode && !confirm("Make a new code? The old one stops working.")) return;
-        await act(async function () { state.parentCode = await DB.rpc("create_parent_code", {}); $("parent-code").innerHTML = codeBox(state.parentCode); b.textContent = "Create a new code"; }, "Code created. Give it to your parent.");
-        break;
       case "unlink":
         if (!confirm("Remove the link with " + d.name + "?")) return;
         if (await act(function () { return DB.rpc("unlink_family", { _other: d.id }); }, "Link removed")) { await loadIdentity(); rerender(); }
+        break;
+      case "link-respond":
+        if (await act(function () { return DB.rpc("respond_link_request", { _request: d.id, _accept: d.accept === "1" }); }, d.accept === "1" ? "Parent linked" : "Request closed")) { await loadIdentity(); route(); }
+        break;
+      case "new-circle": openModal(circleForm(null)); break;
+      case "circle-edit": openModal(circleForm({ id: d.id, name: d.name, subject: d.subject, description: d.description })); break;
+      case "circle-delete":
+        if (confirm("Delete this Study Circle for everyone in it?") && await act(function () { return DB.rpc("delete_circle", { _circle: d.id }); }, "Circle deleted")) rerender();
+        break;
+      case "circle-respond":
+        if (await act(function () { return DB.rpc("respond_circle_invite", { _circle: d.circle, _student: d.student, _accept: d.accept === "1" }); }, d.accept === "1" ? "Approved" : "Declined")) rerender();
+        break;
+      case "circle-remove":
+        if (confirm("Remove " + d.name + " from this circle?") && await act(function () { return DB.rpc("remove_circle_member", { _circle: d.circle, _student: d.student }); }, "Removed")) rerender();
+        break;
+      case "circle-add-child":
+        openModal('<form data-form="circle-add-child"><h2 id="modal-title">Add a child</h2><input type="hidden" name="circle" value="' + esc(d.circle) + '"><div class="field"><label for="ac-child">Child</label><select class="input" id="ac-child" name="child">' +
+          children().map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.full_name || "My child") + "</option>"; }).join("") + '</select></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Add</button></div></form>');
         break;
       case "signout-all":
         if (!confirm("Sign out of every device, including this one?")) return;
@@ -897,11 +1087,34 @@
       } catch (err) { await ST.remove("homework", path).catch(function () {}); throw err; }
       toast("Homework uploaded"); rerender();
     },
-    "link-child": async function (f, form) {
-      const r = await DB.rpc("link_child", { _code: f.code });
-      form.reset(); state.childId = r.id; SSC.store("child", r.id);
-      toast("Linked to " + (r.full_name || "your child"));
-      await loadIdentity(); location.hash = "#parent/progress"; route();
+    "link-request": async function (f, form) {
+      const msg = await DB.rpc("request_child_link", { _email: f.email });
+      form.reset(); toast(msg); rerender();
+    },
+    "birth-date": async function (f) {
+      await DB.rpc("set_birth_date", { _d: f.birth_date });
+      toast("Saved"); await loadIdentity(); route();
+    },
+    "child-settings": async function (f, form) {
+      const box = function (k) { return !!form.querySelector('input[name="' + k + '"]').checked; };
+      await DB.rpc("set_child_settings", { _child: f.child, _s: {
+        circle_mode: f.circle_mode, allowed_subjects: subjectsList(f.allowed_subjects).slice(0, 20),
+        allow_meetings: box("allow_meetings"), allow_camera: box("allow_camera"), allow_microphone: box("allow_microphone"),
+        allow_screen_share: box("allow_screen_share"), allow_chat: box("allow_chat"), allow_files: box("allow_files") } });
+      toast("Settings saved");
+    },
+    circle: async function (f) {
+      if (f.id) await DB.rpc("update_circle", { _circle: f.id, _name: f.name, _subject: f.subject, _description: f.description || "" });
+      else await DB.rpc("create_circle", { _name: f.name, _subject: f.subject, _description: f.description || "", _tutor: f.tutor || null, _child: f.child || null });
+      closeModal(); toast(f.id ? "Circle saved" : "Circle created"); rerender();
+    },
+    "circle-invite": async function (f, form) {
+      const msg = await DB.rpc("invite_to_circle", { _circle: f.circle, _email: f.email });
+      form.reset(); toast(msg); rerender();
+    },
+    "circle-add-child": async function (f) {
+      await DB.rpc("add_child_to_circle", { _circle: f.circle, _child: f.child });
+      closeModal(); toast("Added"); rerender();
     },
     "join-code": async function (f) {
       const c = SSC.cleanRoomCode(f.code);

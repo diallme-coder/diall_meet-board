@@ -79,7 +79,11 @@
     b.addEventListener("click", function () { location.href = A.googleUrl("auth.html" + location.search); });
   });
   document.querySelectorAll('input[name="account_type"]').forEach(function (r) {
-    r.addEventListener("change", function () { $("tutor-fields").hidden = r.value !== "tutor" || !r.checked; });
+    r.addEventListener("change", function () {
+      if (!r.checked) return;
+      $("tutor-fields").hidden = r.value !== "tutor";
+      $("student-fields").hidden = r.value !== "student";
+    });
   });
   $("su-password").addEventListener("input", function (e) {
     const s = strength(e.target.value);
@@ -115,6 +119,12 @@
       if (!validPassword(pw)) throw new Error("Choose a password with at least 10 characters, including letters and numbers.");
       if (!$("su-terms").checked) throw new Error("Please accept the terms to continue.");
       const data = { full_name: name.slice(0, 80), account_type: type };
+      if (type === "student") {
+        const bd = $("su-birth").value;
+        const d = bd ? new Date(bd + "T00:00:00") : null;
+        if (!d || isNaN(d) || d > new Date(Date.now() - 4 * 365.25 * 864e5) || d.getFullYear() < 1900) throw new Error("Please enter your date of birth.");
+        data.birth_date = bd;
+      }
       if (type === "tutor") {
         data.subjects = $("su-subjects").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 15);
         data.qualifications = $("su-qual").value.trim().slice(0, 2000);

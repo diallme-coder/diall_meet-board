@@ -82,3 +82,24 @@ tr.suspended td { background: #fff7f7; }
 .code-box .secret { font-size: 1.5rem; letter-spacing: .12em; font-weight: 700; color: var(--navy-800); padding: 10px 16px; }
 .input.link-code { text-transform: uppercase; letter-spacing: .08em; }
 .input.child-pick { max-width: 320px; width: auto; min-width: 220px; }
+
+/* Parental settings */
+.choice-cards { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 620px) { .choice-cards { grid-template-columns: 1fr; } }
+.choice { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--gray-200); border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.choice:hover { border-color: var(--blue-400); }
+.choice:has(input:checked) { border-color: var(--blue-500); background: var(--blue-50); }
+.choice input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--blue-500); flex: none; }
+.choice span, .toggle-row span { display: grid; gap: 2px; }
+.choice small, .toggle-row small { color: var(--gray-500); font-size: .85rem; }
+.toggle-list { display: grid; }
+.toggle-row { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--gray-100); cursor: pointer; }
+.toggle-row:last-child { border-bottom: 0; }
+.toggle-row input { appearance: none; -webkit-appearance: none; flex: none; width: 42px; height: 24px; border-radius: 999px; background: var(--gray-200); position: relative; cursor: pointer; transition: background-color .15s; margin: 0; }
+.toggle-row input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--white); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.toggle-row input:checked { background: var(--blue-500); }
+.toggle-row input:checked::after { transform: translateX(18px); }
+.toggle-row input:focus-visible { outline: 3px solid var(--blue-400); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .toggle-row input, .toggle-row input::after, .choice { transition: none; } }
+.mb-8 { margin-bottom: 8px; }
+.card-head .actions { display: flex; flex-wrap: wrap; gap: 8px; }
