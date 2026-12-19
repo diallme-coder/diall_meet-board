@@ -73,7 +73,10 @@
     return ((parts[0] || "?")[0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
   }
   function cleanName(n) { return String(n || "Guest").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 40) || "Guest"; }
-  function cleanRole(r) { return ["Student", "Tutor", "Professional", "Guest"].indexOf(r) >= 0 ? r : "Guest"; }
+  function cleanRole(r) {
+    if (r === "Tutor" || r === "Professional") r = "Professional (Tutor)"; // older clients
+    return ["Student", "Parent", "Professional (Tutor)", "Guest"].indexOf(r) >= 0 ? r : "Guest";
+  }
   function fmtBytes(n) { return n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
   function icon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + name + '"/></svg>'; }
 
@@ -1025,7 +1028,7 @@
   // ---------- Lobby ----------
   $("lobby-code").textContent = code;
   $("display-name").value = SSC.store("name") || "";
-  $("role-select").value = SSC.store("role") || "Student";
+  $("role-select").value = cleanRole(SSC.store("role") || "Student");
   $("display-name").addEventListener("input", refreshLocalUI);
   $("lobby-mic").addEventListener("click", toggleMic);
   $("lobby-cam").addEventListener("click", toggleCam);

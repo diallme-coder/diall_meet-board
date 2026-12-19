@@ -1,6 +1,6 @@
 # SmartShare Classroom
 
-An all-in-one online classroom: homework help, tutoring, video meetings, screen sharing, a shared whiteboard, document sharing, and dashboards for students, tutors, professionals and administrators.
+An all-in-one online classroom: homework help, tutoring, video meetings, screen sharing, a shared whiteboard, document sharing, and dashboards for students, parents, professionals (tutors), admins and super admins.
 
 The site is plain HTML, CSS and JavaScript. A small Node server (`server.js`) introduces people who open the same meeting code. It has no dependencies and no build step.
 
@@ -65,7 +65,7 @@ Calls connect directly between participants. Some networks block that: mobile da
 | Recording, transcripts, captions | 🟧 Needs backend | Media server plus storage |
 | Waiting room, host controls, saved chat | 🟧 Needs backend | |
 | Sign-up, login, Google, email verification, password reset, profile, two-factor | ✅ Works now | Supabase Auth (complete the setup steps below) |
-| 5 roles with separate dashboards, enforced by Row Level Security | ✅ Works now | Super Admin, Administrator, Tutor, Student, Professional |
+| 5 roles with separate dashboards, enforced by Row Level Security | ✅ Works now | Student, Parent, Professional (Tutor), Admin, Super Admin |
 | Tutor approval, tutoring requests, lessons, homework, recordings | ✅ Works now | Private Storage buckets |
 | Private meetings (invited and signed-in users only) | ✅ Works now | Checked by the server through the database |
 
@@ -77,15 +77,16 @@ Sign-in and permissions run on **Supabase Auth + PostgreSQL with Row Level Secur
 
 | Role | Dashboard and permissions |
 |---|---|
-| **Student** | Request tutoring (any tutor or a chosen one), join private lessons and invited meetings, upload homework (private files), read tutor feedback, apply to become a tutor |
-| **Tutor / Teacher** | Only after an administrator approves their application. Accept or decline requests, schedule lessons (each creates a private meeting), keep lesson notes, review homework sent to them, host meetings, upload recordings, edit their public profile |
-| **Professional** | Host private meetings and presentations, invite people by email, upload and share recordings |
-| **Administrator** | Users (search, add or remove Student/Tutor/Professional roles, suspend or reactivate), tutor approvals, operations overview, audit log, CSV export. **Two-factor sign-in required** |
-| **Super Admin** | Everything an administrator can do, plus grant or remove Administrator and Super Admin access. There is always at least one super admin |
+| **Student** | Request tutoring (any professional or a chosen one), join private lessons and invited meetings, upload homework (private files), read feedback, link parents with a one-time code, apply to become a professional |
+| **Parent** | Sees nothing until their child links them. Then: the child's lessons, tutoring requests and homework status with feedback, and can request tutoring for the child. Never sees homework files, meetings or recordings |
+| **Professional (Tutor)** | Only after an admin approves their application. Accept or decline requests, schedule lessons (each creates a private meeting), keep lesson notes, review homework sent to them, host meetings and presentations, upload recordings, edit their public profile |
+| **Admin** | Users (search, add or remove Student/Parent/Professional roles, suspend or reactivate), professional approvals, operations overview, audit log, CSV export. **Two-factor sign-in required** |
+| **Super Admin** | Everything an admin can do, plus grant or remove Admin and Super Admin access. There is always at least one super admin |
 
 **How it is enforced:**
 - Every table has RLS. Roles, statuses, approvals and feedback can only change through `SECURITY DEFINER` functions that check the caller, never by direct writes.
-- **No self-escalation.** Sign-up can only create Student or Professional, or a *pending* tutor application. Nobody can change their own roles. Only super admins grant admin access. Tutor access requires an approved application.
+- **No self-escalation.** Sign-up can only create Student or Parent, or a *pending* Professional (Tutor) application. Nobody can change their own roles. Only super admins grant admin access. Professional access requires an approved application.
+- **Parents need the child's consent.** A student creates a one-time code (stored hashed, works once, expires in 24 hours) and gives it to the parent. Either side can remove the link at any time. Parents read their child's data only through `child_overview()`, which returns titles, dates, statuses and feedback, never files.
 - **Two-factor sign-in for admins.** Admin functions and admin reads require a session verified with two-factor sign-in (JWT `aal2`). A stolen admin password alone isn't enough.
 - **Admins can't see private content.** Meetings, lessons, homework files and recordings are readable only by the people involved. Admins see accounts, roles and counts only. Super admins can't see this content either.
 - **Private meetings.** The meeting server asks the database (`join_meeting`) as the signed-in user before handing out a one-time entry ticket. Uninvited or signed-out people can't connect. Quick rooms started from the homepage stay open to anyone with the code.

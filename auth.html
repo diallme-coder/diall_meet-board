@@ -25,7 +25,8 @@
           <li>Private meetings only invited people can enter</li>
           <li>Homework and recordings visible only to the people involved</li>
           <li>Two-factor sign-in, required for administrators</li>
-          <li>Tutors are reviewed and approved before they teach</li>
+          <li>Professionals (tutors) are approved before they teach</li>
+          <li>Parents see their child's progress only after the child agrees</li>
         </ul>
       </div>
       <p class="auth-foot">Your data is protected by row-level security on our servers.</p>
@@ -74,8 +75,8 @@
             <fieldset class="role-pick">
               <legend>I am a…</legend>
               <label class="role-opt"><input type="radio" name="account_type" value="student" checked><span><strong>Student</strong><small>Get tutoring and join lessons</small></span></label>
-              <label class="role-opt"><input type="radio" name="account_type" value="tutor"><span><strong>Tutor / Teacher</strong><small>Teach after a quick approval</small></span></label>
-              <label class="role-opt"><input type="radio" name="account_type" value="professional"><span><strong>Professional</strong><small>Host meetings and presentations</small></span></label>
+              <label class="role-opt"><input type="radio" name="account_type" value="parent"><span><strong>Parent</strong><small>Follow your child's lessons and request tutoring</small></span></label>
+              <label class="role-opt"><input type="radio" name="account_type" value="tutor"><span><strong>Professional (Tutor)</strong><small>Teach, host meetings and presentations after approval</small></span></label>
             </fieldset>
             <div class="field">
               <label for="su-name">Full name</label>
@@ -104,7 +105,7 @@
                 <label for="su-qual">Qualifications and experience</label>
                 <textarea class="input" id="su-qual" maxlength="2000" rows="3"></textarea>
               </div>
-              <p class="notice notice-info">An administrator reviews every tutor before they can accept students.</p>
+              <p class="notice notice-info">An administrator reviews every professional (tutor) before they can accept students or host meetings.</p>
             </div>
             <label class="check-row"><input type="checkbox" id="su-terms" required> I agree to use SmartShare responsibly and to keep other people's information private.</label>
             <button class="btn btn-primary btn-block" type="submit">Create account</button>

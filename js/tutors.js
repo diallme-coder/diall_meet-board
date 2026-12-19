@@ -21,7 +21,7 @@
         '<div class="tags" aria-label="Subjects">' + (t.subjects || []).map(function (s) { return '<span class="tag">' + esc(s) + "</span>"; }).join("") + "</div>" +
         '<div class="actions"><a class="btn btn-primary btn-sm" href="app.html#student/find">Request tutoring</a></div></article>';
     }).join("") || '<div class="card"><h3>' + (tutors.length ? "No tutors match" : "No approved tutors yet") + "</h3><p>" +
-      (tutors.length ? "Try a different subject." : 'Tutors appear here after an administrator approves them. <a href="auth.html?mode=signup">Apply to teach</a>.') + "</p></div>";
+      (tutors.length ? "Try a different subject." : 'Professionals appear here after an admin approves them. <a href="auth.html?mode=signup">Apply to teach</a>.') + "</p></div>";
   }
 
   q.addEventListener("input", render);

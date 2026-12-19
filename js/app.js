@@ -11,27 +11,28 @@
 
   const ROLE_INFO = {
     super_admin: { label: "Super Admin", sub: "Full platform management" },
-    admin: { label: "Administrator", sub: "Users and operations" },
-    tutor: { label: "Tutor / Teacher", sub: "Lessons and students" },
-    professional: { label: "Professional", sub: "Meetings and presentations" },
+    admin: { label: "Admin", sub: "Users and operations" },
+    tutor: { label: "Professional (Tutor)", sub: "Lessons, meetings and presentations" },
+    parent: { label: "Parent", sub: "Your child's learning" },
     student: { label: "Student", sub: "Tutoring and lessons" },
-    applicant: { label: "Tutor applicant", sub: "Waiting for approval" },
+    professional: { label: "Professional (old role)", sub: "" },
+    applicant: { label: "Professional applicant", sub: "Waiting for approval" },
     none: { label: "No active role", sub: "Contact an administrator" }
   };
-  const ROLE_ORDER = ["super_admin", "admin", "tutor", "professional", "student"];
+  const ROLE_ORDER = ["super_admin", "admin", "tutor", "parent", "student"];
 
   // Menus per role. [section id, label]
   const MENUS = {
-    student: [["home", "Overview"], ["find", "Find a tutor"], ["requests", "My requests"], ["lessons", "My lessons"], ["homework", "Homework"], ["meetings", "My meetings"], ["apply", "Become a tutor"]],
-    tutor: [["home", "Overview"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["homework", "Students' homework"], ["host", "Meetings"], ["recordings", "Recordings"], ["profile", "Tutor profile"]],
-    professional: [["home", "Overview"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["apply", "Become a tutor"]],
-    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Tutor approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
-    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Administrators"], ["approvals", "Tutor approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
+    student: [["home", "Overview"], ["find", "Find a professional"], ["requests", "My requests"], ["lessons", "My lessons"], ["homework", "Homework"], ["meetings", "My meetings"], ["family", "My parents"], ["apply", "Become a professional"]],
+    parent: [["home", "Overview"], ["progress", "Child's progress"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
+    tutor: [["home", "Overview"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["homework", "Students' homework"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
+    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
+    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
     applicant: [["home", "Application status"]],
-    none: [["home", "Overview"]]
+    none: [["home", "Overview"], ["apply", "Become a professional"]]
   };
 
-  const state = { me: null, profile: null, roles: [], role: null, section: "home", pendingApp: null };
+  const state = { me: null, profile: null, roles: [], role: null, section: "home", pendingApp: null, family: [], childId: SSC.store("child") || null };
 
   // ---------- Helpers ----------
   const fmt = function (d) { return d ? new Date(d).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Not scheduled"; };
@@ -52,7 +53,7 @@
   const isStaff = function () { return state.roles.indexOf("admin") >= 0 || state.roles.indexOf("super_admin") >= 0; };
   const isSuper = function () { return state.roles.indexOf("super_admin") >= 0; };
   const has = function (r) { return state.roles.indexOf(r) >= 0; };
-  const canHost = function () { return has("tutor") || has("professional") || isStaff(); };
+  const canHost = function () { return has("tutor") || isStaff(); };
   function toast(msg) { SSC.toast(msg); }
   async function act(fn, okMsg) {
     try { await fn(); if (okMsg) toast(okMsg); return true; }
@@ -102,6 +103,7 @@
     state.roles = roles.map(function (r) { return r.role; }).sort(function (a, b) { return ROLE_ORDER.indexOf(a) - ROLE_ORDER.indexOf(b); });
     state.apps = apps;
     state.pendingApp = apps.find(function (a) { return a.status === "pending"; }) || null;
+    state.family = (has("parent") || has("student")) ? await DB.rpc("my_family", {}).catch(function () { return []; }) : [];
     const name = state.profile.full_name || state.me.email;
     $("user-chip").innerHTML = '<span class="avatar" aria-hidden="true">' + esc(initials(name)) + '</span><span class="u-text">' + esc(name) + "</span>";
 
@@ -201,18 +203,25 @@
   };
   function stat(n, label) { return '<div class="card stat"><div class="num">' + esc(n) + '</div><div class="lbl">' + esc(label) + "</div></div>"; }
 
-  sections["student.find"] = async function () {
+  async function findView() {
     const tutors = await DB.rpc("list_tutors", {});
-    return head("Find a tutor", "Approved tutors only. Send a request and a tutor will accept it.") +
+    const forChild = state.role === "parent";
+    if (forChild && !children().length) return head("Find a professional") + linkFirst();
+    return head("Find a professional (tutor)", forChild ? "Approved professionals only. Send a request for your child; a professional accepts it." : "Approved professionals only. Send a request and a professional will accept it.") +
       (tutors.length ? '<div class="grid grid-3">' + tutors.map(function (t) {
         return '<article class="card tutor-card"><div class="tutor-top"><span class="avatar" aria-hidden="true">' + esc(initials(t.full_name)) + "</span><div><h3 class=\"mb-0\">" + esc(t.full_name || "Tutor") + "</h3></div></div>" +
           "<p class=\"mb-0\">" + esc(t.bio || "No bio yet.") + '</p><div class="tags">' + (t.subjects || []).map(function (s) { return '<span class="tag">' + esc(s) + "</span>"; }).join("") + "</div>" +
-          '<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-action="request-tutor" data-id="' + esc(t.id) + '" data-name="' + esc(t.full_name) + '">Request this tutor</button></div></article>';
-      }).join("") + "</div>" : card("No tutors yet", empty("No tutors have been approved yet. You can still post an open request.") + '<button class="btn btn-primary btn-sm" type="button" data-action="request-tutor">Post an open request</button>'));
-  };
+          '<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-action="request-tutor" data-id="' + esc(t.id) + '" data-name="' + esc(t.full_name) + '">' + (forChild ? "Request for my child" : "Request this professional") + "</button></div></article>";
+      }).join("") + "</div>" : card("No professionals yet", empty("No professionals have been approved yet. You can still post an open request.") + '<button class="btn btn-primary btn-sm" type="button" data-action="request-tutor">Post an open request</button>'));
+  }
+  sections["student.find"] = findView;
+  sections["parent.find"] = findView;
   function requestForm(tutorId, tutorName) {
+    const kids = state.role === "parent" ? children() : [];
     return '<form data-form="request"><h2 id="modal-title">Request tutoring' + (tutorName ? " with " + esc(tutorName) : "") + "</h2>" +
       '<input type="hidden" name="tutor_id" value="' + esc(tutorId || "") + '">' +
+      (kids.length ? '<div class="field"><label for="rq-child">For</label><select class="input" id="rq-child" name="child">' + kids.map(function (k) {
+        return '<option value="' + esc(k.id) + '"' + (k.id === currentChild() ? " selected" : "") + ">" + esc(k.full_name || "My child") + "</option>"; }).join("") + "</select></div>" : "") +
       '<div class="field"><label for="rq-subject">Subject</label><input class="input" id="rq-subject" name="subject" maxlength="80" required></div>' +
       '<div class="field"><label for="rq-details">What do you need help with?</label><textarea class="input" id="rq-details" name="details" maxlength="2000" rows="4"></textarea><span class="hint">Don\'t include private information like your address or ID numbers.</span></div>' +
       '<div class="field"><label for="rq-time">Preferred time</label><input class="input" id="rq-time" name="preferred_time" maxlength="120" placeholder="e.g. Weekdays after 4 PM"></div>' +
@@ -221,10 +230,11 @@
 
   sections["student.requests"] = async function () {
     const rows = await DB.select("tutoring_requests", "select=*&student_id=eq." + state.me.id + "&order=created_at.desc");
-    const n = await names(rows.map(function (r) { return r.tutor_id; }));
+    const n = await names(rows.map(function (r) { return r.tutor_id; }).concat(rows.map(function (r) { return r.requested_by; })));
     return head("My tutoring requests", "Track what you asked for and who accepted it.", '<button class="btn btn-primary" type="button" data-action="request-tutor">New request</button>') +
       card("Requests", rows.length ? rows.map(function (r) {
-        return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + (r.tutor_id ? "Tutor: " + esc(n[r.tutor_id] || "Tutor") : "Open to any tutor") + " · " + esc(fmtDay(r.created_at)) + (r.preferred_time ? " · " + esc(r.preferred_time) : "") + "</div>" +
+        return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + (r.tutor_id ? "Professional: " + esc(n[r.tutor_id] || "Professional") : "Open to any professional") + " · " + esc(fmtDay(r.created_at)) + (r.preferred_time ? " · " + esc(r.preferred_time) : "") +
+          (r.requested_by && r.requested_by !== r.student_id ? " · asked by " + esc(n[r.requested_by] || "your parent") : "") + "</div>" +
           (r.details ? '<div class="d">' + esc(r.details) + "</div>" : "") + "</div>" +
           (r.status === "open" || r.status === "accepted" ? '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="cancel-request" data-id="' + esc(r.id) + '">Cancel</button></div>' : "") + "</div>";
       }).join("") : empty("No requests yet."));
@@ -241,7 +251,7 @@
       card("Lessons", d.rows.length ? d.rows.map(function (l) {
         return '<div class="item"><div><div class="t">' + esc(l.title) + " " + pill(l.status) + '</div><div class="s">with ' + esc(d.n[l.tutor_id] || "your tutor") + " · " + esc(fmt(l.starts_at)) + "</div></div>" +
           (l.meetings && l.status === "scheduled" ? joinLink(l.meetings.code, "Join lesson") : "") + "</div>";
-      }).join("") : empty("No lessons yet. When a tutor accepts your request they'll schedule one."));
+      }).join("") : empty("No lessons yet. When a professional accepts your request they'll schedule one."));
   };
 
   sections["student.homework"] = async function () {
@@ -287,11 +297,11 @@
   };
 
   sections["student.apply"] = async function () { return applyView(); };
-  sections["professional.apply"] = async function () { return applyView(); };
+  sections["none.apply"] = async function () { return applyView(); };
   function applyView() {
     const apps = state.apps || [];
     const latest = apps[0];
-    return head(has("student") ? "Become a tutor" : "Tutor application", "Every tutor is reviewed by an administrator before teaching.") +
+    return head("Become a Professional (Tutor)", "Professionals teach lessons and host meetings and presentations. An admin reviews every application first.") +
       '<div class="stack">' +
       (latest ? card("Your application", '<div class="item"><div><div class="t">Submitted ' + esc(fmtDay(latest.created_at)) + " " + pill(latest.status) + '</div><div class="s">Subjects: ' + esc((latest.subjects || []).join(", ") || "—") + "</div>" +
         (latest.review_note ? '<div class="d">Reviewer note: ' + esc(latest.review_note) + "</div>" : "") + "</div></div>") : "") +
@@ -304,26 +314,33 @@
   sections["none.home"] = async function () {
     return head("No active role") + '<div class="card"><p>Your account doesn\'t have an active role right now. You can add one yourself:</p><div class="row">' +
       '<button class="btn btn-primary" type="button" data-action="add-role" data-role="student">I\'m a student</button>' +
-      '<button class="btn btn-outline" type="button" data-action="add-role" data-role="professional">I\'m a professional</button>' +
-      "</div><p class=\"hint mt-20\">To teach, add the Student or Professional role first, then apply to be a tutor.</p></div>";
+      '<button class="btn btn-outline" type="button" data-action="add-role" data-role="parent">I\'m a parent</button>' +
+      '<a class="btn btn-outline" href="#none/apply">I want to teach</a>' +
+      "</div><p class=\"hint mt-20\">Professionals (tutors) are approved by an admin before they can teach.</p></div>";
   };
 
   // ---------------- TUTOR ----------------
   sections["tutor.home"] = async function () {
     const uid = state.me.id;
-    const [open, mine, lessons, hw] = await Promise.all([
+    const [open, mine, lessons, hw, meetings] = await Promise.all([
       DB.select("tutoring_requests", "select=id&status=eq.open&tutor_id=is.null"),
       DB.select("tutoring_requests", "select=id,status&tutor_id=eq." + uid),
       DB.select("lessons", "select=id,title,starts_at,student_id,meetings(code)&tutor_id=eq." + uid + "&status=eq.scheduled&order=starts_at.asc"),
-      DB.select("homework", "select=id,feedback&tutor_id=eq." + uid)
+      DB.select("homework", "select=id,feedback&tutor_id=eq." + uid),
+      DB.select("meetings", "select=id,code,title,kind,scheduled_at&host_id=eq." + uid + "&kind=neq.lesson&order=scheduled_at.asc.nullslast")
     ]);
     const n = await names(lessons.map(function (l) { return l.student_id; }));
-    return head("Tutor dashboard", "Requests, lessons and homework in one place.") +
+    const upcoming = meetings.filter(function (m) { return !m.scheduled_at || new Date(m.scheduled_at) > Date.now() - 3600e3; });
+    return head("Professional dashboard", "Requests, lessons, homework and your meetings in one place.", '<a class="btn btn-primary" href="#tutor/host">New meeting</a>') +
       '<div class="grid grid-4 mb-20">' + stat(open.length, "Open requests") + stat(mine.filter(function (r) { return r.status === "open"; }).length, "Sent to you") +
       stat(lessons.length, "Upcoming lessons") + stat(hw.filter(function (h) { return !h.feedback; }).length, "Homework to review") + "</div>" +
       card("Upcoming lessons", lessons.length ? lessons.slice(0, 5).map(function (l) {
         return '<div class="item"><div><div class="t">' + esc(l.title) + '</div><div class="s">' + esc(n[l.student_id] || "Student") + " · " + esc(fmt(l.starts_at)) + "</div></div>" + (l.meetings ? joinLink(l.meetings.code, "Start lesson") : "") + "</div>";
-      }).join("") : empty("No lessons scheduled."));
+      }).join("") : empty("No lessons scheduled.")) +
+      '<div class="mt-20"></div>' +
+      card("Meetings & presentations", upcoming.length ? upcoming.slice(0, 5).map(function (m) {
+        return '<div class="item"><div><div class="t">' + esc(m.title) + ' <span class="pill">' + esc(m.kind) + '</span></div><div class="s">' + esc(fmt(m.scheduled_at)) + "</div></div>" + joinLink(m.code, "Start") + "</div>";
+      }).join("") : empty("Nothing scheduled. Create a meeting or presentation and invite people."));
   };
 
   sections["tutor.requests"] = async function () {
@@ -334,7 +351,7 @@
     ]);
     const n = await names(open.concat(mine).map(function (r) { return r.student_id; }));
     const reqItem = function (r, actions) {
-      return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + esc(n[r.student_id] || "Student") + " · " + esc(fmtDay(r.created_at)) + (r.preferred_time ? " · " + esc(r.preferred_time) : "") + "</div>" +
+      return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + esc(n[r.student_id] || "Student") + " · " + esc(fmtDay(r.created_at)) + (r.preferred_time ? " · " + esc(r.preferred_time) : "") + (r.requested_by && r.requested_by !== r.student_id ? " · asked by a parent" : "") + "</div>" +
         (r.details ? '<div class="d">' + esc(r.details) + "</div>" : "") + '</div><div class="actions">' + actions + "</div></div>";
     };
     return head("Tutoring requests", "Accept a request, then schedule a private lesson.") + '<div class="stack">' +
@@ -375,7 +392,7 @@
 
   sections["tutor.profile"] = async function () {
     const p = state.profile;
-    return head("Tutor profile", "This is what students see in the tutor directory.") +
+    return head("Public profile", "This is what students and parents see in the directory of professionals.") +
       card("Public profile", '<form data-form="profile">' +
         '<div class="field"><label for="tp-name">Name</label><input class="input" id="tp-name" name="full_name" maxlength="80" value="' + esc(p.full_name) + '" required></div>' +
         '<div class="field"><label for="tp-subjects">Subjects</label><input class="input" id="tp-subjects" name="subjects" maxlength="300" value="' + esc((p.subjects || []).join(", ")) + '"></div>' +
@@ -387,7 +404,7 @@
   async function hostView() {
     const mine = await DB.select("meetings", "select=*,meeting_participants(count)&host_id=eq." + state.me.id + "&order=created_at.desc");
     const kinds = has("tutor") ? '<option value="meeting">Meeting</option><option value="presentation">Presentation</option><option value="lesson">Lesson</option>' : '<option value="meeting">Meeting</option><option value="presentation">Presentation</option>';
-    return head(has("professional") ? "Meetings & presentations" : "Meetings", "Private by default: only people you invite can enter.") + '<div class="stack">' +
+    return head("Meetings & presentations", "Private by default: only people you invite can enter.") + '<div class="stack">' +
       card("Create a meeting", '<form data-form="meeting" class="form-grid">' +
         '<div class="field"><label for="mt-title">Title</label><input class="input" id="mt-title" name="title" maxlength="120" required></div>' +
         '<div class="field"><label for="mt-kind">Type</label><select class="input" id="mt-kind" name="kind">' + kinds + "</select></div>" +
@@ -405,7 +422,6 @@
       }).join("") : empty("No meetings yet.")) + "</div>";
   }
   sections["tutor.host"] = hostView;
-  sections["professional.host"] = hostView;
 
   async function recordingsView() {
     const [rows, hosted] = await Promise.all([
@@ -426,20 +442,109 @@
       }).join("") : empty("No recordings yet.")) + "</div>";
   }
   sections["tutor.recordings"] = recordingsView;
-  sections["professional.recordings"] = recordingsView;
 
-  sections["professional.home"] = async function () {
-    const [mine, invited] = await Promise.all([
-      DB.select("meetings", "select=id,code,title,kind,scheduled_at&host_id=eq." + state.me.id + "&order=scheduled_at.asc.nullslast"),
-      invitedMeetings()
-    ]);
-    const upcoming = mine.filter(function (m) { return !m.scheduled_at || new Date(m.scheduled_at) > Date.now() - 3600e3; });
-    return head("Professional dashboard", "Host meetings and presentations with people you invite.", '<a class="btn btn-primary" href="#professional/host">New meeting</a>') +
-      '<div class="grid grid-3 mb-20">' + stat(mine.length, "Meetings you host") + stat(mine.filter(function (m) { return m.kind === "presentation"; }).length, "Presentations") + stat(invited.ms.length, "Invitations") + "</div>" +
-      card("Coming up", upcoming.length ? upcoming.slice(0, 6).map(function (m) {
-        return '<div class="item"><div><div class="t">' + esc(m.title) + ' <span class="pill">' + esc(m.kind) + '</span></div><div class="s">' + esc(fmt(m.scheduled_at)) + "</div></div>" + joinLink(m.code, "Start") + "</div>";
-      }).join("") : empty("Nothing scheduled."));
+  // ---------------- FAMILY (students link parents with a one-time code) ----------------
+  function children() { return (state.family || []).filter(function (f) { return f.relation === "child"; }); }
+  function parentsOf() { return (state.family || []).filter(function (f) { return f.relation === "parent"; }); }
+  function currentChild() {
+    const kids = children();
+    if (!kids.some(function (k) { return k.id === state.childId; })) state.childId = kids.length ? kids[0].id : null;
+    return state.childId;
+  }
+  function linkFirst() {
+    return card("Link your child first", "<p>To protect students' privacy, you only see a child's progress after they agree. Ask your child to sign in to SmartShare, open <strong>My parents</strong> and press <strong>Create a code</strong>. Then enter the code here.</p>" + linkForm());
+  }
+  function linkForm() {
+    return '<form data-form="link-child" class="row"><label class="sr-only" for="lk-code">Code from your child</label>' +
+      '<input class="input code link-code" id="lk-code" name="code" placeholder="ABCD-EFGH" maxlength="12" autocomplete="off" spellcheck="false" required>' +
+      '<button class="btn btn-primary" type="submit">Link child</button></form>';
+  }
+  function childPicker() {
+    const kids = children();
+    if (kids.length < 2) return "";
+    return '<div class="row mb-20"><label for="child-pick"><strong>Child</strong></label><select class="input child-pick" id="child-pick" data-child-pick>' + kids.map(function (k) {
+      return '<option value="' + esc(k.id) + '"' + (k.id === currentChild() ? " selected" : "") + ">" + esc(k.full_name || "My child") + "</option>";
+    }).join("") + "</select></div>";
+  }
+  function firstName(n) { return String(n || "").trim().split(/\s+/)[0] || "your child"; }
+
+  sections["parent.home"] = async function () {
+    const kids = children();
+    const hi = head("Hi " + (state.profile.full_name.split(" ")[0] || "there") + " 👋", "Follow your children's tutoring, lessons and homework.",
+      kids.length ? '<a class="btn btn-primary" href="#parent/find">Request tutoring</a>' : "");
+    if (!kids.length) return hi + linkFirst();
+    const all = await Promise.all(kids.map(function (k) { return DB.rpc("child_overview", { _child: k.id }).catch(function () { return null; }); }));
+    return hi + '<div class="grid grid-2">' + all.map(function (o, i) {
+      const k = kids[i];
+      if (!o) return card(k.full_name || "Child", empty("Couldn't load this child's progress. Their account may be suspended."));
+      const upcoming = o.lessons.filter(function (l) { return l.status === "scheduled"; }).sort(function (a, b) { return new Date(a.starts_at || 8.64e15) - new Date(b.starts_at || 8.64e15); });
+      const next = upcoming[0];
+      return '<section class="card child-card"><div class="card-head"><div class="tutor-top"><span class="avatar" aria-hidden="true">' + esc(initials(k.full_name)) + '</span><div><h2 class="h3 mb-0">' + esc(k.full_name || "My child") + "</h2>" + (o.child.school ? '<div class="hint">' + esc(o.child.school) + "</div>" : "") + "</div></div>" +
+        '<a class="btn btn-outline btn-sm" href="#parent/progress" data-action="pick-child" data-id="' + esc(k.id) + '">Details</a></div>' +
+        '<div class="mini-stats"><div><strong>' + upcoming.length + "</strong><span>Upcoming lessons</span></div>" +
+        "<div><strong>" + o.requests.filter(function (r) { return r.status === "open"; }).length + "</strong><span>Open requests</span></div>" +
+        "<div><strong>" + o.homework.filter(function (h) { return !h.reviewed; }).length + "</strong><span>Homework waiting</span></div></div>" +
+        (next ? '<div class="item"><div><div class="t">Next: ' + esc(next.title) + '</div><div class="s">with ' + esc(next.tutor || "a professional") + " · " + esc(fmt(next.starts_at)) + "</div></div></div>"
+              : empty(firstName(k.full_name) + " has no lessons scheduled.")) + "</section>";
+    }).join("") + "</div>";
   };
+
+  sections["parent.progress"] = async function () {
+    const id = currentChild();
+    if (!id) return head("Child's progress") + linkFirst();
+    const o = await DB.rpc("child_overview", { _child: id });
+    const nm = o.child.full_name || "Your child";
+    return head(nm + "'s progress", "Lessons, tutoring requests and homework. Homework files, meeting content and recordings stay private to " + firstName(nm) + " and their professional.",
+        '<button class="btn btn-primary" type="button" data-action="request-tutor">Request tutoring</button>') + childPicker() + '<div class="stack">' +
+      card("Lessons", o.lessons.length ? o.lessons.map(function (l) {
+        return '<div class="item"><div><div class="t">' + esc(l.title) + " " + pill(l.status) + '</div><div class="s">with ' + esc(l.tutor || "a professional") + " · " + esc(fmt(l.starts_at)) + "</div></div></div>";
+      }).join("") : empty("No lessons yet.")) +
+      card("Tutoring requests", o.requests.length ? o.requests.map(function (r) {
+        return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + (r.tutor ? "Professional: " + esc(r.tutor) : "Open to any professional") + " · " + esc(fmtDay(r.created_at)) + (r.by_parent ? " · asked by a parent" : "") + "</div></div></div>";
+      }).join("") : empty("No requests yet.")) +
+      card("Homework", o.homework.length ? o.homework.map(function (h) {
+        return '<div class="item"><div><div class="t">' + esc(h.title) + " " + (h.reviewed ? '<span class="pill ok">reviewed</span>' : '<span class="pill warn">waiting for feedback</span>') + '</div><div class="s">' + esc(fmtDay(h.created_at)) + (h.tutor ? " · sent to " + esc(h.tutor) : " · not sent to a professional") + "</div>" +
+          (h.feedback ? '<div class="d"><strong>Feedback:</strong> ' + esc(h.feedback) + "</div>" : "") + "</div></div>";
+      }).join("") : empty("No homework uploaded yet.")) + "</div>";
+  };
+
+  sections["parent.requests"] = async function () {
+    const kids = children();
+    if (!kids.length) return head("Tutoring requests") + linkFirst();
+    const all = await Promise.all(kids.map(function (k) { return DB.rpc("child_overview", { _child: k.id }).catch(function () { return null; }); }));
+    return head("Tutoring requests", "Requests for your children, including the ones they made themselves.", '<button class="btn btn-primary" type="button" data-action="request-tutor">New request</button>') +
+      '<div class="stack">' + all.map(function (o, i) {
+        if (!o) return "";
+        return card(kids[i].full_name || "My child", o.requests.length ? o.requests.map(function (r) {
+          return '<div class="item"><div><div class="t">' + esc(r.subject) + " " + pill(r.status) + '</div><div class="s">' + (r.tutor ? "Professional: " + esc(r.tutor) : "Open to any professional") + " · " + esc(fmtDay(r.created_at)) + (r.preferred_time ? " · " + esc(r.preferred_time) : "") + (r.by_parent ? " · asked by a parent" : "") + "</div></div></div>";
+        }).join("") : empty("No requests yet."));
+      }).join("") + '<p class="hint">To cancel a request, ask your child to cancel it from their account.</p></div>';
+  };
+
+  sections["parent.family"] = async function () {
+    const kids = children();
+    return head("Link a child", "Each link needs a one-time code from your child, so students always agree to share their progress.") + '<div class="stack">' +
+      card("Add a child", "<ol class=\"step-list\"><li>Your child signs in and opens <strong>My parents</strong>.</li><li>They press <strong>Create a code</strong> and give it to you. It works once, for 24 hours.</li><li>Enter it here.</li></ol>" + linkForm()) +
+      card("Linked children", kids.length ? kids.map(function (k) {
+        return '<div class="item"><div><div class="t">' + esc(k.full_name || "My child") + '</div><div class="s">Linked ' + esc(fmtDay(k.linked_at)) + "</div></div>" +
+          '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="unlink" data-id="' + esc(k.id) + '" data-name="' + esc(k.full_name || "this child") + '">Remove</button></div></div>';
+      }).join("") : empty("No children linked yet.")) + "</div>";
+  };
+
+  sections["student.family"] = async function () {
+    const ps = parentsOf();
+    return head("My parents", "Parents you link can see your lessons, tutoring requests and homework status. They can't open your homework files, meetings or recordings.") + '<div class="stack">' +
+      card("Link a parent", "<p>Create a code and give it to your parent or guardian. It works once, for 24 hours. Only give it to someone you trust.</p>" +
+        '<div id="parent-code">' + (state.parentCode ? codeBox(state.parentCode) : "") + "</div>" +
+        '<button class="btn btn-primary" type="button" data-action="parent-code">' + (state.parentCode ? "Create a new code" : "Create a code") + "</button>") +
+      card("Linked parents", ps.length ? ps.map(function (p) {
+        return '<div class="item"><div><div class="t">' + esc(p.full_name || "Parent") + '</div><div class="s">Linked ' + esc(fmtDay(p.linked_at)) + "</div></div>" +
+          '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="unlink" data-id="' + esc(p.id) + '" data-name="' + esc(p.full_name || "this parent") + '">Remove</button></div></div>';
+      }).join("") : empty("No parents linked.")) + "</div>";
+  };
+  function codeBox(c) {
+    return '<div class="code-box"><span class="secret">' + esc(c.code) + '</span><span class="hint">Expires ' + esc(fmt(c.expires_at)) + "</span></div>";
+  }
 
   // ---------------- ADMIN & SUPER ADMIN ----------------
   function staffGuard(fn) {
@@ -454,20 +559,20 @@
     const o = await DB.rpc("admin_overview", {});
     const r = o.by_role || {};
     return head(ROLE_INFO[state.role].label + " dashboard", "Platform health at a glance.") + privacyNote +
-      '<div class="grid grid-4 mb-20">' + stat(o.users, "Users") + stat(o.pending_tutors, "Tutors awaiting approval") + stat(o.open_requests, "Open tutoring requests") + stat(o.meetings_total, "Meetings") + "</div>" +
+      '<div class="grid grid-4 mb-20">' + stat(o.users, "Users") + stat(o.pending_tutors, "Professionals awaiting approval") + stat(o.open_requests, "Open tutoring requests") + stat(o.meetings_total, "Meetings") + "</div>" +
       '<div class="grid grid-2">' +
-      card("People by role", ["student", "tutor", "professional", "admin", "super_admin"].map(function (k) {
+      card("People by role", ["student", "parent", "tutor", "admin", "super_admin"].map(function (k) {
         return '<div class="item"><span>' + esc(ROLE_INFO[k].label) + "</span><strong>" + esc(r[k] || 0) + "</strong></div>";
       }).join("") + '<div class="item"><span>Suspended accounts</span><strong>' + esc(o.suspended) + "</strong></div>") +
-      card("Attention", '<div class="item"><span>Tutor applications to review</span>' + (o.pending_tutors ? '<a class="btn btn-primary btn-sm" href="#' + state.role + '/approvals">Review ' + esc(o.pending_tutors) + "</a>" : "<strong>0</strong>") + "</div>" +
-        '<div class="item"><span>Administrators without two-factor</span><strong>' + esc(o.no_mfa_staff) + "</strong></div>" +
+      card("Attention", '<div class="item"><span>Professional applications to review</span>' + (o.pending_tutors ? '<a class="btn btn-primary btn-sm" href="#' + state.role + '/approvals">Review ' + esc(o.pending_tutors) + "</a>" : "<strong>0</strong>") + "</div>" +
+        '<div class="item"><span>Admins without two-factor</span><strong>' + esc(o.no_mfa_staff) + "</strong></div>" +
         '<div class="item"><span>Upcoming lessons</span><strong>' + esc(o.lessons_upcoming) + "</strong></div>") + "</div>";
   });
   sections["admin.home"] = adminHome;
   sections["super_admin.home"] = adminHome;
 
   const usersView = staffGuard(async function () {
-    return head("Users", isSuper() ? "Manage every account and role." : "Manage students, tutors and professionals. Administrator accounts are managed by super admins.",
+    return head("Users", isSuper() ? "Manage every account and role." : "Manage students, parents and professionals (tutors). Admin accounts are managed by super admins.",
         '<button class="btn btn-outline" type="button" data-action="export-users">Export CSV</button>') + privacyNote +
       '<form data-form="user-search" class="row mb-20" role="search"><label class="sr-only" for="us-q">Search users</label><input class="input" id="us-q" name="q" type="search" placeholder="Search by name or email" value="' + esc(state.userQuery || "") + '"><button class="btn btn-primary" type="submit">Search</button></form>' +
       '<div id="users-table">' + (await usersTable()) + "</div>";
@@ -475,18 +580,18 @@
   async function usersTable() {
     const rows = await DB.rpc("admin_list_users", { _search: state.userQuery || "" });
     state.lastUsers = rows;
-    const editable = isSuper() ? ["student", "tutor", "professional", "admin", "super_admin"] : ["student", "tutor", "professional"];
+    const editable = isSuper() ? ["student", "parent", "tutor", "admin", "super_admin"] : ["student", "parent", "tutor"];
     return '<div class="table-wrap"><table class="users-table"><caption class="sr-only">Users</caption><thead><tr><th scope="col">User</th><th scope="col">Roles</th><th scope="col">Account</th><th scope="col">Security</th></tr></thead><tbody>' +
       rows.map(function (u) {
         const self = u.id === state.me.id;
         const staffTarget = (u.roles || []).some(function (r) { return r === "admin" || r === "super_admin"; });
         const locked = self ? "You can't change your own account" : (staffTarget && !isSuper() ? "Only a super admin can change administrators" : "");
-        return '<tr class="' + (u.status === "suspended" ? "suspended" : "") + '"><td><span class="u-name">' + esc(u.full_name || "—") + '</span><span class="u-email">' + esc(u.email) + "</span>" + (u.pending_tutor ? '<br><span class="pill warn">tutor application</span>' : "") + "</td>" +
+        return '<tr class="' + (u.status === "suspended" ? "suspended" : "") + '"><td><span class="u-name">' + esc(u.full_name || "—") + '</span><span class="u-email">' + esc(u.email) + "</span>" + (u.pending_tutor ? '<br><span class="pill warn">professional application</span>' : "") + "</td>" +
           "<td>" + editable.map(function (r) {
             const on = (u.roles || []).indexOf(r) >= 0;
-            const why = locked || (r === "tutor" && !on && !u.pending_tutor ? "Tutors are added by approving an application" : "") || (r === "tutor" && !on && u.pending_tutor ? "Approve the application in Tutor approvals" : "");
+            const why = locked || (r === "tutor" && !on && !u.pending_tutor ? "Professionals are added by approving an application" : "") || (r === "tutor" && !on && u.pending_tutor ? "Approve the application in Professional approvals" : "");
             return '<label class="rt" title="' + esc(why) + '"><input type="checkbox" data-role-toggle="' + r + '" data-id="' + esc(u.id) + '"' + (on ? " checked" : "") + (why ? " disabled" : "") + ' aria-label="' + esc(ROLE_INFO[r].label + " role for " + (u.full_name || u.email)) + '"><span>' + esc(ROLE_INFO[r].label) + "</span></label>";
-          }).join("") + (!isSuper() ? (u.roles || []).filter(function (r) { return editable.indexOf(r) < 0; }).map(function (r) { return '<span class="role-chip ' + r + '">' + esc(ROLE_INFO[r].label) + "</span>"; }).join("") : "") + "</td>" +
+          }).join("") + (!isSuper() ? (u.roles || []).filter(function (r) { return editable.indexOf(r) < 0 && ROLE_INFO[r]; }).map(function (r) { return '<span class="role-chip ' + r + '">' + esc(ROLE_INFO[r].label) + "</span>"; }).join("") : "") + "</td>" +
           "<td>" + pill(u.status) + "<br>" + (locked ? '<span class="hint">' + esc(locked) + "</span>"
             : '<button class="btn btn-outline btn-sm mt-8" type="button" data-action="user-status" data-id="' + esc(u.id) + '" data-status="' + (u.status === "active" ? "suspended" : "active") + '" data-name="' + esc(u.full_name || u.email) + '">' + (u.status === "active" ? "Suspend" : "Reactivate") + "</button>") + "</td>" +
           '<td><span class="pill ' + (u.mfa_enabled ? "ok" : "warn") + '">2FA ' + (u.mfa_enabled ? "on" : "off") + '</span><br><span class="hint">Last sign-in: ' + esc(u.last_sign_in_at ? fmtDay(u.last_sign_in_at) : "never") + "</span></td></tr>";
@@ -497,18 +602,18 @@
 
   sections["super_admin.admins"] = staffGuard(async function () {
     const rows = (await DB.rpc("admin_list_users", { _search: "" })).filter(function (u) { return (u.roles || []).some(function (r) { return r === "admin" || r === "super_admin"; }); });
-    return head("Administrators", "Only super admins can add or remove administrators. You can't change your own access.") +
+    return head("Admins", "Only super admins can add or remove admins. You can't change your own access.") +
       '<div class="stack">' +
-      card("Add an administrator", '<form data-form="promote" class="form-grid"><div class="field"><label for="pr-email">User\'s email</label><input class="input" id="pr-email" name="email" type="email" required></div>' +
-        '<div class="field"><label for="pr-role">Access level</label><select class="input" id="pr-role" name="role"><option value="admin">Administrator</option><option value="super_admin">Super Admin</option></select></div>' +
+      card("Add an admin", '<form data-form="promote" class="form-grid"><div class="field"><label for="pr-email">User\'s email</label><input class="input" id="pr-email" name="email" type="email" required></div>' +
+        '<div class="field"><label for="pr-role">Access level</label><select class="input" id="pr-role" name="role"><option value="admin">Admin</option><option value="super_admin">Super Admin</option></select></div>' +
         '<div class="full"><button class="btn btn-primary" type="submit">Grant access</button> <span class="hint">They must already have an account. Ask them to turn on two-factor authentication.</span></div></form>') +
-      card("Current administrators", rows.map(function (u) {
+      card("Current admins", rows.map(function (u) {
         const self = u.id === state.me.id;
         return '<div class="item"><div><div class="t">' + esc(u.full_name || u.email) + " " + (u.roles || []).filter(function (r) { return r === "admin" || r === "super_admin"; }).map(function (r) { return '<span class="role-chip ' + r + '">' + esc(ROLE_INFO[r].label) + "</span>"; }).join("") + '</div><div class="s">' + esc(u.email) + " · 2FA " + (u.mfa_enabled ? "on" : '<strong>off</strong>') + "</div></div>" +
           (self ? '<span class="hint">This is you</span>' : '<div class="actions">' + (u.roles || []).filter(function (r) { return r === "admin" || r === "super_admin"; }).map(function (r) {
             return '<button class="btn btn-outline btn-sm" type="button" data-action="revoke-staff" data-id="' + esc(u.id) + '" data-role="' + r + '" data-name="' + esc(u.full_name || u.email) + '">Remove ' + esc(ROLE_INFO[r].label) + "</button>";
           }).join("") + "</div>") + "</div>";
-      }).join("") || empty("No administrators.")) + "</div>";
+      }).join("") || empty("No admins.")) + "</div>";
   });
 
   const approvalsView = staffGuard(async function () {
@@ -520,7 +625,7 @@
       return '<div class="item"><div><div class="t">' + esc(p.full_name || "Applicant") + " " + pill(a.status) + '</div><div class="s">' + esc(p.email || "") + " · applied " + esc(fmtDay(a.created_at)) + '</div><div class="d"><strong>Subjects:</strong> ' + esc((a.subjects || []).join(", ") || "—") + "</div>" +
         (a.qualifications ? '<div class="d"><strong>Qualifications:</strong> ' + esc(a.qualifications) + "</div>" : "") + (a.review_note ? '<div class="d"><strong>Note:</strong> ' + esc(a.review_note) + "</div>" : "") + "</div>" + actions + "</div>";
     };
-    return head("Tutor approvals", "Check qualifications before approving. Approval gives the Tutor role; you can't approve yourself.") + '<div class="stack">' +
+    return head("Professional approvals", "Check qualifications before approving. Approval gives the Professional (Tutor) role; you can't approve yourself.") + '<div class="stack">' +
       card("Waiting for review", pending.length ? pending.map(function (a) {
         return item(a, a.user_id === state.me.id ? '<span class="hint">Your own application</span>' : '<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-action="review" data-approve="1" data-id="' + esc(a.id) + '">Approve</button><button class="btn btn-outline btn-sm" type="button" data-action="review" data-approve="0" data-id="' + esc(a.id) + '">Reject</button></div>');
       }).join("") : empty("No applications waiting.")) +
@@ -549,10 +654,11 @@
     const rows = await DB.select("audit_log", "select=*&order=created_at.desc&limit=200");
     const ids = []; rows.forEach(function (r) { ids.push(r.actor_id, r.target_id); });
     const n = await names(ids);
-    const LABEL = { "role.grant": "granted role", "role.revoke": "removed role", "user.suspended": "suspended", "user.active": "reactivated", "tutor.approve": "approved tutor", "tutor.reject": "rejected tutor", "bootstrap.super_admin": "made first super admin" };
+    const LABEL = { "role.grant": "granted role", "role.revoke": "removed role", "user.suspended": "suspended", "user.active": "reactivated", "tutor.approve": "approved professional", "tutor.reject": "rejected professional", "bootstrap.super_admin": "made first super admin",
+      "family.code": "created a parent link code:", "family.link": "linked as parent of", "family.unlink": "removed a family link with", "family.request": "requested tutoring for" };
     return head("Audit log", "Every administrator action is recorded and can't be edited.") +
       card("Recent actions", rows.length ? rows.map(function (r) {
-        return '<div class="item"><div><div class="t">' + esc(r.actor_id ? (n[r.actor_id] || "Administrator") : "System") + " " + esc(LABEL[r.action] || r.action) + " " + esc(r.details && r.details.role ? ROLE_INFO[r.details.role].label + " for " : "") + esc(n[r.target_id] || "a user") + '</div><div class="s">' + esc(fmt(r.created_at)) + "</div></div></div>";
+        return '<div class="item"><div><div class="t">' + esc(r.actor_id ? (n[r.actor_id] || "Administrator") : "System") + " " + esc(LABEL[r.action] || r.action) + " " + esc(r.details && r.details.role && ROLE_INFO[r.details.role] ? ROLE_INFO[r.details.role].label + " for " : "") + esc(n[r.target_id] || "a user") + '</div><div class="s">' + esc(fmt(r.created_at)) + "</div></div></div>";
       }).join("") : empty("No actions yet."));
   });
   sections["admin.audit"] = auditView;
@@ -571,9 +677,9 @@
         '<div class="full"><button class="btn btn-primary" type="submit">Save profile</button></div></form>') +
       card("Your roles", '<p>' + roles + "</p>" +
         '<div class="row">' + (!has("student") ? '<button class="btn btn-outline btn-sm" type="button" data-action="add-role" data-role="student">Add Student role</button>' : "") +
-        (!has("professional") ? '<button class="btn btn-outline btn-sm" type="button" data-action="add-role" data-role="professional">Add Professional role</button>' : "") +
-        (!has("tutor") && !state.pendingApp && (has("student") || has("professional")) ? '<a class="btn btn-outline btn-sm" href="#' + (has("student") ? "student/apply" : "professional/apply") + '">Apply to be a tutor</a>' : "") +
-        '</div><p class="hint mb-0">Administrator access can only be granted by a super admin.</p>') +
+        (!has("parent") ? '<button class="btn btn-outline btn-sm" type="button" data-action="add-role" data-role="parent">Add Parent role</button>' : "") +
+        (!has("tutor") && !state.pendingApp && has("student") ? '<a class="btn btn-outline btn-sm" href="#student/apply">Apply to be a Professional (Tutor)</a>' : "") +
+        '</div><p class="hint mb-0">Professionals (tutors) are approved by an admin. Admin access can only be granted by a super admin.</p>') +
       card("Two-factor authentication", factor
         ? '<p><span class="pill ok">On</span> Each sign-in asks for the 6-digit code from Microsoft Authenticator.</p>' +
           (isStaff() ? '<p class="hint">Administrators must keep two-factor authentication on.</p>' : "") +
@@ -669,6 +775,17 @@
         if (A.aal() !== "aal2") { toast("Verify with your current code first."); b.dataset.action = "mfa-verify"; b.click(); b.dataset.action = "mfa-disable"; return; }
         if (await act(function () { return A.unenroll(d.id); }, "Two-factor turned off")) rerender();
         break;
+      case "pick-child":
+        state.childId = d.id; SSC.store("child", d.id);
+        break;
+      case "parent-code":
+        if (state.parentCode && !confirm("Make a new code? The old one stops working.")) return;
+        await act(async function () { state.parentCode = await DB.rpc("create_parent_code", {}); $("parent-code").innerHTML = codeBox(state.parentCode); b.textContent = "Create a new code"; }, "Code created. Give it to your parent.");
+        break;
+      case "unlink":
+        if (!confirm("Remove the link with " + d.name + "?")) return;
+        if (await act(function () { return DB.rpc("unlink_family", { _other: d.id }); }, "Link removed")) { await loadIdentity(); rerender(); }
+        break;
       case "signout-all":
         if (!confirm("Sign out of every device, including this one?")) return;
         await A.signOut("global"); location.replace("auth.html");
@@ -677,6 +794,7 @@
   });
 
   view.addEventListener("change", async function (e) {
+    if (e.target.matches("[data-child-pick]")) { state.childId = e.target.value; SSC.store("child", state.childId); rerender(); return; }
     const t = e.target.closest("[data-role-toggle]");
     if (!t) return;
     const role = t.dataset.roleToggle, on = t.checked;
@@ -742,6 +860,12 @@
     request: async function (f) {
       if (!f.subject.trim()) throw new Error("Please enter a subject.");
       const row = { subject: f.subject.trim().slice(0, 80), details: (f.details || "").trim().slice(0, 2000), preferred_time: (f.preferred_time || "").trim().slice(0, 120) };
+      if (f.child) {
+        await DB.rpc("request_tutoring_for_child", { _child: f.child, _subject: row.subject, _details: row.details, _preferred_time: row.preferred_time, _tutor: f.tutor_id || null });
+        state.childId = f.child; SSC.store("child", f.child);
+        closeModal(); toast("Request sent. Your child can see it too.");
+        location.hash = "#parent/requests"; route(); return;
+      }
       if (f.tutor_id) row.tutor_id = f.tutor_id;
       await DB.insert("tutoring_requests", row);
       closeModal(); toast("Request sent");
@@ -773,6 +897,12 @@
       } catch (err) { await ST.remove("homework", path).catch(function () {}); throw err; }
       toast("Homework uploaded"); rerender();
     },
+    "link-child": async function (f, form) {
+      const r = await DB.rpc("link_child", { _code: f.code });
+      form.reset(); state.childId = r.id; SSC.store("child", r.id);
+      toast("Linked to " + (r.full_name || "your child"));
+      await loadIdentity(); location.hash = "#parent/progress"; route();
+    },
     "join-code": async function (f) {
       const c = SSC.cleanRoomCode(f.code);
       if (!c) throw new Error("Enter a code like abc-defg-hij.");
@@ -782,7 +912,7 @@
       const subjects = subjectsList(f.subjects);
       if (!subjects.length) throw new Error("List at least one subject.");
       await DB.rpc("apply_as_tutor", { _subjects: subjects, _qualifications: f.qualifications });
-      toast("Application submitted. An administrator will review it.");
+      toast("Application submitted. An admin will review it.");
       await loadIdentity(); rerender();
     },
     profile: async function (f) {
@@ -823,7 +953,7 @@
     },
     review: async function (f) {
       await DB.rpc("review_tutor_application", { _application: f.id, _approve: f.approve === "1", _note: f.note || "" });
-      closeModal(); toast(f.approve === "1" ? "Tutor approved" : "Application rejected"); rerender();
+      closeModal(); toast(f.approve === "1" ? "Professional approved" : "Application rejected"); rerender();
     },
     password: async function (f, form) {
       if (f.password.length < 10 || !/[a-z]/i.test(f.password) || !/\d/.test(f.password)) throw new Error("Use at least 10 characters with letters and numbers.");
