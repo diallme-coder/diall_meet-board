@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://jictreknoeqqfnzwzpvy.supabase.co; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://jictreknoeqqfnzwzpvy.supabase.co wss://*.livekit.cloud https://*.livekit.cloud ws://localhost:7880 http://localhost:7880; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <title>Meeting — SmartShare Classroom</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -54,6 +54,7 @@
                 <option value="Guest">Guest</option>
               </select>
             </div>
+            <p class="notice notice-info" id="lobby-observer" hidden>👀 You're joining as an observer. Your microphone and camera stay off, and everyone in the session sees that you're watching. You can ask the professional for permission to speak.</p>
             <p class="locked-note" id="lobby-locked" role="alert" hidden></p>
             <div class="row">
               <button class="btn btn-primary" type="submit">Join meeting</button>
@@ -81,6 +82,7 @@
           <span class="room-timer" id="room-timer" aria-label="Meeting duration">00:00</span>
           <span class="conn conn-ok" id="conn-status" role="status">Online</span>
         </div>
+        <div class="observer-banner" id="observer-banner" role="status" hidden></div>
         <div class="view-switch" role="group" aria-label="Main stage view">
           <button type="button" class="view-btn" data-view="grid" aria-pressed="true">Gallery</button>
           <button type="button" class="view-btn" data-view="screen" aria-pressed="false" disabled>Screen</button>

@@ -38,6 +38,8 @@ Calls connect directly between participants. Some networks block that: mobile da
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `8080` | Port to listen on |
+| `LIVEKIT_URL` | LiveKit server, e.g. `wss://your-project.livekit.cloud` |
+| `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | From LiveKit Cloud → Settings → Keys. Enter them in Render yourself. |
 | `STUN_URLS` | `stun:stun.l.google.com:19302` | STUN servers, comma-separated |
 | `CF_TURN_KEY_ID`, `CF_TURN_API_TOKEN` | (none) | **Recommended.** Cloudflare Realtime TURN relay. Short-lived credentials are generated on the server |
 | `METERED_DOMAIN`, `METERED_API_KEY` | (none) | Alternative: Metered TURN relay |
@@ -86,6 +88,10 @@ Sign-in and permissions run on **Supabase Auth + PostgreSQL with Row Level Secur
 **Notifications.** Parents get alerts when a child joins, leaves or misses a session, submits homework or gets feedback, and when a Study Circle needs approval. Everyone gets reminders 30 minutes before lessons. Channels: in-app (bell and Notification Center), email (Resend), browser push and optional SMS (Twilio). Each person chooses per type and channel. Events are recorded in Supabase; pg_cron runs reminders and missed-session checks every 5 minutes and wakes the `notify-dispatch` Edge Function, which sends the queue. Duplicates are blocked by a unique key per person and event. Notifications link into the signed-in app, never to a meeting code.
 
 To turn on email and SMS, add these in Supabase → Edge Functions → Secrets: `RESEND_API_KEY`, `RESEND_FROM` (a sender on a domain you verified in Resend), and for SMS `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`. Without them those channels are skipped; in-app and browser push work already.
+
+**Live sessions on LiveKit.** When `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` are set on the server (Render → Environment), every meeting runs on LiveKit, a media server that also works on networks that block direct connections. The server signs a short-lived token per person per room only after the database allows entry, and the token carries the permissions: parents watching are observers who can't publish; students under 18 get camera, microphone and screen sharing only as their parent allows. Without these variables, meetings keep using direct peer-to-peer connections. LiveKit's browser library (Apache-2.0) is included as `js/livekit-client.umd.js`.
+
+**Watch Live.** A verified parent of a student in a lesson or Study Circle sees a 🟢 In session status and a Watch Live button. They join as an observer with microphone and camera off; everyone sees a banner and a badge on their tile; the professional and the child get a notification; the observer can ask to speak and only the host can allow it. Recording stays off: it needs consent from everyone in the session and a recording service, which are not set up.
 
 **How it is enforced:**
 - Every table has RLS. Roles, statuses, approvals and feedback can only change through `SECURITY DEFINER` functions that check the caller, never by direct writes.

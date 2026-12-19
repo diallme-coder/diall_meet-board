@@ -559,12 +559,17 @@
     const hi = head("Hi " + (state.profile.full_name.split(" ")[0] || "there") + " 👋", "Follow your children's tutoring, Study Circles and homework.",
       kids.length ? '<a class="btn btn-primary" href="#parent/find">Book tutoring</a>' : "");
     if (!kids.length) return hi + linkFirst() + (await outgoingRequests());
-    const [all, list] = await Promise.all([
+    const [all, list, live] = await Promise.all([
       Promise.all(kids.map(function (k) { return DB.rpc("child_overview", { _child: k.id }).catch(function () { return null; }); })),
-      circles()
+      circles(),
+      DB.rpc("child_live_status", {}).catch(function () { return []; })
     ]);
     const approvals = pendingApprovals(list);
-    return hi + (approvals.length ? '<div class="notice notice-info mb-20">🔔 <span>' + approvals.length + " Study Circle invitation" + (approvals.length > 1 ? "s need" : " needs") + ' your approval. <a href="#parent/circles">Review now</a></span></div>' : "") +
+    const liveOf = {}; (live || []).forEach(function (x) { liveOf[x.id] = x; });
+    const inSession = (live || []).filter(function (x) { return x.status === "in_session" && x.code; });
+    return hi + (inSession.length ? '<div class="live-now mb-20" role="status">' + inSession.map(function (x) {
+        return '<div class="live-now-item"><span class="live-dot" aria-hidden="true"></span><span><strong>' + esc(firstName(x.name)) + "</strong> is in “" + esc(x.title) + "” now</span>" + watchLink(x.code) + "</div>";
+      }).join("") + "</div>" : "") + (approvals.length ? '<div class="notice notice-info mb-20">🔔 <span>' + approvals.length + " Study Circle invitation" + (approvals.length > 1 ? "s need" : " needs") + ' your approval. <a href="#parent/circles">Review now</a></span></div>' : "") +
       '<div class="grid grid-2">' + all.map(function (o, i) {
       const k = kids[i];
       if (!o) return card(k.full_name || "Child", empty("Couldn't load this child's activity. Their account may be suspended."));
@@ -572,6 +577,7 @@
       const next = upcoming[0];
       const inCircles = list.filter(function (c) { return c.members.some(function (m) { return m.student_id === k.id && m.status === "active"; }); }).length;
       return '<section class="card child-card"><div class="card-head"><div class="tutor-top"><span class="avatar" aria-hidden="true">' + esc(initials(k.full_name)) + '</span><div><h2 class="h3 mb-0">' + esc(k.full_name || "My child") + "</h2>" +
+        liveChip(liveOf[k.id]) +
         '<div class="hint">' + (o.child.minor ? "Under 18 · parent-controlled" : "18 or older") + (o.child.school ? " · " + esc(o.child.school) : "") + "</div></div></div>" +
         '<a class="btn btn-outline btn-sm" href="#parent/children" data-action="pick-child" data-id="' + esc(k.id) + '">Manage</a></div>' +
         '<div class="mini-stats"><div><strong>' + upcoming.length + "</strong><span>Upcoming lessons</span></div>" +
@@ -581,6 +587,15 @@
               : empty(firstName(k.full_name) + " has no lessons scheduled.")) + "</section>";
     }).join("") + "</div>";
   };
+  // Live Learning Status: 🟢 In session · 🟡 Upcoming · 🔵 Completed · 🔴 Missed
+  const LIVE = { in_session: ["🟢", "In session", "live"], upcoming: ["🟡", "Upcoming", "soon"], completed: ["🔵", "Completed", "done"], missed: ["🔴", "Missed", "missed"] };
+  function liveChip(x) {
+    if (!x || !LIVE[x.status]) return "";
+    const L = LIVE[x.status];
+    const when = x.status === "in_session" ? "since " + new Date(x.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : fmt(x.at);
+    return '<div class="live-chip live-' + L[2] + '"><span aria-hidden="true">' + L[0] + "</span> " + esc(L[1]) + (x.title ? ": " + esc(x.title) : "") + ' <span class="live-when">· ' + esc(when) + "</span></div>";
+  }
+  function watchLink(c) { return '<a class="btn btn-primary btn-sm" href="meeting.html?room=' + encodeURIComponent(c) + '&watch=1">👀 Watch Live</a>'; }
   function pendingApprovals(list) {
     const out = [];
     list.forEach(function (c) { c.members.forEach(function (m) { if (m.status === "pending_parent") out.push({ c: c, m: m }); }); });

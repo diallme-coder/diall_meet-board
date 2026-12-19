@@ -47,6 +47,13 @@ const SIGNAL_TYPES = new Set(["hello", "welcome", "signal", "relay"]);
 const SUPABASE_URL = (process.env.SUPABASE_URL || "https://jictreknoeqqfnzwzpvy.supabase.co").replace(/\/$/, "");
 const SUPABASE_KEY = process.env.SUPABASE_KEY || "sb_publishable_ruoGdoQ-HRcgeyNdKzF2jw_2uXj8LCU";
 const TICKET_TTL = 60 * 1000;
+// LiveKit (media server). When these are set, meetings run on LiveKit; otherwise peer to peer.
+const LIVEKIT_URL = (process.env.LIVEKIT_URL || "").trim();          // e.g. wss://your-project.livekit.cloud
+const LIVEKIT_API_KEY = (process.env.LIVEKIT_API_KEY || "").trim();
+const LIVEKIT_API_SECRET = (process.env.LIVEKIT_API_SECRET || "").trim();
+const LIVEKIT = /^wss:\/\/[a-z0-9.-]+(:\d+)?\/?$/i.test(LIVEKIT_URL) || /^ws:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/.test(LIVEKIT_URL)
+  ? (LIVEKIT_API_KEY && LIVEKIT_API_SECRET ? LIVEKIT_URL.replace(/\/$/, "") : "") : "";
+if (LIVEKIT_URL && !LIVEKIT) console.warn("LiveKit is not used: set LIVEKIT_URL (wss://...), LIVEKIT_API_KEY and LIVEKIT_API_SECRET.");
 const tickets = new Map(); // ticket -> { room, exp }
 setInterval(() => { const now = Date.now(); tickets.forEach((t, k) => { if (t.exp < now) tickets.delete(k); }); }, 30000).unref();
 
@@ -110,8 +117,14 @@ const TYPES = {
   ".woff": "font/woff", ".woff2": "font/woff2"
 };
 const PUBLIC_DIRS = ["css", "js", "assets"];
+// LiveKit Cloud may move a call to a regional host, so allow its subdomains.
+function livekitCsp() {
+  if (!LIVEKIT) return "";
+  if (/\.livekit\.cloud$/i.test(new URL(LIVEKIT.replace(/^ws/, "http")).hostname)) return " wss://*.livekit.cloud https://*.livekit.cloud";
+  return " " + LIVEKIT + " " + LIVEKIT.replace(/^ws/, "http");
+}
 const SECURITY_HEADERS = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' " + SUPABASE_URL + "; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' " + SUPABASE_URL + livekitCsp() + "; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Permissions-Policy": "camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()",
@@ -164,31 +177,99 @@ function deliver(room, from, msg) {
 }
 
 // Ask the database (as this user) whether they may enter the room.
+// watch=true: a parent asking to observe a child's session (watch_session instead of join_meeting).
+async function checkMeetingAccess(req, room, watch) {
+  const auth = req.headers.authorization || "";
+  const headers = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
+  if (/^Bearer [A-Za-z0-9._-]{20,4096}$/.test(auth)) headers.Authorization = auth;
+  if (watch && !headers.Authorization) return { code: 401, body: { status: "signin" } };
+  let result;
+  try {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + (watch ? "watch_session" : "join_meeting"), {
+      method: "POST", headers, body: JSON.stringify({ p_code: room }), signal: AbortSignal.timeout(6000)
+    });
+    if (r.status === 401 && headers.Authorization) return { code: 401, body: { status: "signin", error: "Your session expired. Please sign in again." } };
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    result = await r.json();
+  } catch (e) {
+    console.warn("meeting access check failed:", e.message);
+    return { code: 503, body: { error: "Couldn't check meeting access. Try again." } };
+  }
+  const status = result && result.status;
+  if (status !== "open" && status !== "allowed") {
+    return { code: 403, body: { status: status || "denied", reason: (result && typeof result.reason === "string") ? result.reason.slice(0, 20) : undefined } };
+  }
+  return { ok: true, status, title: result.title || null, host: !!result.host, observer: !!result.observer,
+    perms: result.perms && typeof result.perms === "object" ? result.perms : null }; // parental limits for students under 18
+}
+
 async function issueTicket(req, res) {
   readBody(req, async (err, body) => {
     const room = body && body.room;
     if (err || !ROOM_RE.test(room || "")) return json(res, 400, { error: "Invalid room" });
-    const auth = req.headers.authorization || "";
-    const headers = { apikey: SUPABASE_KEY, "Content-Type": "application/json" };
-    if (/^Bearer [A-Za-z0-9._-]{20,4096}$/.test(auth)) headers.Authorization = auth;
-    let result;
-    try {
-      const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/join_meeting", {
-        method: "POST", headers, body: JSON.stringify({ p_code: room }), signal: AbortSignal.timeout(6000)
-      });
-      if (r.status === 401 && headers.Authorization) return json(res, 401, { status: "signin", error: "Your session expired. Please sign in again." });
-      if (!r.ok) throw new Error("HTTP " + r.status);
-      result = await r.json();
-    } catch (e) {
-      console.warn("join_meeting check failed:", e.message);
-      return json(res, 503, { error: "Couldn't check meeting access. Try again." });
-    }
-    const status = result && result.status;
-    if (status !== "open" && status !== "allowed") return json(res, 403, { status: status || "denied", reason: (result && typeof result.reason === "string") ? result.reason.slice(0, 20) : undefined });
+    const a = await checkMeetingAccess(req, room, body.watch === true);
+    if (!a.ok) return json(res, a.code, a.body);
     const ticket = crypto.randomBytes(24).toString("hex");
     tickets.set(ticket, { room, exp: Date.now() + TICKET_TTL });
-    const perms = result.perms && typeof result.perms === "object" ? result.perms : null; // parental limits for students under 18
-    json(res, 200, { status, ticket, title: result.title || null, host: !!result.host, perms });
+    json(res, 200, { status: a.status, ticket, title: a.title, host: a.host, observer: a.observer, perms: a.perms, livekit: !!LIVEKIT });
+  });
+}
+
+// ---------- LiveKit ----------
+function b64url(x) { return Buffer.from(x).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"); }
+function livekitJwt(claims, ttlSec) {
+  const now = Math.floor(Date.now() / 1000);
+  const data = b64url(JSON.stringify({ alg: "HS256", typ: "JWT" })) + "." +
+    b64url(JSON.stringify(Object.assign({ iss: LIVEKIT_API_KEY, nbf: now - 10, exp: now + ttlSec }, claims)));
+  return data + "." + b64url(crypto.createHmac("sha256", LIVEKIT_API_SECRET).update(data).digest());
+}
+const cleanText = (s, n) => String(s || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, n);
+
+// A short-lived token for one person in one room. Permissions are decided here, from the database:
+// observers (parents watching) can't publish; students under 18 get only what their parent allows.
+function livekitToken(req, res) {
+  if (!LIVEKIT) return json(res, 404, { error: "LiveKit isn't set up on this server." });
+  readBody(req, async (err, body) => {
+    const room = body && body.room, id = body && body.id;
+    if (err || !ROOM_RE.test(room || "") || !ID_RE.test(id || "")) return json(res, 400, { error: "Invalid request" });
+    const a = await checkMeetingAccess(req, room, body.watch === true);
+    if (!a.ok) return json(res, a.code, a.body);
+    const perms = a.perms || {};
+    const sources = a.observer ? [] : ["camera", "microphone", "screen_share", "screen_share_audio"].filter((s) =>
+      perms[{ camera: "camera", microphone: "microphone", screen_share: "screen", screen_share_audio: "screen" }[s]] !== false);
+    const name = cleanText(body.name, 40) || "Guest";
+    const role = a.observer ? "Parent (observer)" : cleanText(body.role, 30) || "Guest";
+    const token = livekitJwt({
+      sub: id, name,
+      metadata: JSON.stringify({ role, observer: a.observer, host: a.host }),
+      video: { room, roomJoin: true, canSubscribe: true, canPublish: sources.length > 0, canPublishData: true, canPublishSources: sources, canUpdateOwnMetadata: false }
+    }, 6 * 60 * 60);
+    json(res, 200, { url: LIVEKIT, token, title: a.title, host: a.host, observer: a.observer, perms: a.perms });
+  });
+}
+
+// The host lets an observer speak (microphone only), or takes it back.
+function livekitPermit(req, res) {
+  if (!LIVEKIT) return json(res, 404, { error: "LiveKit isn't set up on this server." });
+  readBody(req, async (err, body) => {
+    const room = body && body.room, identity = body && body.identity;
+    if (err || !ROOM_RE.test(room || "") || !ID_RE.test(identity || "")) return json(res, 400, { error: "Invalid request" });
+    const a = await checkMeetingAccess(req, room, false);
+    if (!a.ok || !a.host) return json(res, 403, { error: "Only the host can let someone speak." });
+    const allow = body.allow === true;
+    try {
+      const r = await fetch(LIVEKIT.replace(/^ws/, "http") + "/twirp/livekit.RoomService/UpdateParticipant", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + livekitJwt({ video: { room, roomAdmin: true } }, 60), "Content-Type": "application/json" },
+        body: JSON.stringify({ room, identity, permission: { canSubscribe: true, canPublishData: true, canPublish: allow, canPublishSources: allow ? ["MICROPHONE"] : [] } }),
+        signal: AbortSignal.timeout(6000)
+      });
+      if (!r.ok) throw new Error("LiveKit HTTP " + r.status + " " + (await r.text()).slice(0, 120));
+      json(res, 200, { ok: true });
+    } catch (e) {
+      console.warn("permit failed:", e.message);
+      json(res, 502, { error: "Couldn't change that person's permission. Try again." });
+    }
   });
 }
 
@@ -277,9 +358,11 @@ const server = http.createServer((req, res) => {
   const p = url.pathname;
   if (p === "/healthz") return json(res, 200, { ok: true, rooms: rooms.size });
   if (p === "/api/config" && req.method === "GET") {
-    return iceServers().then((list) => json(res, 200, { signaling: true, iceServers: list, relay: hasRelay(list), maxPeers: MAX_PEERS }));
+    return iceServers().then((list) => json(res, 200, { signaling: true, iceServers: list, relay: hasRelay(list), maxPeers: MAX_PEERS, livekit: !!LIVEKIT }));
   }
   if (p === "/api/signal/ticket" && req.method === "POST") return issueTicket(req, res);
+  if (p === "/api/livekit/token" && req.method === "POST") return livekitToken(req, res);
+  if (p === "/api/livekit/permit" && req.method === "POST") return livekitPermit(req, res);
   if (p === "/api/signal/stream" && req.method === "GET") return openStream(req, res, url.searchParams);
   if (p === "/api/signal/send" && req.method === "POST") return relay(req, res);
   if (req.method === "GET" || req.method === "HEAD") return serveStatic(req, res, p);

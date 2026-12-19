@@ -5,14 +5,17 @@
  *     introduced through the server's signaling relay, from any device or network.
  *   - Local mode (static hosting, no server): BroadcastChannel connects tabs of the same browser.
  *
- * After that, everything is peer to peer over WebRTC:
- *   media tracks for audio, camera and screen; one data channel for chat, whiteboard,
- *   hand raises and files. The server never sees media, messages or files.
+ * Media and data:
+ *   - With LiveKit set up on the server (LIVEKIT_URL/KEY/SECRET), everyone connects to the
+ *     LiveKit media server with a short-lived token the server signs after checking the database.
+ *     Permissions (observers, parental limits) are part of that token.
+ *   - Without it, everything is peer to peer over WebRTC: media tracks for audio, camera and
+ *     screen; one data channel for chat, whiteboard, hand raises and files.
  */
 (function () {
   "use strict";
 
-  const APP_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-start", "doc-end", "doc-remove"];
+  const APP_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-start", "doc-end", "doc-remove", "speak-request"];
   const RELAY_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-remove"]; // never files
   let iceServers = []; // filled from /api/config in online mode
   const CHUNK = 16 * 1024;
@@ -35,6 +38,7 @@
     code = SSC.roomCode();
     history.replaceState(null, "", "meeting.html?room=" + code);
   }
+  const watching = params.get("watch") === "1"; // a parent observing a child's session
   const inviteLink = location.origin + location.pathname + "?room=" + code;
 
   // ---------- Identity ----------
@@ -43,7 +47,7 @@
     crypto.getRandomValues(b);
     return Array.from(b, function (x) { return x.toString(16).padStart(2, "0"); }).join("");
   })();
-  const me = { id: myId, name: "", role: "Student", mic: false, cam: false, hand: false, sharing: false };
+  const me = { id: myId, name: "", role: "Student", mic: false, cam: false, hand: false, sharing: false, observer: false, canSpeak: false };
 
   // ---------- Local media ----------
   const local = { audio: null, video: null, screen: null };
@@ -75,7 +79,7 @@
   function cleanName(n) { return String(n || "Guest").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 40) || "Guest"; }
   function cleanRole(r) {
     if (r === "Tutor" || r === "Professional") r = "Professional (Tutor)"; // older clients
-    return ["Student", "Parent", "Professional (Tutor)", "Guest"].indexOf(r) >= 0 ? r : "Guest";
+    return ["Student", "Parent", "Professional (Tutor)", "Parent (observer)", "Guest"].indexOf(r) >= 0 ? r : "Guest";
   }
   function fmtBytes(n) { return n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
   function icon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#' + name + '"/></svg>'; }
@@ -185,6 +189,168 @@
     el.className = "conn " + (ok ? "conn-ok" : "conn-bad");
   }
 
+  // =====================================================================
+  // LiveKit engine (used when the server has LiveKit set up).
+  // Identity = this tab's random id. Name, role and "observer" come from the token the server signed.
+  // =====================================================================
+  const LK = {
+    enabled: false, room: null, lib: null, chain: Promise.resolve(),
+    load: function () {
+      if (window.LivekitClient) return Promise.resolve(window.LivekitClient);
+      return new Promise(function (resolve, reject) {
+        const sc = document.createElement("script");
+        sc.src = "js/livekit-client.umd.js";
+        sc.onload = function () { resolve(window.LivekitClient); };
+        sc.onerror = function () { reject(new Error("Couldn't load the meeting library.")); };
+        document.head.appendChild(sc);
+      });
+    },
+    token: async function () {
+      const headers = { "Content-Type": "application/json" };
+      const A = window.SSCAuth;
+      if (A && A.session) { try { await A.getUser(); } catch (e) {} if (A.session) headers.Authorization = "Bearer " + A.session.access_token; }
+      const r = await fetch("api/livekit/token", { method: "POST", headers: headers, credentials: "same-origin",
+        body: JSON.stringify({ room: code, id: myId, name: me.name, role: me.role, watch: watching }) });
+      let body = {}; try { body = await r.json(); } catch (e) {}
+      if (!r.ok) throw new Error(body.error || (body.status === "denied" ? "You don't have access to this meeting." : "Couldn't join the meeting."));
+      return body;
+    },
+    info: function (part) {
+      let meta = {}; try { meta = JSON.parse(part.metadata || "{}"); } catch (e) {}
+      return { name: part.name || "Guest", role: meta.role || "Guest", observer: !!meta.observer };
+    },
+    peer: function (part) {
+      const inf = LK.info(part);
+      const p = ensurePeer(part.identity);
+      p.name = cleanName(inf.name);
+      if (inf.observer) { p.observer = true; p.fixedRole = true; p.role = "Parent (observer)"; }
+      p.conn = "connected"; p.route = "server"; p.lk = true;
+      return p;
+    },
+    connect: async function () {
+      const L = LK.lib = await LK.load();
+      const t = await LK.token();
+      me.observer = !!t.observer;
+      if (t.perms) access.perms = t.perms;
+      const room = new L.Room({ adaptiveStream: false, dynacast: true });
+      const E = L.RoomEvent;
+      room.on(E.ParticipantConnected, function (part) {
+        const p = LK.peer(part);
+        updateTile(p); renderPeople();
+        systemChat(p.name + (p.observer ? " (parent) started watching" : " joined"));
+        announce(p.name + (p.observer ? " is watching as an observer" : " joined the meeting"));
+        catchUp(p);
+      });
+      room.on(E.ParticipantDisconnected, function (part) {
+        const p = peers.get(part.identity);
+        if (p && p.observer) systemChat(p.name + " (parent) stopped watching");
+        removePeer(part.identity);
+      });
+      room.on(E.TrackSubscribed, function (track, pub, part) {
+        const p = LK.peer(part);
+        const screen = pub.source === L.Track.Source.ScreenShare || pub.source === L.Track.Source.ScreenShareAudio;
+        (screen ? p.screenStream : p.camStream).addTrack(track.mediaStreamTrack);
+        updateTile(p);
+        if (p.sharing) pickPresenter();
+      });
+      room.on(E.TrackUnsubscribed, function (track, pub, part) {
+        const p = peers.get(part.identity);
+        if (!p) return;
+        [p.camStream, p.screenStream].forEach(function (s) { try { s.removeTrack(track.mediaStreamTrack); } catch (e) {} });
+        updateTile(p);
+      });
+      room.on(E.DataReceived, function (payload, part, kind, topic) {
+        if (!part) return;
+        const p = LK.peer(part);
+        if (topic === "doc") { onDocChunk(p, payload.buffer.slice(payload.byteOffset, payload.byteOffset + payload.byteLength)); return; }
+        try { onData(p, new TextDecoder().decode(payload)); } catch (e) {}
+      });
+      room.on(E.ParticipantPermissionsChanged, function () {
+        const perm = room.localParticipant.permissions || {};
+        const could = me.canSpeak;
+        me.canSpeak = me.observer && !!perm.canPublish;
+        if (me.observer && me.canSpeak !== could) {
+          if (me.canSpeak) { SSC.toast("You can speak now. Turn on your microphone when you're ready."); me.hand = false; }
+          else { SSC.toast("The host turned off speaking for observers."); stopTrack("audio"); me.mic = false; pushTracks(); }
+          refreshLocalUI(); broadcastState();
+        }
+      });
+      room.on(E.ConnectionStateChanged, function (st) { setConnStatus(st === "connected"); });
+      room.on(E.Disconnected, function () { if (joined) { setConnStatus(false); SSC.toast("Disconnected from the meeting."); } });
+      await room.connect(t.url, t.token);
+      LK.room = room;
+      setConnStatus(true);
+      room.remoteParticipants.forEach(function (part) { const p = LK.peer(part); updateTile(p); });
+      renderPeople();
+      LK.syncTracks();
+      broadcastState();
+      applyObserverUI();
+    },
+    send: function (msg, to) {
+      const room = LK.room; if (!room) return;
+      const data = new TextEncoder().encode(JSON.stringify(msg));
+      if (data.byteLength > 60000) return;
+      room.localParticipant.publishData(data, { reliable: true, topic: "app", destinationIdentities: to ? [to] : undefined }).catch(function () {});
+    },
+    sendDoc: async function (p, d) {
+      const lp = LK.room && LK.room.localParticipant; if (!lp) return;
+      const opts = { reliable: true, destinationIdentities: [p.id] };
+      await lp.publishData(new TextEncoder().encode(JSON.stringify({ type: "doc-start", doc: { id: d.id, name: d.name, mime: d.mime, size: d.size, byName: me.name } })), Object.assign({ topic: "app" }, opts));
+      for (let off = 0; off < d.buffer.byteLength; off += 14000) {
+        if (!LK.room) return;
+        await lp.publishData(new Uint8Array(d.buffer.slice(off, off + 14000)), Object.assign({ topic: "doc" }, opts));
+      }
+      await lp.publishData(new TextEncoder().encode(JSON.stringify({ type: "doc-end", id: d.id })), Object.assign({ topic: "app" }, opts));
+    },
+    // Publish exactly the local tracks we have; one change at a time.
+    syncTracks: function () {
+      LK.chain = LK.chain.then(async function () {
+        const room = LK.room, L = LK.lib; if (!room) return;
+        const lp = room.localParticipant;
+        const pairs = [["audio", L.Track.Source.Microphone], ["video", L.Track.Source.Camera], ["screen", L.Track.Source.ScreenShare]];
+        for (const pr of pairs) {
+          const want = local[pr[0]], pub = lp.getTrackPublication(pr[1]);
+          const cur = pub && pub.track && pub.track.mediaStreamTrack;
+          if (want === (cur || null)) continue;
+          try {
+            if (pub && pub.track) await lp.unpublishTrack(pub.track, false);
+            if (want) await lp.publishTrack(want, { source: pr[1] });
+          } catch (err) {
+            SSC.toast(pr[0] === "screen" ? "Screen sharing isn't allowed for you here." : "Couldn't share your " + (pr[0] === "audio" ? "microphone" : "camera") + ": it isn't allowed here.");
+            stopTrack(pr[0]);
+            if (pr[0] === "audio") me.mic = false; else if (pr[0] === "video") me.cam = false; else { me.sharing = false; }
+            refreshLocalUI(); broadcastState();
+          }
+        }
+      }).catch(function () {});
+      return LK.chain;
+    },
+    close: function () {
+      if (LK.room) { try { LK.room.disconnect(); } catch (e) {} }
+      LK.room = null;
+    },
+    permit: async function (identity, allow) {
+      const A = window.SSCAuth;
+      const headers = { "Content-Type": "application/json" };
+      if (A && A.session) headers.Authorization = "Bearer " + A.session.access_token;
+      const r = await fetch("api/livekit/permit", { method: "POST", headers: headers, credentials: "same-origin", body: JSON.stringify({ room: code, identity: identity, allow: allow }) });
+      let b = {}; try { b = await r.json(); } catch (e) {}
+      if (!r.ok) throw new Error(b.error || "Couldn't change that.");
+    }
+  };
+
+  // Observers: no camera, microphone (until allowed), screen sharing, drawing or files.
+  function applyObserverUI() {
+    const obs = me.observer;
+    [["ctl-cam", true], ["ctl-share", true], ["ctl-files", true], ["ctl-mic", !me.canSpeak]].forEach(function (x) {
+      const b = $(x[0]); if (!b) return;
+      if (obs && x[1]) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+    });
+    const hand = $("ctl-hand");
+    if (obs) hand.querySelector("span").textContent = me.canSpeak ? "You can speak" : (me.hand ? "Asked to speak" : "Ask to speak");
+    document.body.classList.toggle("is-observer", obs);
+  }
+
   // Detect whether the signaling server is available.
   const modeReady = fetch("api/config", { cache: "no-store" })
     .then(function (r) { return r.ok ? r.json() : null; })
@@ -192,6 +358,7 @@
       if (cfg && cfg.signaling && typeof EventSource === "function") {
         Signal = ServerSignal();
         if (Array.isArray(cfg.iceServers)) iceServers = cfg.iceServers;
+        LK.enabled = !!cfg.livekit;
       }
     })
     .catch(function () {})
@@ -211,6 +378,7 @@
   // Peer data channels: chat, whiteboard, state and files.
   // =====================================================================
   function sendTo(p, msg) {
+    if (LK.room) { LK.send(msg, p.id); return; }
     if (p.dc && p.dc.readyState === "open") {
       try { p.dc.send(JSON.stringify(msg)); } catch (err) { console.warn("Data send failed", err); }
     } else if (p.relay && RELAY_TYPES.indexOf(msg.type) >= 0) {
@@ -230,7 +398,16 @@
     board.getState().forEach(function (st) { sendTo(p, { type: "stroke", stroke: st }); });
     paintConn(p);
   }
-  function sendAll(msg) { peers.forEach(function (p) { sendTo(p, msg); }); }
+  function sendAll(msg) {
+    if (LK.room) { LK.send(msg); return; }
+    peers.forEach(function (p) { sendTo(p, msg); });
+  }
+  // Bring one newcomer up to date: our state, our whiteboard strokes and the files we shared.
+  function catchUp(p) {
+    sendTo(p, { type: "state", state: stateMsg() });
+    board.getState().forEach(function (s) { sendTo(p, { type: "stroke", stroke: s }); });
+    docs.filter(function (d) { return d.by === myId; }).forEach(function (d) { queueDoc(p, d); });
+  }
 
   function setupChannel(p, dc) {
     p.dc = dc;
@@ -240,10 +417,7 @@
       p.relay = false;
       paintConn(p);
       p.queue.splice(0).forEach(function (m) { sendTo(p, m); });
-      // Bring the other person up to date.
-      sendTo(p, { type: "state", state: stateMsg() });
-      board.getState().forEach(function (s) { sendTo(p, { type: "stroke", stroke: s }); });
-      docs.filter(function (d) { return d.by === myId; }).forEach(function (d) { queueDoc(p, d); });
+      catchUp(p); // bring the other person up to date
     };
     dc.onmessage = function (e) { onData(p, e.data); };
   }
@@ -263,6 +437,7 @@
     p.sendChain = (p.sendChain || Promise.resolve()).then(function () { return sendDoc(p, d); }).catch(function (err) { console.warn(err); });
   }
   async function sendDoc(p, d) {
+    if (LK.room) { await LK.sendDoc(p, d); return; }
     const dc = p.dc;
     if (!dc || dc.readyState !== "open") return;
     dc.send(JSON.stringify({ type: "doc-start", doc: { id: d.id, name: d.name, mime: d.mime, size: d.size, byName: me.name } }));
@@ -317,7 +492,7 @@
       try { await A.getUser(); } catch (e) {}
       if (A.session) headers.Authorization = "Bearer " + A.session.access_token;
     }
-    const r = await fetch("api/signal/ticket", { method: "POST", headers: headers, credentials: "same-origin", body: JSON.stringify({ room: code }) });
+    const r = await fetch("api/signal/ticket", { method: "POST", headers: headers, credentials: "same-origin", body: JSON.stringify({ room: code, watch: watching }) });
     let body = {};
     try { body = await r.json(); } catch (e) {}
     if (!r.ok && !body.status) throw new Error(body.error || "Couldn't reach the meeting server.");
@@ -335,6 +510,8 @@
     const next = encodeURIComponent("meeting.html?room=" + code);
     let text = "", html = "";
     if (access.status === "signin") html = 'This is a private meeting. <a href="auth.html?next=' + next + '">Sign in</a> with an invited account to join.';
+    else if (access.status === "denied" && watching) text = "Watch Live is only for verified parents of a student in this lesson or Study Circle.";
+    else if (access.status === "signin" && watching) html = 'Sign in with your parent account to watch. <a href="auth.html?next=' + next + '">Sign in</a>';
     else if (access.status === "denied" && access.reason === "minor") text = "Students under 18 can join only their Study Circles and lessons. Open your dashboard to find them.";
     else if (access.status === "denied" && access.reason === "parent") text = "Your parent hasn't approved this meeting yet, or meetings are turned off in your parental settings.";
     else if (access.status === "denied") text = "This is a private meeting and your account isn't invited. Ask the host to invite you.";
@@ -342,6 +519,20 @@
     msg.hidden = !(text || html);
     if (html) msg.innerHTML = html; else msg.textContent = text;
     joinBtn.disabled = !!(text || html);
+    if (access.observer) {
+      me.observer = true;
+      $("lobby-observer").hidden = false;
+      $("lobby-mic").hidden = true; $("lobby-cam").hidden = true;
+      $("role-select").value = "Parent (observer)"; $("role-select").disabled = true;
+      joinBtn.textContent = "Start watching";
+    }
+    // Signed in: use the account name (the user record is loaded by the access check).
+    const u = window.SSCAuth && SSCAuth.user;
+    if (u && !$("display-name").value) {
+      const meta = u.user_metadata || {};
+      $("display-name").value = (meta.full_name || meta.name || "").slice(0, 40);
+      refreshLocalUI();
+    }
     if (access.title) {
       $("lobby-title").textContent = access.title;
       $("lobby-private").hidden = false;
@@ -350,6 +541,10 @@
 
   // Parental limits for students under 18 (also enforced on the server in a later stage).
   function blocked(key, label) {
+    if (me.observer && key !== "chat" && !(key === "microphone" && me.canSpeak)) {
+      SSC.toast(key === "microphone" ? "Ask to speak first. The professional can allow it." : "Observers can watch but can't share.");
+      return true;
+    }
     if (access.perms && access.perms[key] === false) { SSC.toast(label + " is turned off by your parent."); return true; }
     return false;
   }
@@ -421,7 +616,8 @@
     let p = peers.get(id);
     if (!p) {
       p = { id: id, name: "Guest", role: "Guest", mic: false, cam: false, hand: false, sharing: false,
-            pc: null, pending: [], dc: null, queue: [], incoming: null, camStream: new MediaStream(), screenStream: new MediaStream(), tile: null };
+            pc: null, pending: [], dc: null, queue: [], incoming: null, camStream: new MediaStream(), screenStream: new MediaStream(), tile: null,
+            observer: false, fixedRole: false, canSpeak: false };
       peers.set(id, p);
     }
     if (info) applyState(p, info);
@@ -431,8 +627,9 @@
   function applyState(p, s) {
     if (!s || typeof s !== "object") return;
     if ("name" in s) p.name = cleanName(s.name);
-    if ("role" in s) p.role = cleanRole(s.role);
+    if ("role" in s && !p.fixedRole) p.role = cleanRole(s.role);
     ["mic", "cam", "hand", "sharing"].forEach(function (k) { if (k in s) p[k] = !!s[k]; });
+    if (s.observer && !p.lk) p.observer = true;
   }
 
   function attachLocal(pc) {
@@ -442,7 +639,10 @@
     t[1].sender.replaceTrack(local.video || null).catch(function () {});
     t[2].sender.replaceTrack(local.screen || null).catch(function () {});
   }
-  function pushTracks() { peers.forEach(function (p) { if (p.pc) attachLocal(p.pc); }); }
+  function pushTracks() {
+    if (LK.room) { LK.syncTracks(); return; }
+    peers.forEach(function (p) { if (p.pc) attachLocal(p.pc); });
+  }
 
   function createPC(peer, initiator) {
     if (peer.pc) { try { peer.pc.close(); } catch (e) {} }
@@ -558,7 +758,7 @@
   // Messages
   // =====================================================================
   function stateMsg() {
-    return { name: me.name, role: me.role, mic: me.mic, cam: me.cam, hand: me.hand, sharing: me.sharing };
+    return { name: me.name, role: me.observer ? "Parent (observer)" : me.role, mic: me.mic, cam: me.cam, hand: me.hand, sharing: me.sharing, observer: me.observer };
   }
   function broadcastState() { if (joined) sendAll({ type: "state", state: stateMsg() }); }
 
@@ -630,6 +830,15 @@
         break;
       }
       case "doc-remove": removeDoc(m.id, m.from); break;
+      case "speak-request": {
+        const p = peers.get(m.from);
+        if (!p || !p.observer || !access.host) return;
+        p.wantsToSpeak = true;
+        renderPeople();
+        SSC.toast(p.name + " asks to speak. Open People to allow it.", 7000);
+        announce(p.name + " asks to speak");
+        break;
+      }
     }
   }
 
@@ -655,6 +864,9 @@
     tile.querySelector(".tile-name").innerHTML =
       (info.mic ? "" : icon("i-mic-off")) + esc(info.name) + (isMe ? " (you)" : "");
     tile.querySelector(".tile-hand").hidden = !info.hand;
+    let ob = tile.querySelector(".tile-observer");
+    if (info.observer && !ob) { ob = document.createElement("div"); ob.className = "tile-observer"; ob.textContent = "👀 Watching"; tile.appendChild(ob); }
+    if (ob) ob.hidden = !info.observer;
     tile.setAttribute("aria-label", info.name + (isMe ? " (you)" : "") + ", " + (info.cam ? "camera on" : "camera off") + ", " + (info.mic ? "microphone on" : "muted") + (info.hand ? ", hand raised" : ""));
     return v;
   }
@@ -703,6 +915,7 @@
     $("ctl-share").querySelector("span").textContent = local.screen ? "Stop sharing" : "Share screen";
     $("ctl-hand").setAttribute("aria-pressed", String(me.hand));
     $("ctl-hand").querySelector("span").textContent = me.hand ? "Lower hand" : "Raise hand";
+    if (me.observer) applyObserverUI();
     if (myTile) {
       const v = paintTile(myTile, me, true);
       const want = local.video || null;
@@ -723,10 +936,19 @@
     if (!list) return;
     const all = [Object.assign({ me: true }, me)].concat(Array.from(peers.values()));
     $("people-count").textContent = String(all.length);
+    // Everyone can always see who is observing.
+    const watchers = all.filter(function (p) { return p.observer; });
+    const banner = $("observer-banner");
+    if (banner) {
+      banner.hidden = !watchers.length;
+      banner.textContent = watchers.length ? "👀 " + watchers.map(function (w) { return w.me ? "You are" : w.name + " (parent) is"; }).join(", ").replace(/ is, /g, ", ") + " watching" : "";
+    }
     list.innerHTML = all.map(function (p) {
       return '<li><span class="avatar" aria-hidden="true">' + esc(initials(p.name)) + "</span>" +
         '<span class="p-name">' + esc(p.name) + (p.me ? " (you)" : "") + '<span class="p-role">' + esc(p.role) +
-          (p.me ? "" : " · " + esc(p.conn === "connected" ? (p.route === "relay" ? "connected via relay" : "connected directly") : p.relay ? "chat only (network blocks video)" : "connecting")) + "</span></span>" +
+          (p.me ? "" : " · " + esc(p.conn === "connected" ? (p.route === "server" ? "connected" : p.route === "relay" ? "connected via relay" : "connected directly") : p.relay ? "chat only (network blocks video)" : "connecting")) +
+          (p.wantsToSpeak && !p.canSpeak ? " · asks to speak" : "") + "</span></span>" +
+          (!p.me && p.observer && access.host && LK.room ? '<button type="button" class="btn btn-outline btn-sm p-permit" data-permit="' + esc(p.id) + '" data-allow="' + (p.canSpeak ? "0" : "1") + '">' + (p.canSpeak ? "Mute" : "Let speak") + "</button>" : "") +
         '<span class="p-icons">' +
           (p.hand ? '<span title="Hand raised">✋<span class="sr-only">Hand raised</span></span>' : "") +
           (p.sharing ? icon("i-screen") + '<span class="sr-only">Presenting</span>' : "") +
@@ -919,7 +1141,7 @@
     if (file.size > MAX_FILE_BYTES) { SSC.toast("Files must be 10 MB or smaller."); return; }
     const buffer = await file.arrayBuffer();
     const doc = addDoc({ id: newDocId(), name: file.name.slice(0, 120), mime: mime, size: file.size, buffer: buffer, by: myId, byName: me.name });
-    peers.forEach(function (p) { if (p.dc && p.dc.readyState === "open") queueDoc(p, doc); });
+    peers.forEach(function (p) { if (LK.room || (p.dc && p.dc.readyState === "open")) queueDoc(p, doc); });
     openDoc(doc.id);
     announce("You shared " + doc.name);
   });
@@ -1008,11 +1230,23 @@
       const h = Math.floor(s / 3600), mm = String(Math.floor(s / 60) % 60).padStart(2, "0"), ss = String(s % 60).padStart(2, "0");
       $("room-timer").textContent = (h ? h + ":" : "") + mm + ":" + ss;
     }, 1000);
-    const opened = Signal.open(onMessage, function () {
-      // First connect, and again after any reconnect: introduce ourselves to the room.
-      signal({ type: "hello", state: stateMsg() });
-    });
-    if (!opened) SSC.toast("This browser can't connect tabs. You can still use the room on your own.");
+    const openP2P = function () {
+      const opened = Signal.open(onMessage, function () {
+        // First connect, and again after any reconnect: introduce ourselves to the room.
+        signal({ type: "hello", state: stateMsg() });
+      });
+      if (!opened) SSC.toast("This browser can't connect tabs. You can still use the room on your own.");
+      applyObserverUI();
+    };
+    if (LK.enabled) {
+      LK.connect().catch(function (err) {
+        console.warn("LiveKit failed, using peer-to-peer", err);
+        if (!joined) return;
+        if (/access/i.test(err.message)) { SSC.toast(err.message); leave(); return; }
+        SSC.toast("Couldn't reach the media server. Connecting directly instead.");
+        LK.close(); openP2P();
+      });
+    } else openP2P();
     announce("You joined meeting " + code);
     $("ctl-mic").focus();
     presence("join");
@@ -1043,6 +1277,7 @@
     clearInterval(presenceTimer);
     presence("leave");
     Signal.close(); // the others are told we left
+    LK.close();
     peers.forEach(function (p) { if (p.pc) { try { p.pc.close(); } catch (e) {} } });
     peers.clear();
     ["audio", "video", "screen"].forEach(stopTrack);
@@ -1056,7 +1291,7 @@
     $("ended-title").focus();
   }
   window.addEventListener("pagehide", function () {
-    if (joined) { presence("leave"); Signal.close(); }
+    if (joined) { presence("leave"); Signal.close(); LK.close(); }
     ["audio", "video", "screen"].forEach(stopTrack);
   });
 
@@ -1101,6 +1336,15 @@
   $("ctl-files").addEventListener("click", function () { togglePanel("files"); });
   $("ctl-chat").addEventListener("click", function () { togglePanel("chat"); });
   $("ctl-hand").addEventListener("click", function () {
+    if (me.observer) {
+      if (me.canSpeak) return;
+      me.hand = true;
+      sendAll({ type: "speak-request" });
+      applyObserverUI();
+      SSC.toast("Asked the professional for permission to speak.");
+      broadcastState();
+      return;
+    }
     me.hand = !me.hand;
     refreshLocalUI();
     broadcastState();
@@ -1114,6 +1358,17 @@
     b.addEventListener("click", function () { if (!b.disabled) setView(b.dataset.view); });
   });
   $("ended-title").tabIndex = -1;
+  $("people-list").addEventListener("click", async function (e) {
+    const b = e.target.closest("[data-permit]"); if (!b) return;
+    const p = peers.get(b.dataset.permit); if (!p) return;
+    b.disabled = true;
+    try {
+      await LK.permit(p.id, b.dataset.allow === "1");
+      p.canSpeak = b.dataset.allow === "1"; p.wantsToSpeak = false;
+      SSC.toast(p.canSpeak ? p.name + " can speak now" : p.name + " is muted");
+    } catch (err) { SSC.toast(err.message); }
+    renderPeople();
+  });
 
   refreshLocalUI();
   modeReady.then(checkAccess);

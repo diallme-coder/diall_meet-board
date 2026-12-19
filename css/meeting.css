@@ -177,3 +177,10 @@
 /* Connection state on a participant's tile */
 .tile-conn { position: absolute; top: 10px; left: 10px; background: rgba(7, 21, 38, .82); color: #fcd34d; font-size: .78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
 .tile-conn.bad { color: #fca5a5; }
+
+/* Parents watching */
+.observer-banner { background: #fff5e0; color: #5c3900; border-radius: 999px; padding: 6px 14px; font-size: .88rem; font-weight: 600; }
+.p-permit { margin-left: auto; }
+.tile-observer { position: absolute; top: 10px; left: 10px; background: rgba(255, 245, 224, .95); color: #5c3900; font-size: .78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+.ctl[aria-disabled="true"] { opacity: .5; }
+body.is-observer #board { pointer-events: none; } body.is-observer .board-toolbar { display: none; }
