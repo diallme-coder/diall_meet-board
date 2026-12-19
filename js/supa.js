@@ -197,6 +197,9 @@
       const r = await request("/rest/v1/" + table + "?" + match, { method: "PATCH", json: values, headers: { Prefer: "return=representation" } });
       return r.body;
     },
+    upsert: async function (table, rows) {
+      return request("/rest/v1/" + table, { json: rows, headers: { Prefer: "resolution=merge-duplicates,return=minimal" } });
+    },
     remove: async function (table, match) {
       return request("/rest/v1/" + table + "?" + match, { method: "DELETE", json: undefined });
     },

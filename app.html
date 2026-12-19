@@ -23,6 +23,14 @@
     <div class="app-top-right">
       <label class="sr-only" for="role-switch">Dashboard</label>
       <select id="role-switch" class="role-switch" hidden></select>
+      <div class="bell-wrap">
+        <button class="bell" type="button" id="bell" aria-haspopup="dialog" aria-expanded="false" aria-controls="bell-panel">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="sr-only" id="bell-label">Notifications</span>
+          <span class="bell-count" id="bell-count" hidden></span>
+        </button>
+        <div class="bell-panel" id="bell-panel" role="dialog" aria-label="Notifications" hidden></div>
+      </div>
       <div class="user-chip" id="user-chip"></div>
       <button class="btn btn-ghost-light btn-sm" type="button" id="sign-out">Sign out</button>
     </div>

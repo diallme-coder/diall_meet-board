@@ -124,14 +124,14 @@ function serveStatic(req, res, urlPath) {
   if (rel === "") rel = "index.html";
   const top = rel.split("/")[0];
   const depth = rel.split("/").length;
-  const allowed = (/^[a-z]+\.html$/.test(rel)) || (PUBLIC_DIRS.includes(top) && (depth === 2 || (rel.startsWith("assets/fonts/") && depth === 3)));
+  const allowed = (/^[a-z]+\.html$/.test(rel)) || rel === "sw.js" || (PUBLIC_DIRS.includes(top) && (depth === 2 || (rel.startsWith("assets/fonts/") && depth === 3)));
   const file = path.join(ROOT, rel);
   if (!allowed || !file.startsWith(ROOT + path.sep) || !TYPES[path.extname(file)]) return notFound(res);
   fs.readFile(file, (err, data) => {
     if (err) return notFound(res);
     res.writeHead(200, Object.assign({
       "Content-Type": TYPES[path.extname(file)],
-      "Cache-Control": rel.endsWith(".html") ? "no-cache" : (rel.startsWith("assets/fonts/") ? "public, max-age=31536000, immutable" : "public, max-age=300")
+      "Cache-Control": rel.endsWith(".html") || rel === "sw.js" ? "no-cache" : (rel.startsWith("assets/fonts/") ? "public, max-age=31536000, immutable" : "public, max-age=300")
     }, SECURITY_HEADERS));
     res.end(req.method === "HEAD" ? undefined : data);
   });

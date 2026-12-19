@@ -1015,9 +1015,33 @@
     if (!opened) SSC.toast("This browser can't connect tabs. You can still use the room on your own.");
     announce("You joined meeting " + code);
     $("ctl-mic").focus();
+    presence("join");
+    clearInterval(presenceTimer);
+    presenceTimer = setInterval(function () { presence("ping"); }, 60000);
+  }
+
+  // Attendance for scheduled meetings (lessons, Study Circles). The database records only the
+  // signed-in user themselves and tells linked parents when a student joins or leaves.
+  let presenceTimer = null;
+  function presence(ev) {
+    const A = window.SSCAuth, cfg = window.SSC_CONFIG;
+    if (access.status !== "allowed" || !A || !A.session || !cfg) return;
+    if (ev === "leave") { // must survive the page closing
+      try {
+        fetch(cfg.supabaseUrl + "/rest/v1/rpc/session_presence", {
+          method: "POST", keepalive: true,
+          headers: { apikey: cfg.supabaseKey, Authorization: "Bearer " + A.session.access_token, "Content-Type": "application/json" },
+          body: JSON.stringify({ p_code: code, _event: "leave" })
+        }).catch(function () {});
+      } catch (e) {}
+      return;
+    }
+    window.SSCDB.rpc("session_presence", { p_code: code, _event: ev }).catch(function () {});
   }
 
   function leave() {
+    clearInterval(presenceTimer);
+    presence("leave");
     Signal.close(); // the others are told we left
     peers.forEach(function (p) { if (p.pc) { try { p.pc.close(); } catch (e) {} } });
     peers.clear();
@@ -1032,7 +1056,7 @@
     $("ended-title").focus();
   }
   window.addEventListener("pagehide", function () {
-    if (joined) Signal.close();
+    if (joined) { presence("leave"); Signal.close(); }
     ["audio", "video", "screen"].forEach(stopTrack);
   });
 

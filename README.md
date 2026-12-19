@@ -83,6 +83,10 @@ Sign-in and permissions run on **Supabase Auth + PostgreSQL with Row Level Secur
 | **Admin** | Users (search, add or remove Student/Parent/Professional roles, suspend or reactivate), professional approvals, operations overview, audit log, CSV export. **Two-factor sign-in required** |
 | **Super Admin** | Everything an admin can do, plus grant or remove Admin and Super Admin access. There is always at least one super admin |
 
+**Notifications.** Parents get alerts when a child joins, leaves or misses a session, submits homework or gets feedback, and when a Study Circle needs approval. Everyone gets reminders 30 minutes before lessons. Channels: in-app (bell and Notification Center), email (Resend), browser push and optional SMS (Twilio). Each person chooses per type and channel. Events are recorded in Supabase; pg_cron runs reminders and missed-session checks every 5 minutes and wakes the `notify-dispatch` Edge Function, which sends the queue. Duplicates are blocked by a unique key per person and event. Notifications link into the signed-in app, never to a meeting code.
+
+To turn on email and SMS, add these in Supabase → Edge Functions → Secrets: `RESEND_API_KEY`, `RESEND_FROM` (a sender on a domain you verified in Resend), and for SMS `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`. Without them those channels are skipped; in-app and browser push work already.
+
 **How it is enforced:**
 - Every table has RLS. Roles, statuses, approvals and feedback can only change through `SECURITY DEFINER` functions that check the caller, never by direct writes.
 - **No self-escalation.** Sign-up can only create Student or Parent, or a *pending* Professional (Tutor) application. Nobody can change their own roles. Only super admins grant admin access. Professional access requires an approved application.

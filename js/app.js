@@ -104,6 +104,7 @@
     if (A.needsMfa()) { location.replace("auth.html?next=app.html"); return; }
     await loadIdentity();
     $("app-loading").hidden = true;
+    refreshBell();
     window.addEventListener("hashchange", route);
     route();
   }
@@ -130,7 +131,10 @@
     sw.hidden = available.length < 2;
   }
   $("role-switch").addEventListener("change", function (e) { location.hash = "#" + e.target.value + "/home"; });
-  $("sign-out").addEventListener("click", async function () { await A.signOut(); location.replace("auth.html"); });
+  $("sign-out").addEventListener("click", async function () {
+    await disablePush().catch(function () {}); // this browser stops getting this account's alerts
+    await A.signOut(); location.replace("auth.html");
+  });
   $("menu-btn").addEventListener("click", function () {
     const open = $("app-side").classList.toggle("open");
     $("menu-btn").setAttribute("aria-expanded", String(open));
@@ -140,7 +144,7 @@
   function route() {
     const parts = location.hash.replace(/^#/, "").split("/");
     let role = parts[0], section = parts[1] || "home";
-    if (role === "account") { state.role = state.role || state.available[0]; section = "account"; }
+    if (role === "account" || role === "notifications") { state.role = state.role || state.available[0]; section = role; }
     else {
       if (state.available.indexOf(role) < 0) role = state.available[0];
       state.role = role;
@@ -161,15 +165,16 @@
       return '<li><a href="#' + r + "/" + m[0] + '"' + (state.section === m[0] ? ' aria-current="page"' : "") + ">" + esc(m[1]) + "</a></li>";
     }).join("") +
       '<li class="sep" role="separator"></li>' +
+      '<li><a href="#notifications"' + (state.section === "notifications" ? ' aria-current="page"' : "") + ">Notifications</a></li>" +
       '<li><a href="#account"' + (state.section === "account" ? ' aria-current="page"' : "") + ">Account &amp; security</a></li>" +
       '<li><a href="index.html">Public site</a></li>';
   }
   async function render() {
     view.innerHTML = '<p class="app-loading">Loading…</p>';
-    document.title = (state.section === "account" ? "Account" : ROLE_INFO[state.role].label) + " — SmartShare Classroom";
+    document.title = (state.section === "account" ? "Account" : state.section === "notifications" ? "Notifications" : ROLE_INFO[state.role].label) + " — SmartShare Classroom";
     try {
       if (state.profile.status === "suspended") { view.innerHTML = suspended(); return; }
-      const fn = state.section === "account" ? sections.account : (sections[state.role + "." + state.section] || sections[state.section]);
+      const fn = state.section === "account" || state.section === "notifications" ? sections[state.section] : (sections[state.role + "." + state.section] || sections[state.section]);
       view.innerHTML = fn ? await fn() : empty("Nothing here yet.");
     } catch (err) {
       view.innerHTML = '<div class="card"><h1 class="h3">Couldn\'t load this page</h1><p>' + esc(err.message) + "</p></div>";
@@ -559,7 +564,7 @@
       circles()
     ]);
     const approvals = pendingApprovals(list);
-    return hi + (approvals.length ? '<div class="notice notice-info mb-20">🔔 <span>' + approvals.length + " Study Circle invitation" + (approvals.length > 1 ? "s" : "") + ' need your approval. <a href="#parent/circles">Review now</a></span></div>' : "") +
+    return hi + (approvals.length ? '<div class="notice notice-info mb-20">🔔 <span>' + approvals.length + " Study Circle invitation" + (approvals.length > 1 ? "s need" : " needs") + ' your approval. <a href="#parent/circles">Review now</a></span></div>' : "") +
       '<div class="grid grid-2">' + all.map(function (o, i) {
       const k = kids[i];
       if (!o) return card(k.full_name || "Child", empty("Couldn't load this child's activity. Their account may be suspended."));
@@ -840,6 +845,142 @@
   sections["admin.audit"] = auditView;
   sections["super_admin.audit"] = auditView;
 
+  // ---------------- NOTIFICATIONS (everyone) ----------------
+  const KINDS = {
+    session_started: { label: "Child joined a live session", roles: ["parent"] },
+    session_ended: { label: "Child's session ended", roles: ["parent"] },
+    session_missed: { label: "Missed sessions", roles: ["parent", "student", "tutor"] },
+    lesson_reminder: { label: "Reminders 30 minutes before lessons", roles: ["parent", "student", "tutor"] },
+    homework_submitted: { label: "Homework submitted", roles: ["parent", "tutor"] },
+    homework_reviewed: { label: "Homework feedback and progress", roles: ["parent", "student"] },
+    approval_needed: { label: "Study Circle approvals", roles: ["parent"] },
+    circle_invite: { label: "Study Circle invitations", roles: ["student"] },
+    link_request: { label: "Parent link requests", roles: ["student"] },
+    parent_observing: { label: "A parent is watching a session", roles: ["student", "tutor"] },
+    account: { label: "Account updates", roles: ["parent", "student", "tutor", "admin", "super_admin"] }
+  };
+  const KIND_ICON = { session_started: "🟢", session_ended: "🔵", session_missed: "🔴", lesson_reminder: "🟡", homework_submitted: "📘", homework_reviewed: "✅", approval_needed: "🛡️", circle_invite: "👥", link_request: "🔗", parent_observing: "👀", account: "ℹ️" };
+  const timeAgo = function (d) {
+    const s = Math.max(0, (Date.now() - new Date(d)) / 1000);
+    if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + " min ago"; if (s < 86400) return Math.floor(s / 3600) + " h ago";
+    return fmtDay(d);
+  };
+  function noteItem(n) {
+    return '<li class="note' + (n.read_at ? "" : " unread") + '"><button type="button" class="note-btn" data-note="' + esc(n.id) + '" data-link="' + esc(n.link) + '">' +
+      '<span class="note-icon" aria-hidden="true">' + (KIND_ICON[n.kind] || "🔔") + '</span><span class="note-text"><span class="note-title">' + esc(n.title) + "</span>" +
+      (n.body ? '<span class="note-body">' + esc(n.body) + "</span>" : "") + '<span class="note-time">' + esc(timeAgo(n.created_at)) + (n.read_at ? "" : ' · <span class="note-new">new</span>') + "</span></span></button></li>";
+  }
+  async function refreshBell() {
+    if (!state.me) return;
+    try {
+      const n = await DB.rpc("unread_count", {});
+      $("bell-count").hidden = !n;
+      $("bell-count").textContent = n > 99 ? "99+" : String(n);
+      $("bell-label").textContent = n ? "Notifications, " + n + " unread" : "Notifications";
+    } catch (e) {}
+  }
+  async function openBell() {
+    const panel = $("bell-panel");
+    panel.hidden = false; $("bell").setAttribute("aria-expanded", "true");
+    panel.innerHTML = '<p class="app-loading">Loading…</p>';
+    try {
+      const rows = await DB.select("notifications", "select=*&order=created_at.desc&limit=8");
+      panel.innerHTML = '<div class="bell-head"><strong>Notifications</strong><button type="button" class="link-btn" data-bell="read-all">Mark all read</button></div>' +
+        (rows.length ? '<ul class="notes">' + rows.map(noteItem).join("") + "</ul>" : '<p class="empty">You\'re all caught up.</p>') +
+        '<a class="bell-all" href="#notifications">Open Notification Center</a>';
+    } catch (e) { panel.innerHTML = '<p class="empty">' + esc(e.message) + "</p>"; }
+  }
+  function closeBell() { $("bell-panel").hidden = true; $("bell").setAttribute("aria-expanded", "false"); }
+  $("bell").addEventListener("click", function (e) { e.stopPropagation(); if ($("bell-panel").hidden) openBell(); else closeBell(); });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".bell-wrap")) closeBell(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("bell-panel").hidden) { closeBell(); $("bell").focus(); } });
+  async function openNote(btn) {
+    const id = btn.dataset.note, link = btn.dataset.link;
+    try { await DB.update("notifications", "id=eq." + q(id) + "&read_at=is.null", { read_at: new Date().toISOString() }); } catch (e) {}
+    closeBell(); refreshBell();
+    if (link) { location.hash = link; if (location.hash === link) route(); } else if (state.section === "notifications") rerender();
+  }
+  document.addEventListener("click", async function (e) {
+    const nb = e.target.closest(".note-btn");
+    if (nb) { openNote(nb); return; }
+    const rb = e.target.closest('[data-bell="read-all"]');
+    if (rb) { await DB.rpc("mark_all_read", {}).catch(function () {}); refreshBell(); if (!$("bell-panel").hidden) openBell(); if (state.section === "notifications") rerender(); }
+  });
+  setInterval(function () { if (!document.hidden) refreshBell(); }, 30000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refreshBell(); });
+
+  // Browser push
+  function b64uBytes(s) {
+    const pad = "=".repeat((4 - (s.length % 4)) % 4);
+    const raw = atob((s + pad).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(raw, function (c) { return c.charCodeAt(0); });
+  }
+  const pushSupported = function () { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; };
+  async function currentPush() {
+    if (!pushSupported()) return null;
+    const reg = await navigator.serviceWorker.getRegistration();
+    return reg ? reg.pushManager.getSubscription() : null;
+  }
+  async function enablePush() {
+    if (!pushSupported()) throw new Error("This browser doesn't support push notifications. On iPhone, add SmartShare to your Home Screen first.");
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") throw new Error("Notifications are blocked for this site. Allow them in your browser's site settings, then try again.");
+    const reg = await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    let key = await DB.rpc("push_public_key", {});
+    if (!key) {
+      const r = await fetch(window.SSC_CONFIG.supabaseUrl + "/functions/v1/notify-dispatch?init=1");
+      key = (await r.json()).publicKey;
+    }
+    let sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      const mine = await DB.select("push_subscriptions", "select=id&endpoint=eq." + q(sub.endpoint));
+      if (mine.length) return;           // already on for this account
+      await sub.unsubscribe();           // left over from someone else on this browser
+    }
+    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(key) });
+    const j = sub.toJSON();
+    await DB.insert("push_subscriptions", { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: navigator.userAgent.slice(0, 300) });
+  }
+  async function disablePush() {
+    const sub = await currentPush();
+    if (!sub) return;
+    await DB.remove("push_subscriptions", "endpoint=eq." + q(sub.endpoint)).catch(function () {});
+    await sub.unsubscribe();
+  }
+
+  sections.notifications = async function () {
+    const [rows, prefs, mySubs, sub] = await Promise.all([
+      DB.select("notifications", "select=*&order=created_at.desc&limit=60"),
+      DB.select("notification_prefs", "select=*"),
+      DB.select("push_subscriptions", "select=id"),
+      currentPush().catch(function () { return null; })
+    ]);
+    let pushOnHere = false;
+    if (sub) { const m = await DB.select("push_subscriptions", "select=id&endpoint=eq." + q(sub.endpoint)).catch(function () { return []; }); pushOnHere = m.length > 0; }
+    const roles = state.roles.length ? state.roles : ["student"];
+    const kinds = Object.keys(KINDS).filter(function (k) { return KINDS[k].roles.some(function (r) { return roles.indexOf(r) >= 0; }); });
+    const pref = {}; prefs.forEach(function (p) { pref[p.kind] = p; });
+    const phone = state.profile.phone || "";
+    const unread = rows.filter(function (n) { return !n.read_at; }).length;
+    const cell = function (k, ch, dflt) {
+      const v = pref[k] ? pref[k][ch] : dflt;
+      return '<td><input type="checkbox" name="' + k + "." + ch + '"' + (v ? " checked" : "") + (ch === "sms" && !phone ? " disabled" : "") + ' aria-label="' + esc(KINDS[k].label + ", " + { in_app: "in-app", email: "email", push: "browser push", sms: "text message" }[ch]) + '"></td>';
+    };
+    return head("Notification Center", unread ? unread + " unread" : "You're all caught up.", unread ? '<button class="btn btn-outline" type="button" data-bell="read-all">Mark all read</button>' : "") + '<div class="stack">' +
+      card("History", rows.length ? '<ul class="notes notes-page">' + rows.map(noteItem).join("") + "</ul>" : empty("No notifications yet.")) +
+      card("What you get, and where", '<form data-form="prefs"><div class="table-wrap"><table class="prefs-table"><caption class="sr-only">Notification settings</caption><thead><tr><th scope="col">Notification</th><th scope="col">In app</th><th scope="col">Email</th><th scope="col">Browser</th><th scope="col">Text (SMS)</th></tr></thead><tbody>' +
+        kinds.map(function (k) { return '<tr><th scope="row">' + esc(KINDS[k].label) + "</th>" + cell(k, "in_app", true) + cell(k, "email", true) + cell(k, "push", true) + cell(k, "sms", false) + "</tr>"; }).join("") +
+        '</tbody></table></div><button class="btn btn-primary mt-20" type="submit">Save settings</button></form>') +
+      '<div class="grid grid-2">' +
+      card("Browser notifications", (!pushSupported() ? "<p>This browser doesn't support push notifications.</p>"
+        : pushOnHere ? '<p><span class="pill ok">On for this browser</span></p><button class="btn btn-outline" type="button" data-action="push-off">Turn off on this browser</button>'
+        : "<p>Get alerts on this device even when SmartShare isn't open. Your browser will ask for permission.</p>" + '<button class="btn btn-primary" type="button" data-action="push-on">Turn on browser notifications</button>') +
+        (mySubs.length ? '<p class="hint mt-8">' + mySubs.length + " device" + (mySubs.length === 1 ? "" : "s") + " signed up for push.</p>" : "")) +
+      card("Text messages (optional)", '<form data-form="phone"><div class="field"><label for="ph">Mobile number</label><input class="input" id="ph" name="phone" type="tel" autocomplete="tel" placeholder="+12125551234" value="' + esc(phone) + '"><span class="hint">Include the country code. Message and data rates may apply. Remove the number to stop all texts.</span></div><button class="btn btn-primary" type="submit">' + (phone ? "Update number" : "Save number") + "</button></form>") +
+      "</div></div>";
+  };
+
   // ---------------- ACCOUNT & SECURITY (everyone) ----------------
   sections.account = async function () {
     const p = state.profile, u = A.user || {};
@@ -975,6 +1116,12 @@
       case "circle-add-child":
         openModal('<form data-form="circle-add-child"><h2 id="modal-title">Add a child</h2><input type="hidden" name="circle" value="' + esc(d.circle) + '"><div class="field"><label for="ac-child">Child</label><select class="input" id="ac-child" name="child">' +
           children().map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.full_name || "My child") + "</option>"; }).join("") + '</select></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Add</button></div></form>');
+        break;
+      case "push-on":
+        if (await act(enablePush, "Browser notifications are on")) rerender();
+        break;
+      case "push-off":
+        if (await act(disablePush, "Browser notifications are off for this browser")) rerender();
         break;
       case "signout-all":
         if (!confirm("Sign out of every device, including this one?")) return;
@@ -1115,6 +1262,21 @@
     "circle-add-child": async function (f) {
       await DB.rpc("add_child_to_circle", { _circle: f.circle, _child: f.child });
       closeModal(); toast("Added"); rerender();
+    },
+    prefs: async function (f, form) {
+      const rows = {};
+      form.querySelectorAll('input[type="checkbox"]').forEach(function (c) {
+        const parts = c.name.split("."), k = parts[0];
+        rows[k] = rows[k] || { user_id: state.me.id, kind: k, in_app: false, email: false, push: false, sms: false };
+        rows[k][parts[1]] = c.checked && !c.disabled;
+      });
+      await DB.upsert("notification_prefs", Object.keys(rows).map(function (k) { return rows[k]; }));
+      toast("Notification settings saved");
+    },
+    phone: async function (f) {
+      await DB.rpc("set_phone", { _phone: f.phone || "" });
+      toast(f.phone ? "Number saved. Turn on Text (SMS) for the alerts you want." : "Number removed. Texts are off.");
+      await loadIdentity(); rerender();
     },
     "join-code": async function (f) {
       const c = SSC.cleanRoomCode(f.code);
