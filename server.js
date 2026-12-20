@@ -24,6 +24,16 @@
  *   SUPABASE_URL      Supabase project URL (defaults to the one in js/config.js).
  *   SUPABASE_KEY      Supabase publishable key (public; access is enforced by RLS).
  *
+ * Security (see docs/security/README.md)
+ *   SSC_SERVER_SECRET  Lets the server record sign-ins, file scans and security events in the database.
+ *   SSC_SIEM_SECRET    Lets the server read the security event feed for a SIEM.
+ *   SIEM_FEED_TOKEN    Bearer token a SIEM uses to pull GET /api/security/feed.
+ *   IP_HASH_SALT       Salt for hashing IP addresses (IPs are never stored in clear).
+ *   ALLOWED_ORIGINS    Comma-separated site origins allowed to call the API from a browser.
+ *   PUBLIC_API_ORIGIN  This server's public https origin, for direct file uploads from the site.
+ *   CLAMD_HOST / CLAMD_PORT  ClamAV daemon for scanning uploads (the Docker image runs one on 127.0.0.1:3310).
+ *   REQUIRE_FILE_SCAN  1 = refuse uploads when no scanner is configured.
+ *
  * Private meetings
  *   Before opening a room, the browser asks POST /api/signal/ticket with the user's
  *   Supabase token. The server calls the database function join_meeting(code) as that
@@ -35,6 +45,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const sec = require("./lib/security");
 
 const PORT = Number(process.env.PORT) || 8080;
 const ROOT = __dirname;
@@ -124,11 +135,13 @@ function livekitCsp() {
   return " " + LIVEKIT + " " + LIVEKIT.replace(/^ws/, "http");
 }
 const SECURITY_HEADERS = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' " + SUPABASE_URL + livekitCsp() + "; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: " + SUPABASE_URL + "; media-src 'self' blob: " + SUPABASE_URL + "; connect-src 'self' " + SUPABASE_URL + livekitCsp() + "; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /api/security/csp",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
   "Permissions-Policy": "camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=()",
   "Cross-Origin-Opener-Policy": "same-origin",
+  "Cross-Origin-Resource-Policy": "same-origin",
+  "X-Frame-Options": "DENY",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
 };
 
@@ -197,10 +210,12 @@ async function checkMeetingAccess(req, room, watch) {
   }
   const status = result && result.status;
   if (status !== "open" && status !== "allowed") {
-    return { code: 403, body: { status: status || "denied", reason: (result && typeof result.reason === "string") ? result.reason.slice(0, 20) : undefined } };
+    // "waiting": the host keeps a waiting room and hasn't let this person in yet.
+    return { code: 403, body: { status: status || "denied", title: status === "waiting" ? (result.title || null) : undefined, reason: (result && typeof result.reason === "string") ? result.reason.slice(0, 20) : undefined } };
   }
   return { ok: true, status, title: result.title || null, host: !!result.host, observer: !!result.observer,
-    perms: result.perms && typeof result.perms === "object" ? result.perms : null }; // parental limits for students under 18
+    perms: result.perms && typeof result.perms === "object" ? result.perms : null, // parental limits; host-only screen share
+    meeting: { recording: result.recording || "off", waitingRoom: !!result.waiting_room, screenShare: result.screen_share || "everyone", consented: !!result.consented } };
 }
 
 async function issueTicket(req, res) {
@@ -211,7 +226,7 @@ async function issueTicket(req, res) {
     if (!a.ok) return json(res, a.code, a.body);
     const ticket = crypto.randomBytes(24).toString("hex");
     tickets.set(ticket, { room, exp: Date.now() + TICKET_TTL });
-    json(res, 200, { status: a.status, ticket, title: a.title, host: a.host, observer: a.observer, perms: a.perms, livekit: !!LIVEKIT });
+    json(res, 200, { status: a.status, ticket, title: a.title, host: a.host, observer: a.observer, perms: a.perms, meeting: a.meeting, livekit: !!LIVEKIT });
   });
 }
 
@@ -223,6 +238,7 @@ function livekitJwt(claims, ttlSec) {
     b64url(JSON.stringify(Object.assign({ iss: LIVEKIT_API_KEY, nbf: now - 10, exp: now + ttlSec }, claims)));
   return data + "." + b64url(crypto.createHmac("sha256", LIVEKIT_API_SECRET).update(data).digest());
 }
+const LIVEKIT_TOKEN_TTL = 15 * 60;
 const cleanText = (s, n) => String(s || "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, n);
 
 // A short-lived token for one person in one room. Permissions are decided here, from the database:
@@ -243,27 +259,42 @@ function livekitToken(req, res) {
       sub: id, name,
       metadata: JSON.stringify({ role, observer: a.observer, host: a.host }),
       video: { room, roomJoin: true, canSubscribe: true, canPublish: sources.length > 0, canPublishData: true, canPublishSources: sources, canUpdateOwnMetadata: false }
-    }, 6 * 60 * 60);
-    json(res, 200, { url: LIVEKIT, token, title: a.title, host: a.host, observer: a.observer, perms: a.perms });
+    }, LIVEKIT_TOKEN_TTL); // only needed to join; LiveKit refreshes it for the session
+    json(res, 200, { url: LIVEKIT, token, title: a.title, host: a.host, observer: a.observer, perms: a.perms, meeting: a.meeting });
   });
 }
 
-// The host lets an observer speak (microphone only), or takes it back.
+// The host lets someone speak or share their screen, or takes it back. Observers only ever get the microphone.
 function livekitPermit(req, res) {
   if (!LIVEKIT) return json(res, 404, { error: "LiveKit isn't set up on this server." });
   readBody(req, async (err, body) => {
     const room = body && body.room, identity = body && body.identity;
     if (err || !ROOM_RE.test(room || "") || !ID_RE.test(identity || "")) return json(res, 400, { error: "Invalid request" });
     const a = await checkMeetingAccess(req, room, false);
-    if (!a.ok || !a.host) return json(res, 403, { error: "Only the host can let someone speak." });
+    if (!a.ok || !a.host) return json(res, 403, { error: "Only the host can change what people may share." });
     const allow = body.allow === true;
+    const kind = body.kind === "screen" ? "screen" : "mic";
+    const api = (method, payload) => fetch(LIVEKIT.replace(/^ws/, "http") + "/twirp/livekit.RoomService/" + method, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + livekitJwt({ video: { room, roomAdmin: true } }, 60), "Content-Type": "application/json" },
+      body: JSON.stringify(payload), signal: AbortSignal.timeout(6000)
+    });
     try {
-      const r = await fetch(LIVEKIT.replace(/^ws/, "http") + "/twirp/livekit.RoomService/UpdateParticipant", {
-        method: "POST",
-        headers: { Authorization: "Bearer " + livekitJwt({ video: { room, roomAdmin: true } }, 60), "Content-Type": "application/json" },
-        body: JSON.stringify({ room, identity, permission: { canSubscribe: true, canPublishData: true, canPublish: allow, canPublishSources: allow ? ["MICROPHONE"] : [] } }),
-        signal: AbortSignal.timeout(6000)
-      });
+      let sources;
+      if (kind === "mic") sources = allow ? ["MICROPHONE"] : []; // observers: microphone only, never camera
+      else {
+        // Screen sharing: add or remove only the screen sources, keeping what the person already has
+        // (so a parent's camera or microphone limits for a student are never widened here).
+        const g = await api("GetParticipant", { room, identity });
+        if (!g.ok) throw new Error("LiveKit HTTP " + g.status);
+        const info = await g.json();
+        const meta = (() => { try { return JSON.parse(info.metadata || "{}"); } catch (e) { return {}; } })();
+        if (meta.observer) return json(res, 400, { error: "Observers can't share their screen." });
+        const cur = ((info.permission && info.permission.canPublishSources) || []).map((x) => typeof x === "number" ? ["UNKNOWN", "CAMERA", "MICROPHONE", "SCREEN_SHARE", "SCREEN_SHARE_AUDIO"][x] || "UNKNOWN" : String(x).toUpperCase())
+          .filter((x) => x !== "UNKNOWN" && !/SCREEN/.test(x));
+        sources = allow ? cur.concat(["SCREEN_SHARE", "SCREEN_SHARE_AUDIO"]) : cur;
+      }
+      const r = await api("UpdateParticipant", { room, identity, permission: { canSubscribe: true, canPublishData: true, canPublish: sources.length > 0, canPublishSources: sources } });
       if (!r.ok) throw new Error("LiveKit HTTP " + r.status + " " + (await r.text()).slice(0, 120));
       json(res, 200, { ok: true });
     } catch (e) {
@@ -395,7 +426,7 @@ function parseAi(text) {
 
 function aiTutor(req, res) {
   if (!AI_KEY) return json(res, 503, { error: "The AI tutor isn't set up yet.", reason: "not_configured" });
-  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const ip = sec.clientIp(req);
   const now = Date.now();
   const hit = aiIpHits.get(ip) || { n: 0, reset: now + 60000 };
   if (hit.reset < now) { hit.n = 0; hit.reset = now + 60000; }
@@ -475,7 +506,7 @@ function cleanQuestion(q, allowNoAnswer) {
 
 function aiQuiz(req, res) {
   if (!AI_KEY) return json(res, 503, { error: "The AI generator isn't set up yet. Ask the platform owner to add an AI provider key.", reason: "not_configured" });
-  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const ip = sec.clientIp(req);
   const now = Date.now();
   const hit = aiIpHits.get("quiz:" + ip) || { n: 0, reset: now + 60000 };
   if (hit.reset < now) { hit.n = 0; hit.reset = now + 60000; }
@@ -560,13 +591,77 @@ function aiQuiz(req, res) {
 }
 
 // ---------- HTTP ----------
+const R = require("./lib/routes")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, headers: SECURITY_HEADERS });
+const PUBLIC_API_ORIGIN = (process.env.PUBLIC_API_ORIGIN || "").replace(/\/$/, "");
+
+// Browsers call some routes straight on this server: uploads (too large for the Vercel rewrite) and
+// sign-in and passkeys (so rate limits see the real client address).
+function cors(req, res) {
+  const origin = req.headers.origin;
+  if (origin && sec.originMatches(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "authorization, content-type");
+    res.setHeader("Access-Control-Max-Age", "600");
+    return true;
+  }
+  return false;
+}
+
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   const p = url.pathname;
   if (p === "/healthz") return json(res, 200, { ok: true, rooms: rooms.size });
-  if (p === "/api/config" && req.method === "GET") {
-    return iceServers().then((list) => json(res, 200, { signaling: true, iceServers: list, relay: hasRelay(list), maxPeers: MAX_PEERS, livekit: !!LIVEKIT, ai: !!AI_KEY }));
+  if (p.startsWith("/api/")) {
+    const c = sec.ctx(req);
+    if (p !== "/api/signal/send" && p !== "/api/signal/stream" && p !== "/api/security/csp") {
+      const wait = sec.take("api", c.ip_hash || "x");
+      if (wait) {
+        sec.report("rate_limited", "low", c, { route: p.slice(0, 60), details: { limit: "api" } });
+        res.setHeader("Retry-After", String(wait));
+        return json(res, 429, { error: "Too many requests. Wait a moment and try again.", reason: "rate_limited" });
+      }
+    }
+    // Called straight from the site (not through the Vercel rewrite), so they need CORS.
+    if (p === "/api/files/upload" || p.startsWith("/api/auth/") || p.startsWith("/api/passkeys/")) {
+      const ok = cors(req, res);
+      if (req.method === "OPTIONS") { res.writeHead(ok ? 204 : 403); return res.end(); }
+    }
+    if (req.method === "POST" && p !== "/api/security/csp" && !sec.originAllowed(req)) {
+      sec.report("blocked_origin", "medium", c, { route: p.slice(0, 60), details: { origin: String(req.headers.origin || "").slice(0, 100) } });
+      return json(res, 403, { error: "Request blocked." });
+    }
+    if ((p === "/api/signal/ticket" || p.startsWith("/api/livekit/")) && req.method === "POST") {
+      const wait = sec.take("meeting", c.ip_hash || "x");
+      if (wait) {
+        sec.report("rate_limited", "medium", c, { route: p, details: { limit: "meeting" } });
+        res.setHeader("Retry-After", String(wait));
+        return json(res, 429, { error: "Too many meeting requests. Wait a moment.", reason: "rate_limited" });
+      }
+    }
+    if (p.startsWith("/api/auth/") || p.startsWith("/api/passkeys/")) {
+      const wait = sec.take("auth", c.ip_hash || "x");
+      if (wait) {
+        sec.report("rate_limited", "medium", c, { route: p, details: { limit: "auth" } });
+        res.setHeader("Retry-After", String(wait));
+        return json(res, 429, { error: "Too many attempts. Wait " + wait + " seconds and try again.", reason: "rate_limited", retryAfter: wait });
+      }
+    }
   }
+  if (p === "/api/config" && req.method === "GET") {
+    return iceServers().then((list) => json(res, 200, { signaling: true, iceServers: list, relay: hasRelay(list), maxPeers: MAX_PEERS, livekit: !!LIVEKIT, ai: !!AI_KEY,
+      apiOrigin: PUBLIC_API_ORIGIN || null, signInProxy: true }));
+  }
+  if (p === "/api/auth/sign-in" && req.method === "POST") return R.signIn(req, res);
+  if (p === "/api/files/upload" && req.method === "POST") return R.upload(req, res, url.searchParams);
+  if (p === "/api/passkeys/register/options" && req.method === "POST") return R.passkeyRegisterOptions(req, res);
+  if (p === "/api/passkeys/register/verify" && req.method === "POST") return R.passkeyRegisterVerify(req, res);
+  if (p === "/api/passkeys/stepup/options" && req.method === "POST") return R.stepupOptions(req, res);
+  if (p === "/api/passkeys/stepup/verify" && req.method === "POST") return R.stepupVerify(req, res);
+  if (p === "/api/security/csp" && req.method === "POST") return R.cspReport(req, res);
+  if (p === "/api/security/feed" && req.method === "GET") return R.feed(req, res, url.searchParams);
+  if (p === "/api/security/status" && req.method === "GET") return R.status(req, res);
   if (p === "/api/signal/ticket" && req.method === "POST") return issueTicket(req, res);
   if (p === "/api/livekit/token" && req.method === "POST") return livekitToken(req, res);
   if (p === "/api/livekit/permit" && req.method === "POST") return livekitPermit(req, res);
@@ -574,6 +669,10 @@ const server = http.createServer((req, res) => {
   if (p === "/api/ai/quiz" && req.method === "POST") return aiQuiz(req, res);
   if (p === "/api/signal/stream" && req.method === "GET") return openStream(req, res, url.searchParams);
   if (p === "/api/signal/send" && req.method === "POST") return relay(req, res);
+  if (p.startsWith("/api/")) {
+    sec.report("unknown_api", "low", sec.ctx(req), { route: p.slice(0, 60), details: { method: req.method } });
+    return json(res, 404, { error: "Not found" });
+  }
   if (req.method === "GET" || req.method === "HEAD") return serveStatic(req, res, p);
   res.writeHead(405, SECURITY_HEADERS);
   res.end();
