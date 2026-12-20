@@ -147,6 +147,17 @@ Verified with 41 database tests run as each role. Some examples: a student can't
 - **Analytics:** average, highest and lowest scores, pass rate, correct answers by question (most-missed list), score distribution, a gradebook across all quizzes with each student's change from first to latest score, and CSV downloads.
 - Administrators can't read quiz content, attempts or grades.
 
+## Question import
+
+The Quiz Builder has four ways to add questions: 📁 Upload File, 📋 Paste Questions, 🤖 Generate with AI and ✍️ Add Manually. Any mix works in one quiz.
+
+- **Files read in the browser** (`js/quiz-import.js`, no libraries): Word (.docx, including automatic numbering, tables and bold or highlighted answers), PDF (text PDFs, including compressed object streams), Excel (.xlsx), CSV (comma, semicolon or tab) and text. Files are never uploaded. Limits: 10 MB (2 MB for CSV and text), 100 questions per quiz. File type is checked by content, not just by name, and compressed files are capped to stop zip bombs.
+- **Detection:** numbered questions; lettered, bulleted or numbered choices; inline choices ("A) 3 B) 4"); `Answer:` lines; `*`, `[x]` or ✓ marks; answer keys at the end ("1. B", "1-B, 2-C"); `(T/F)` and True/False choices; `(2 points)`; `Explanation:` lines; English and French keywords. Spreadsheets are matched by column headers (Question, Type, Option A–F, Answer, Points, Explanation, or Correct answer + Wrong answer columns). A template is available from the upload panel.
+- **Review before adding:** each question is marked ✓ ready, ⚠ check (duplicate questions or choices, answer taken from bold text) or ✕ fix (no correct answer, an answer that matches no choice, more than one correct answer, too few or too many choices, an empty question). Professionals edit questions and choices, pick the answer, set points, untick questions they don't want, and see lines that weren't used. Questions marked ✕ can't be added until they're fixed.
+- **Scanned PDFs:** when a PDF has no readable text, the AI can read it (`POST /api/ai/quiz` with `mode: "extract"`). It copies the existing questions and never guesses an answer. Questions it reads count as AI questions, so the professional must check each one before publishing.
+- **Editor:** drag ⠿ (mouse or touch) or use the arrow keys to reorder, duplicate, delete, save one or all to the question bank. Problems are listed in red, and publishing is blocked until they're fixed.
+- **Notifications and progress (migration 0011):** parents linked to an assigned student get a notification when a quiz opens. Progress dashboards and CSV reports include released quiz results (average, scores over time, average by subject).
+
 ## Project structure
 
 ```

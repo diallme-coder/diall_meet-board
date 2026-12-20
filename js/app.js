@@ -818,8 +818,8 @@
       }).join("") + "</svg>";
   }
   // rows: [{ label, value (count), tip }]
-  function colChart(rows, title) {
-    const W = 460, H = 200, T = 24, B = 28, Lpad = 4, max = Math.max(1, Math.max.apply(null, rows.map(function (r) { return r.value; })));
+  function colChart(rows, title, fixedMax) {
+    const W = 460, H = 200, T = 24, B = 28, Lpad = 4, max = fixedMax || Math.max(1, Math.max.apply(null, rows.map(function (r) { return r.value; })));
     const slot = (W - Lpad * 2) / rows.length, cw = Math.min(24, slot * 0.5), base = H - B, ph = H - B - T;
     return '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + svgEsc(title) + '">' +
       '<line x1="0" y1="' + base + '" x2="' + W + '" y2="' + base + '" stroke="#e2e8f0" stroke-width="1"/>' +
@@ -827,7 +827,7 @@
         const cx = Lpad + slot * i + slot / 2, h = Math.round(ph * r.value / max);
         return '<g class="hit"><title>' + svgEsc(r.tip) + "</title>" +
           '<rect x="' + (cx - slot / 2) + '" y="0" width="' + slot + '" height="' + H + '" fill="transparent"/>' +
-          (r.value ? colPath(cx - cw / 2, base, cw, h) + '<text x="' + cx + '" y="' + (base - h - 6) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#0b1b3a">' + r.value + "</text>" : "") +
+          (r.value ? colPath(cx - cw / 2, base, cw, h) + '<text x="' + cx + '" y="' + (base - h - 6) + '" text-anchor="middle" font-size="14" font-weight="700" fill="#0b1b3a">' + svgEsc(r.text != null ? r.text : String(r.value)) + "</text>" : "") +
           '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" fill="#64748b">' + svgEsc(r.label) + "</text></g>";
       }).join("") + "</svg>";
   }
@@ -836,6 +836,8 @@
   // ---------------- PROGRESS (student for themselves, parent for a linked child) ----------------
   function summarize(rep) {
     const att = rep.attendance || [], asg = rep.assignments || [];
+    const quizzes = (rep.quizzes || []).slice().sort(function (x, y) { return new Date(x.submitted_at) - new Date(y.submitted_at); });
+    const qsub = {}; quizzes.forEach(function (x) { const k = x.subject || "Other"; (qsub[k] = qsub[k] || []).push(Number(x.best)); });
     const attended = att.filter(function (a) { return a.attended; }).length;
     const rated = att.filter(function (a) { return a.progress; });
     const subj = {};
@@ -855,7 +857,10 @@
       assigned: asg.length, submitted: asg.filter(function (a) { return a.submitted_at; }).length,
       avg: rated.length ? (rated.reduce(function (s, a) { return s + a.progress; }, 0) / rated.length) : null,
       subjects: Object.keys(subj).sort().map(function (k) { return subj[k]; }), weeks: weeks,
-      notes: att.filter(function (a) { return a.feedback || a.recommendation; }).slice(0, 6)
+      notes: att.filter(function (a) { return a.feedback || a.recommendation; }).slice(0, 6),
+      quizzes: quizzes, quizPassed: quizzes.filter(function (x) { return x.passed; }).length,
+      quizAvg: quizzes.length ? Math.round(quizzes.reduce(function (t, x) { return t + Number(x.best); }, 0) / quizzes.length) : null,
+      quizSubjects: Object.keys(qsub).sort().map(function (k) { return { name: k, n: qsub[k].length, avg: Math.round(qsub[k].reduce(function (t, v) { return t + v; }, 0) / qsub[k].length) }; })
     };
   }
   function progressHtml(rep, forParent) {
@@ -867,7 +872,15 @@
         tile(s.attendanceRate == null ? "—" : s.attendanceRate + "%", "Attendance", s.attended + " of " + s.lessons + " lessons") +
         tile(s.assigned ? pct(s.submitted, s.assigned) + "%" : "—", "Homework completion", s.submitted + " of " + s.assigned + " assignments") +
         tile(s.avg == null ? "—" : s.avg.toFixed(1) + " / 5", "Average progress", "From professionals' lesson reports") +
-        tile(s.subjects.length, "Subjects", "") + "</div>" +
+        tile(s.quizAvg == null ? "—" : s.quizAvg + "%", "Quiz average", s.quizzes.length ? s.quizzes.length + " quiz" + (s.quizzes.length > 1 ? "zes" : "") + " · " + s.quizPassed + " passed" : "No quiz results yet") + "</div>" +
+      (s.quizzes.length ? '<div class="grid grid-2 mb-20">' +
+        card("Quiz scores over time", colChart(s.quizzes.slice(-10).map(function (x) {
+          const v = Math.round(Number(x.best));
+          return { label: new Date(x.submitted_at).toLocaleDateString([], { month: "short", day: "numeric" }), value: v, text: v + "%", tip: x.title + ": " + v + "% (" + (x.passed ? "passed" : "not passed") + ")" };
+        }), "Best score on the last " + Math.min(10, s.quizzes.length) + " quizzes", 100) + '<p class="hint">Best score on each of the last ' + Math.min(10, s.quizzes.length) + " quizzes, oldest first.</p>") +
+        card("Quiz average by subject", hbarChart(s.quizSubjects.map(function (x) {
+          return { label: x.name, value: x.avg, text: x.avg + "%", tip: x.name + ": average " + x.avg + "% over " + x.n + " quiz" + (x.n > 1 ? "zes" : "") };
+        }), "Quiz average by subject")) + "</div>" : "") +
       '<div class="grid grid-2 mb-20">' +
       card("Homework completion by subject", withAsg.length ? hbarChart(withAsg.map(function (x) {
           const v = pct(x.submitted, x.assigned);
@@ -902,6 +915,8 @@
       ["Average progress", s.avg == null ? "" : s.avg.toFixed(1) + " / 5"], [],
       ["Subject", "Lessons", "Attended", "Assignments", "Submitted", "Average progress", "Latest recommendation"]]
       .concat(s.subjects.map(function (x) { return [x.name, x.lessons, x.attended, x.assigned, x.submitted, x.ratings.length ? (x.ratings.reduce(function (a, b) { return a + b; }, 0) / x.ratings.length).toFixed(1) : "", x.rec]; }))
+      .concat([[], ["Quiz", "Subject", "Professional", "Date", "Best score", "Passed", "Attempts"]])
+      .concat(s.quizzes.map(function (x) { return [x.title, x.subject, x.tutor, new Date(x.submitted_at).toLocaleString(), x.best + "%", x.passed ? "yes" : "no", x.attempts]; }))
       .concat([[], ["Date", "Lesson", "Subject", "Professional", "Attended", "Progress", "Feedback", "Recommendation"]])
       .concat((rep.attendance || []).map(function (a) { return [new Date(a.starts_at).toLocaleString(), a.title, a.subject, a.tutor, a.attended ? "yes" : "no", a.progress || "", a.feedback, a.recommendation]; }));
     const blob = new Blob(["\ufeff" + lines.map(function (r) { return r.map(cell).join(","); }).join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -918,13 +933,13 @@
     const rep = await DB.rpc("progress_report", { _student: id });
     state.report = rep;
     const nm = rep.student.name || "Your child";
-    return head(nm + "'s progress", "Attendance, homework and professionals' feedback. Homework files and recordings stay private to " + firstName(nm) + " and their professional.", reportActions) +
+    return head(nm + "'s progress", "Attendance, homework, quiz results and professionals' feedback. Homework files and recordings stay private to " + firstName(nm) + " and their professional.", reportActions) +
       childPicker() + '<p class="print-only">Report for ' + esc(nm) + " · " + esc(new Date().toLocaleDateString()) + "</p>" + progressHtml(rep, true);
   };
   sections["student.progress"] = async function () {
     const rep = await DB.rpc("progress_report", {});
     state.report = rep;
-    return head("My progress", "Attendance, homework and your professionals' feedback.", reportActions) + progressHtml(rep, false);
+    return head("My progress", "Attendance, homework, quiz results and your professionals' feedback.", reportActions) + progressHtml(rep, false);
   };
 
   // ---------------- CALENDAR (students, parents, professionals) ----------------
@@ -2295,6 +2310,11 @@
   function localInput(d) { if (!d) return ""; const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); }
   function aiBadge() { return '<span class="pill ai-pill" title="Written by AI, checked by the professional">AI</span>'; }
 
+  const ADD_WAYS = [
+    ["upload", "📁", "Upload File", "Word, PDF, Excel or CSV", "Bring in questions and answers from a Word, PDF, Excel or CSV file."],
+    ["paste", "📋", "Paste Questions", "Many at once", "Paste a whole list of questions. SmartShare finds the choices and answers."],
+    ["ai", "🤖", "Generate with AI", "From a lesson", "Upload or paste a lesson and get questions to review."],
+    ["manual", "✍️", "Add Manually", "One at a time", "Write multiple-choice and true/false questions yourself."]];
   // ---------- Quiz Management Center ----------
   sections["tutor.quizzes"] = async function () {
     const rows = await DB.rpc("quiz_overview", {});
@@ -2305,9 +2325,7 @@
     const overall = avgs.length ? avgs.reduce(function (a, q) { return a + Number(q.avg_percent); }, 0) / avgs.length : null;
     return head("Quiz Management Center", "Build quizzes, publish them to your Study Circles and let SmartShare grade them.") +
       '<div class="qz-create mb-20">' +
-        '<button class="qz-big" type="button" data-action="qz-new" data-mode="ai"><span aria-hidden="true">🤖</span><strong>Generate with AI</strong><small>Upload a lesson, PDF or Word file and get questions to review.</small></button>' +
-        '<button class="qz-big" type="button" data-action="qz-new" data-mode="manual"><span aria-hidden="true">✍️</span><strong>Create Manually</strong><small>Write multiple-choice and true/false questions yourself.</small></button>' +
-        '<button class="qz-big" type="button" data-action="qz-new" data-mode="hybrid"><span aria-hidden="true">🔄</span><strong>Hybrid Quiz</strong><small>Mix AI questions, your own and your question bank.</small></button>' +
+        ADD_WAYS.map(function (w) { return '<button class="qz-big" type="button" data-action="qz-new" data-mode="' + w[0] + '"><span aria-hidden="true">' + w[1] + "</span><strong>" + w[2] + "</strong><small>" + w[4] + "</small></button>"; }).join("") +
       "</div>" +
       '<div class="grid grid-4 mb-20">' + stat(cnt.live + cnt.scheduled, "Live or scheduled") + stat(cnt.draft, "Drafts") + stat(waiting.length, "Waiting for you to release results") + stat(pctTxt(overall), "Average score") + "</div>" +
       card("Your quizzes", rows.length ? '<div class="table-wrap"><table class="data-table qz-table"><caption class="sr-only">Your quizzes</caption><thead><tr><th scope="col">Quiz</th><th scope="col">Status</th><th scope="col">Study Circle</th><th scope="col">Due</th><th scope="col">Submitted</th><th scope="col">Average</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
@@ -2327,13 +2345,13 @@
             "<td>" + esc(q.circle || "—") + "</td><td>" + esc(q.due_at ? fmt(q.due_at) : "No deadline") + "</td><td>" + esc(q.status === "draft" ? "—" : q.submitted + " of " + q.assigned) + "</td>" +
             "<td>" + esc(pctTxt(q.avg_percent)) + (q.results_visibility === "manual" && !q.released && q.submitted ? '<br><span class="hint">not released</span>' : "") + "</td>" +
             '<td><div class="actions">' + acts.join("") + "</div></td></tr>";
-        }).join("") + "</tbody></table></div>" : empty("No quizzes yet. Choose one of the three ways above to create your first quiz."));
+        }).join("") + "</tbody></table></div>" : empty("No quizzes yet. Choose one of the four ways above to create your first quiz. You can mix them in one quiz."));
   };
 
   // ---------- Quiz editor ----------
   function blankQuestion(kind) { return { kind: kind, prompt: "", options: kind === "tf" ? ["True", "False"] : ["", "", "", ""], correct_index: kind === "tf" ? 0 : -1, points: 1, explanation: "", ai_generated: false, reviewed: true }; }
   async function openEditor(mode, id, copy) {
-    let qz = { id: null, title: "", subject: "", level: "", instructions: "", source: mode === "ai" ? "ai" : mode === "hybrid" ? "hybrid" : "manual", circle_id: "", due_at: "", time_limit_minutes: "", max_attempts: 1, pass_percent: 60,
+    let qz = { id: null, title: "", subject: "", level: "", instructions: "", source: mode === "ai" ? "ai" : "manual", circle_id: "", due_at: "", time_limit_minutes: "", max_attempts: 1, pass_percent: 60,
       shuffle_questions: false, show_explanations: true, show_answers: true, results_visibility: "immediate", assign_all: true, assignees: [], questions: [], publish_mode: "now", publish_at: "" };
     if (id) {
       const [qr, qs, as] = await Promise.all([
@@ -2350,7 +2368,8 @@
       mode = qz.source;
     }
     if (!qz.questions.length && mode === "manual") qz.questions.push(blankQuestion("mcq"));
-    state.qz = qz; state.qzMode = mode; state.qzShowAi = mode !== "manual";
+    state.qz = qz; state.qzMode = mode; state.qzImport = null; state.qzTried = false;
+    state.qzPanel = id ? null : ({ upload: "upload", paste: "paste", ai: "ai" }[mode] || null);
     location.hash = "#tutor/quizedit";
   }
   sections["tutor.quizedit"] = async function () {
@@ -2365,17 +2384,33 @@
     const members = circle ? circle.members.filter(function (m) { return m.status === "active"; }) : [];
     const total = qz.questions.reduce(function (a, x) { return a + (Number(x.points) || 0); }, 0);
     const unchecked = qz.questions.filter(function (x) { return x.ai_generated && !x.reviewed; }).length;
-    const modeName = { ai: "🤖 AI quiz", manual: "✍️ Manual quiz", hybrid: "🔄 Hybrid quiz" }[qz.source] || "Quiz";
+    const problems = editorProblems(qz);
+    const nAi = qz.questions.filter(function (x) { return x.ai_generated; }).length;
+    const modeName = !qz.questions.length ? "New quiz" : !nAi ? "✍️ Your questions" : nAi === qz.questions.length ? "🤖 AI quiz" : "🔄 Hybrid quiz (AI and your questions)";
     return head(qz.id ? "Edit quiz" : "New quiz", modeName + " · " + qz.questions.length + " question" + (qz.questions.length === 1 ? "" : "s") + " · " + total + " points",
         '<div class="row"><button class="btn btn-outline" type="button" data-action="qz-back">Back</button><button class="btn btn-outline" type="button" data-action="qz-preview">Preview</button><button class="btn btn-outline" type="button" data-action="qz-save">Save draft</button><button class="btn btn-primary" type="button" data-action="qz-publish">Publish</button></div>') +
-      (unchecked ? '<div class="notice notice-warn mb-20">🤖 <span>' + unchecked + " AI-generated question" + (unchecked > 1 ? "s need" : " needs") + " your check before you can publish. Read each one, fix anything wrong and tick “I checked this question”.</span></div>" : "") +
+      (unchecked ? '<div class="notice notice-warn mb-20">🤖 <span>' + unchecked + " AI-written question" + (unchecked > 1 ? "s need" : " needs") + " your check before you can publish. Read each one, fix anything wrong and tick “I checked this question”.</span></div>" : "") +
+      '<div id="qz-problems">' + problemsBanner(problems) + "</div>" +
       '<div class="stack">' +
-      card("Quiz details", '<div class="form-grid" data-qz-settings>' +
-        '<div class="field"><label for="qz-title">Title</label><input class="input" id="qz-title" data-s="title" maxlength="120" value="' + esc(qz.title) + '" required></div>' +
+      card("Quiz details", '<div class="form-grid">' +
+        '<div class="field full"><label for="qz-title">Title</label><input class="input" id="qz-title" data-s="title" maxlength="120" value="' + esc(qz.title) + '" placeholder="For example: Fractions check" required></div>' +
         '<div class="field"><label for="qz-subject">Subject</label><input class="input" id="qz-subject" data-s="subject" maxlength="80" value="' + esc(qz.subject) + '"></div>' +
         '<div class="field"><label for="qz-level">Level</label><select class="input" id="qz-level" data-s="level"><option value="">Any level</option>' + Object.keys(LEVELS).map(function (k) { return '<option value="' + k + '"' + (qz.level === k ? " selected" : "") + ">" + esc(LEVELS[k].label) + "</option>"; }).join("") + "</select></div>" +
+        "</div>") +
+      '<section class="card qz-addbar" aria-labelledby="qz-add-h"><div class="card-head"><h2 class="h3" id="qz-add-h">Add questions</h2><span class="hint">Use any mix of these in one quiz.</span></div><div class="qz-add4">' +
+        ADD_WAYS.map(function (w) { return '<button class="qz-tile' + (state.qzPanel === w[0] ? " on" : "") + '" type="button" data-action="qz-panel" data-panel="' + w[0] + '"' + (w[0] !== "manual" ? ' aria-expanded="' + (state.qzPanel === w[0]) + '"' : "") + '><span aria-hidden="true">' + w[1] + "</span><strong>" + w[2] + "</strong><small>" + w[3] + "</small></button>"; }).join("") +
+      "</div></section>" +
+      (state.qzPanel === "upload" ? uploadPanel() : state.qzPanel === "paste" ? pastePanel() : state.qzPanel === "ai" ? aiPanel(qz) : "") +
+      (state.qzImport ? importReviewHtml(state.qzImport) : "") +
+      '<section class="card" id="qz-qsec"><div class="card-head"><h2 class="h3">Questions</h2><div class="row"><span class="hint">' + total + " points in total</span>" +
+        (qz.questions.length > 1 ? '<button class="btn btn-ghost btn-sm" type="button" data-action="qz-bank-all">☆ Save all to question bank</button>' : "") + "</div></div>" +
+        (qz.questions.length > 1 ? '<p class="hint mb-8">Drag ⠿ to change the order, or use the arrow buttons.</p>' : "") +
+        '<div class="stack" id="qz-questions">' + (qz.questions.length ? qz.questions.map(function (x, i) { return questionHtml(x, i, problems.byIndex[i]); }).join("") : empty("No questions yet. Use one of the four buttons above.")) + "</div>" +
+        '<div class="row mt-20"><button class="btn btn-outline" type="button" data-action="qz-add" data-kind="mcq">+ Multiple choice</button><button class="btn btn-outline" type="button" data-action="qz-add" data-kind="tf">+ True/false</button>' +
+        '<button class="btn btn-outline" type="button" data-action="qz-bank-pick">+ From question bank</button></div></section>' +
+      card("Publishing", '<div class="form-grid">' +
         '<div class="field"><label for="qz-circle">Study Circle</label><select class="input" id="qz-circle" data-s="circle_id" data-restructure><option value="">Choose a circle</option>' + list.map(function (c) { return '<option value="' + esc(c.id) + '"' + (qz.circle_id === c.id ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select>" +
-          (list.length ? "" : '<span class="hint">Create a Study Circle first. Quizzes go to circle members only.</span>') + "</div>" +
+          (list.length ? '<span class="hint">Only your own circles are listed.</span>' : '<span class="hint">Create a Study Circle first. Quizzes go to circle members only.</span>') + "</div>" +
         (circle ? '<div class="field full"><span class="label">Who takes it</span><div class="row">' +
           '<label class="radio"><input type="radio" name="qz-assign" value="all" data-s="assign_all" data-restructure' + (qz.assign_all ? " checked" : "") + "> Everyone in the circle (" + members.length + ")</label>" +
           '<label class="radio"><input type="radio" name="qz-assign" value="some" data-s="assign_all" data-restructure' + (!qz.assign_all ? " checked" : "") + "> Selected students</label></div>" +
@@ -2390,18 +2425,227 @@
           '<label class="toggle-row"><input type="checkbox" data-s="shuffle_questions"' + (qz.shuffle_questions ? " checked" : "") + '><span><strong>Shuffle question order</strong><small>Each student gets the questions in a different order.</small></span></label>' +
           '<label class="toggle-row"><input type="checkbox" data-s="show_answers"' + (qz.show_answers ? " checked" : "") + '><span><strong>Show correct answers with the score</strong><small>Answers are never shown before the student submits and the score is released.</small></span></label>' +
           '<label class="toggle-row"><input type="checkbox" data-s="show_explanations"' + (qz.show_explanations ? " checked" : "") + '><span><strong>Show explanations</strong><small>Your explanation for each question appears with the correct answer.</small></span></label></div>' +
-        '<div class="field full"><span class="label">Publishing</span><div class="row">' +
+        '<div class="field full"><span class="label">When</span><div class="row">' +
           '<label class="radio"><input type="radio" name="qz-pub" value="now" data-s="publish_mode" data-restructure' + (qz.publish_mode !== "later" ? " checked" : "") + "> Publish now</label>" +
           '<label class="radio"><input type="radio" name="qz-pub" value="later" data-s="publish_mode" data-restructure' + (qz.publish_mode === "later" ? " checked" : "") + "> Schedule</label>" +
-          (qz.publish_mode === "later" ? '<label class="sr-only" for="qz-pubat">Publish at</label><input class="input input-inline" id="qz-pubat" type="datetime-local" data-s="publish_at" value="' + esc(localInput(qz.publish_at)) + '">' : "") + "</div></div>" +
+          (qz.publish_mode === "later" ? '<label class="sr-only" for="qz-pubat">Publish at</label><input class="input input-inline" id="qz-pubat" type="datetime-local" data-s="publish_at" value="' + esc(localInput(qz.publish_at)) + '">' : "") + "</div>" +
+          '<span class="hint">Students get a notification when the quiz opens, and so do the parents linked to them.</span></div>' +
         "</div>") +
-      (state.qzShowAi ? aiPanel(qz) : "") +
-      '<section class="card"><div class="card-head"><h2 class="h3">Questions</h2><span class="hint">' + total + " points in total</span></div>" +
-        '<div class="stack" id="qz-questions">' + (qz.questions.length ? qz.questions.map(questionHtml).join("") : empty("No questions yet. Add one below" + (state.qzShowAi ? " or generate them with AI." : "."))) + "</div>" +
-        '<div class="row mt-20"><button class="btn btn-outline" type="button" data-action="qz-add" data-kind="mcq">+ Multiple choice</button><button class="btn btn-outline" type="button" data-action="qz-add" data-kind="tf">+ True/false</button>' +
-        '<button class="btn btn-outline" type="button" data-action="qz-bank-pick">+ From question bank</button>' + (state.qzShowAi ? "" : '<button class="btn btn-outline" type="button" data-action="qz-show-ai">🤖 Add AI questions</button>') + "</div></section>" +
-      '<div class="row"><button class="btn btn-outline" type="button" data-action="qz-save">Save draft</button><button class="btn btn-primary" type="button" data-action="qz-publish">Publish</button></div>' +
+      '<div class="row"><button class="btn btn-outline" type="button" data-action="qz-preview">Preview</button><button class="btn btn-outline" type="button" data-action="qz-save">Save draft</button><button class="btn btn-primary" type="button" data-action="qz-publish">Publish</button></div>' +
       "</div>";
+  }
+  // Empty choices are dropped on save, so leave them out (keeping the correct answer on the same text).
+  function compactChoices(x) {
+    if (x.kind !== "mcq") return { options: ["True", "False"], correct_index: x.correct_index };
+    const keep = []; let ci = -1;
+    x.options.forEach(function (o, k) { if (String(o).trim()) { if (k === x.correct_index) ci = keep.length; keep.push(String(o).trim()); } });
+    return { options: keep, correct_index: ci };
+  }
+  function problemsBanner(problems) {
+    return problems.shown ? '<div class="notice notice-error mb-20">✕ <span>' + problems.shown + " question" + (problems.shown > 1 ? "s need" : " needs") + ' a fix before you can publish. They are marked in red below. <button class="link-btn" type="button" data-action="qz-next-problem">Go to the first one</button></span></div>' : "";
+  }
+  function refreshEditorIssues() {
+    if (!state.qz || !$("qz-editor") || !$("qz-problems")) return;
+    syncEditor();
+    const pr = editorProblems(state.qz);
+    $("qz-problems").innerHTML = problemsBanner(pr);
+    view.querySelectorAll(".q-card").forEach(function (cardEl) {
+      const i = Number(cardEl.dataset.q), list = (pr.byIndex[i] || []).filter(function (t) { return t.level === "error" || /Same question/.test(t.text); });
+      cardEl.classList.toggle("has-error", list.some(function (t) { return t.level === "error"; }));
+      let ul = cardEl.querySelector(".rv-issues");
+      if (!list.length) { if (ul) ul.remove(); return; }
+      if (!ul) { ul = document.createElement("ul"); ul.className = "rv-issues"; cardEl.querySelector(".q-head").after(ul); }
+      ul.innerHTML = issuesHtml(list);
+    });
+  }
+  // Problems in the editor's own questions (shown once a question has content, or after a save/publish attempt).
+  function editorProblems(qz) {
+    const copy = qz.questions.map(function (x) { const c = compactChoices(x); return { kind: x.kind, prompt: x.prompt, options: c.options, correct_index: c.correct_index, points: x.points, explanation: x.explanation }; });
+    window.SSCImport.check(copy, []);
+    const byIndex = {}; let shown = 0, first = -1;
+    copy.forEach(function (c, i) {
+      const x = qz.questions[i];
+      const started = state.qzTried || x.prompt.trim() || (x.kind === "mcq" && x.options.some(function (o) { return o.trim(); }));
+      if (!started) return;
+      byIndex[i] = c.issues;
+      if (c.status === "error") { shown++; if (first < 0) first = i; }
+    });
+    return { byIndex: byIndex, shown: shown, first: first };
+  }
+  const FORMAT_HELP = '<details class="fmt-help"><summary>How should my questions look?</summary><div>' +
+    "<p>Most layouts work. For example:</p>" +
+    '<pre>1. What is 3 + 4?\nA. 6\nB. 7\nC. 8\nAnswer: B\nExplanation: 3 + 4 = 7\n\n2. The sun is a star. (T/F)\nAnswer: True</pre>' +
+    "<ul><li>Number the questions (1. 2. 3.) and letter the choices (A. B. C. or a) b) c)).</li>" +
+    "<li>Show the right answer with an <strong>Answer: B</strong> line, a <strong>*</strong> next to the choice, an <strong>answer key</strong> at the end (1. B, 2. True), or bold or highlight it in Word.</li>" +
+    "<li>For true/false, write True and False as the choices, or add (T/F) after the question.</li>" +
+    "<li>Add <strong>(2 points)</strong> after a question to change its points.</li>" +
+    "<li>In Excel or CSV, use columns: Question, Type, Option A, Option B, Option C, Option D, Answer, Points, Explanation. Download the template to start.</li></ul>" +
+    "<p>Up to 6 choices and one correct answer per question. You can fix anything before adding the questions.</p></div></details>";
+  function uploadPanel() {
+    return '<section class="card imp-panel" aria-labelledby="imp-up-h"><div class="card-head"><h2 class="h3" id="imp-up-h">📁 Upload a file</h2><button class="icon-btn" type="button" data-action="qz-panel" data-panel="" aria-label="Close upload">✕</button></div>' +
+      '<div class="drop"><input id="imp-file" type="file" accept=".docx,.pdf,.xlsx,.csv,.txt" aria-describedby="imp-file-hint"><span class="drop-icon" aria-hidden="true">📄</span><strong>Choose a file or drag it here</strong>' +
+        '<span id="imp-file-hint">Word (.docx), PDF, Excel (.xlsx), CSV or text · up to 10 MB</span></div>' +
+      '<p class="hint mt-8" id="imp-status" role="status"></p>' +
+      '<div class="notice notice-info mt-8">🔒 <span>The file is read on this device and isn\'t uploaded. Only the questions you add are saved. Don\'t include student names or grades in quiz files.</span></div>' +
+      '<div class="row mt-20"><button class="btn btn-outline btn-sm" type="button" data-action="imp-template">⬇ Download Excel/CSV template</button></div>' + FORMAT_HELP + "</section>";
+  }
+  function pastePanel() {
+    return '<section class="card imp-panel" aria-labelledby="imp-pa-h"><div class="card-head"><h2 class="h3" id="imp-pa-h">📋 Paste questions</h2><button class="icon-btn" type="button" data-action="qz-panel" data-panel="" aria-label="Close paste">✕</button></div>' +
+      '<label class="sr-only" for="imp-text">Questions</label><textarea class="input mono-ish" id="imp-text" rows="10" maxlength="200000" placeholder="1. What is 3 + 4?\nA. 6\nB. 7\nC. 8\nAnswer: B\n\n2. The sun is a star. (T/F)\nAnswer: True">' + esc(state.qzPaste || "") + "</textarea>" +
+      '<p class="hint">You can also paste rows copied from Excel or Google Sheets.</p>' +
+      '<div class="row mt-8"><button class="btn btn-primary" type="button" data-action="imp-paste">Find questions</button><span class="hint" id="imp-status" role="status"></span></div>' + FORMAT_HELP + "</section>";
+  }
+  const RV_STATUS = { error: ["✕", "Needs a fix"], warn: ["⚠", "Check this"], ok: ["✓", "Ready"] };
+  function importReviewHtml(imp) {
+    if (imp.failed) {
+      return '<section class="card imp-review" id="qz-import" aria-labelledby="imp-rv-h"><div class="card-head"><h2 class="h3" id="imp-rv-h">' + esc(imp.title) + "</h2>" +
+        '<button class="icon-btn" type="button" data-action="imp-cancel" aria-label="Close">✕</button></div><p>' + esc(imp.message) + "</p>" +
+        '<div class="row mt-8">' + (imp.canAi ? '<button class="btn btn-primary" type="button" data-action="imp-ai-read">🤖 Read it with AI</button>' : "") +
+        '<button class="btn btn-outline" type="button" data-action="qz-panel" data-panel="paste">📋 Paste the questions instead</button></div>' +
+        (imp.canAi ? '<p class="hint mt-8">The AI copies the questions and answers it finds. It never guesses an answer, and you check every question before publishing. Only the file is sent, not student information.</p>' : "") + "</section>";
+    }
+    const items = imp.items, inc = items.filter(function (x) { return x.include; });
+    const cnt = { error: 0, warn: 0, ok: 0 };
+    inc.forEach(function (x) { cnt[x.status]++; });
+    return '<section class="card imp-review" id="qz-import" aria-labelledby="imp-rv-h"><div class="card-head"><div><h2 class="h3" id="imp-rv-h">Review ' + items.length + " question" + (items.length === 1 ? "" : "s") + "</h2>" +
+        '<p class="hint">From ' + esc(imp.label) + ". Fix anything marked ✕, then add them to the quiz.</p></div>" +
+        '<button class="icon-btn" type="button" data-action="imp-cancel" aria-label="Cancel import">✕</button></div>' +
+      '<div class="rv-summary" id="rv-summary">' + rvSummary(cnt, inc.length) + "</div>" +
+      (imp.dropped ? '<div class="notice notice-warn mb-8">⚠ <span>Only the first 100 questions were kept (' + imp.dropped + " more were in the file). Make a second quiz for the rest.</span></div>" : "") +
+      (imp.ai ? '<div class="notice notice-info mb-8">🤖 <span>These questions were read by AI. Check each question and answer, and tick “I checked this question”.</span></div>' : "") +
+      '<div class="stack">' + items.map(reviewCardHtml).join("") + "</div>" +
+      (imp.unplaced && imp.unplaced.length ? '<details class="fmt-help mt-20"><summary>' + imp.unplaced.length + " line" + (imp.unplaced.length > 1 ? "s weren't" : " wasn't") + " used</summary><div><p class=\"hint\">Titles and instructions usually end up here. If a question is missing, add it by hand or fix the file.</p><ul class=\"unplaced\">" +
+        imp.unplaced.slice(0, 60).map(function (l) { return "<li>" + esc(l.slice(0, 200)) + "</li>"; }).join("") + (imp.unplaced.length > 60 ? "<li>…</li>" : "") + "</ul></div></details>" : "") +
+      '<div class="rv-foot"><button class="btn btn-primary" type="button" data-action="imp-add" id="rv-add">' + rvAddLabel(inc.length) + '</button><button class="btn btn-outline" type="button" data-action="imp-cancel">Cancel</button></div></section>';
+  }
+  function rvSummary(cnt, n) {
+    return '<span class="pill ok">✓ ' + cnt.ok + " ready</span>" + (cnt.warn ? '<span class="pill warn">⚠ ' + cnt.warn + " to check</span>" : "") + (cnt.error ? '<span class="pill bad">✕ ' + cnt.error + " to fix</span>" : "") +
+      (cnt.error || cnt.warn ? '<button class="link-btn" type="button" data-action="rv-next">Go to the next one</button>' : "") + (n === 0 ? '<span class="hint">No questions selected.</span>' : "");
+  }
+  function rvAddLabel(n) { return "Add " + n + " question" + (n === 1 ? "" : "s") + " to the quiz"; }
+  function reviewCardHtml(x, i) {
+    const opts = x.kind === "tf" ? ["True", "False"] : x.options;
+    const st = x.include ? x.status : "off";
+    return '<section class="rv-card st-' + st + '" data-r="' + i + '" aria-label="Imported question ' + (i + 1) + '">' +
+      '<div class="q-head"><label class="chip-check"><input type="checkbox" data-rf="include"' + (x.include ? " checked" : "") + "> Include</label><strong>Question " + (i + 1) + "</strong>" +
+        '<span class="rv-status" data-rv-status>' + (x.include ? RV_STATUS[x.status][0] + " " + RV_STATUS[x.status][1] : "Not included") + "</span>" + (x.ai_generated ? " " + aiBadge() : "") +
+        '<label class="sr-only" for="rk-' + i + '">Type</label><select class="input input-sm" id="rk-' + i + '" data-rf="kind" data-rv-restructure><option value="mcq"' + (x.kind === "mcq" ? " selected" : "") + '>Multiple choice</option><option value="tf"' + (x.kind === "tf" ? " selected" : "") + ">True/false</option></select>" +
+        '<label class="q-points">Points <input class="input input-sm" type="number" min="0.5" max="100" step="0.5" data-rf="points" value="' + esc(x.points) + '"></label></div>' +
+      '<ul class="rv-issues" data-rv-issues>' + issuesHtml(x.issues) + "</ul>" +
+      '<label class="sr-only" for="rp-' + i + '">Question</label><textarea class="input" id="rp-' + i + '" data-rf="prompt" rows="2" maxlength="1000">' + esc(x.prompt) + "</textarea>" +
+      '<fieldset class="q-options"><legend class="sr-only">Answer choices. Select the correct one.</legend>' +
+        opts.map(function (o, k) {
+          return '<div class="q-opt' + (x.correct_index === k ? " correct" : "") + '"><input type="radio" name="rc-' + i + '" value="' + k + '" data-rcorrect aria-label="Choice ' + (k + 1) + ' is correct"' + (x.correct_index === k ? " checked" : "") + ">" +
+            (x.kind === "tf" ? '<span class="q-tf">' + esc(o) + "</span>" : '<input class="input" data-ropt="' + k + '" maxlength="300" value="' + esc(o) + '" aria-label="Choice ' + (k + 1) + '">' +
+              '<button class="icon-btn" type="button" data-action="rv-opt-remove" data-i="' + i + '" data-k="' + k + '" aria-label="Remove choice ' + (k + 1) + '">✕</button>') + "</div>";
+        }).join("") +
+        (x.kind === "mcq" && opts.length < 6 ? '<button class="btn btn-ghost btn-sm" type="button" data-action="rv-opt-add" data-i="' + i + '">+ Add choice</button>' : "") +
+        (x.answerFrom ? '<span class="hint">Correct answer found in: ' + esc(x.answerFrom) + "." + (x.answerFrom === "bold or highlighted text" && !x.answerConfirmed ? ' <button class="link-btn" type="button" data-action="rv-confirm" data-i="' + i + '">It\'s right</button>' : "") + "</span>" : '<span class="hint">Select the circle next to the correct answer.</span>') +
+      "</fieldset>" +
+      '<label class="sr-only" for="rx-' + i + '">Explanation</label><textarea class="input" id="rx-' + i + '" data-rf="explanation" rows="1" maxlength="1000" placeholder="Explanation (optional)">' + esc(x.explanation) + "</textarea>" +
+      (x.ai_generated ? '<label class="toggle-row check-row"><input type="checkbox" data-rf="reviewed"' + (x.reviewed ? " checked" : "") + '><span><strong>I checked this question and its answer</strong><small>Read by AI. Make sure the question, choices and correct answer are right.</small></span></label>' : "") +
+      "</section>";
+  }
+  function issuesHtml(list) { return (list || []).map(function (t) { return '<li class="' + (t.level === "error" ? "is-error" : "is-warn") + '">' + (t.level === "error" ? "✕ " : "⚠ ") + esc(t.text) + "</li>"; }).join(""); }
+  function startReview(r, label, ai) {
+    const items = r.questions.map(function (x) {
+      return { include: true, kind: x.kind, prompt: x.prompt, options: x.kind === "tf" ? ["True", "False"] : x.options.slice(), correct_index: x.correct_index, points: x.points || 1, explanation: x.explanation || "",
+        answerFrom: x.answerFrom || null, answerError: x.answerError || null, ai_generated: !!ai, reviewed: false };
+    });
+    state.qzImport = { label: label, items: items, unplaced: r.unplaced || [], dropped: r.dropped || 0, ai: !!ai, text: r.text || "" };
+    recheckImport();
+  }
+  function recheckImport() {
+    const imp = state.qzImport; if (!imp || !imp.items) return;
+    window.SSCImport.check(imp.items, state.qz.questions.map(function (x) { return x.prompt; }));
+  }
+  function syncReview() {
+    const imp = state.qzImport, root = $("qz-import");
+    if (!imp || !imp.items || !root) return;
+    root.querySelectorAll(".rv-card").forEach(function (cardEl) {
+      const x = imp.items[Number(cardEl.dataset.r)]; if (!x) return;
+      x.include = cardEl.querySelector('[data-rf="include"]').checked;
+      const prompt = cardEl.querySelector('[data-rf="prompt"]').value, kind = cardEl.querySelector('[data-rf="kind"]').value;
+      x.prompt = prompt;
+      x.points = Number(cardEl.querySelector('[data-rf="points"]').value) || 0;
+      x.explanation = cardEl.querySelector('[data-rf="explanation"]').value;
+      const rv = cardEl.querySelector('[data-rf="reviewed"]'); if (rv) x.reviewed = rv.checked;
+      if (x.kind === "mcq") x.options = Array.from(cardEl.querySelectorAll("[data-ropt]")).map(function (el) { return el.value; });
+      const c = cardEl.querySelector("[data-rcorrect]:checked");
+      const ci = c ? Number(c.value) : -1;
+      if (ci !== x.correct_index) { x.correct_index = ci; x.answerError = null; x.answerConfirmed = true; }
+      if (kind !== x.kind) { x.kind = kind; x.answerError = null; if (kind === "tf") { x.options = ["True", "False"]; x.correct_index = -1; } else { x.options = ["", "", "", ""]; x.correct_index = -1; } }
+    });
+  }
+  // Update issue lists and counts without redrawing, so typing isn't interrupted.
+  function refreshReview() {
+    const imp = state.qzImport, root = $("qz-import");
+    if (!imp || !imp.items || !root) return;
+    recheckImport();
+    root.querySelectorAll(".rv-card").forEach(function (cardEl) {
+      const x = imp.items[Number(cardEl.dataset.r)];
+      cardEl.className = "rv-card st-" + (x.include ? x.status : "off");
+      cardEl.querySelector("[data-rv-status]").textContent = x.include ? RV_STATUS[x.status][0] + " " + RV_STATUS[x.status][1] : "Not included";
+      cardEl.querySelector("[data-rv-issues]").innerHTML = issuesHtml(x.issues);
+    });
+    const inc = imp.items.filter(function (x) { return x.include; }), cnt = { error: 0, warn: 0, ok: 0 };
+    inc.forEach(function (x) { cnt[x.status]++; });
+    $("rv-summary").innerHTML = rvSummary(cnt, inc.length);
+    $("rv-add").textContent = rvAddLabel(inc.length);
+  }
+  async function importFile(file) {
+    const status = $("imp-status");
+    if (status) status.textContent = "Reading " + file.name + "…";
+    let r;
+    try { r = await window.SSCImport.readFile(file); }
+    catch (e) {
+      if (status) status.textContent = "";
+      if (e.code === "pdf_unreadable") {
+        state.qzImport = { failed: true, title: "This PDF has no readable text", message: "It may be a scanned page or a photo. You can let the AI read it (PDFs up to 3 MB), or paste the questions.", canAi: file.size <= 3.3 * 1024 * 1024, file: file };
+        state.qzPanel = null; redrawEditor(); scrollToId("qz-import"); return;
+      }
+      throw e;
+    }
+    if (!r.questions.length) {
+      state.qzImport = { failed: true, title: "No questions found in " + file.name, message: "SmartShare looks for numbered questions with lettered choices, or a table with Question and Option columns. Open “How should my questions look?” for examples." + (r.text ? " You can also let the AI find the questions." : ""),
+        canAi: !!(r.text && r.text.length > 20) || (r.kind === "pdf" && file.size <= 3.3 * 1024 * 1024), file: r.kind === "pdf" ? file : null, text: r.text };
+      state.qzPanel = "upload"; redrawEditor(); scrollToId("qz-import"); return;
+    }
+    startReview(r, file.name + " (" + r.kindName + ")");
+    state.qzPanel = null; redrawEditor(); scrollToId("qz-import");
+  }
+  function scrollToId(id) { const el = $(id); if (el) { el.scrollIntoView({ block: "start" }); const h = el.querySelector("h2"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } } }
+  async function aiReadImport(btn) {
+    const imp = state.qzImport; if (!imp) return;
+    const body = { mode: "extract", level: state.qz.level || "middle", subject: state.qz.subject || "" };
+    if (imp.file) Object.assign(body, await readLessonFile(imp.file)); else if (imp.text) body.text = imp.text; else throw new Error("Nothing to read.");
+    btn.disabled = true; btn.textContent = "Reading… this can take a minute";
+    try {
+      try { await A.getUser(); } catch (e) {}
+      const r = await fetch("api/ai/quiz", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + A.session.access_token }, body: JSON.stringify(body) });
+      let data = {}; try { data = await r.json(); } catch (e) {}
+      if (!r.ok) throw new Error(data.error || "The AI couldn't read this file right now.");
+      startReview({ questions: data.questions.map(function (x) { return Object.assign({}, x, { answerFrom: x.correct_index >= 0 ? "the file (read by AI)" : null }); }), unplaced: [] }, (imp.file ? imp.file.name : "the file") + " (read by AI)", true);
+      redrawEditor(); scrollToId("qz-import");
+    } finally { if (document.body.contains(btn)) { btn.disabled = false; btn.textContent = "🤖 Read it with AI"; } }
+  }
+  function addImported() {
+    syncEditor();
+    const imp = state.qzImport;
+    recheckImport();
+    const inc = imp.items.filter(function (x) { return x.include; });
+    if (!inc.length) throw new Error("Tick “Include” on at least one question.");
+    const bad = inc.filter(function (x) { return x.status === "error"; });
+    if (bad.length) { const el = view.querySelector(".rv-card.st-error"); if (el) { el.scrollIntoView({ block: "center" }); const f = el.querySelector("textarea, input"); if (f) f.focus({ preventScroll: true }); } throw new Error(bad.length + " question" + (bad.length > 1 ? "s still need" : " still needs") + " a fix (✕). Fix " + (bad.length > 1 ? "them" : "it") + " or untick Include."); }
+    if (state.qz.questions.length + inc.length > 100) throw new Error("A quiz can have up to 100 questions. Untick some, or make a second quiz.");
+    state.qz.questions = state.qz.questions.filter(function (x) { return x.prompt.trim() || (x.kind === "mcq" && x.options.some(function (o) { return o.trim(); })); });
+    inc.forEach(function (x) {
+      const c = compactChoices(x);
+      state.qz.questions.push({ kind: x.kind, prompt: x.prompt.trim(), options: c.options, correct_index: c.correct_index, points: Number(x.points) || 1, explanation: x.explanation.trim(), ai_generated: !!x.ai_generated, reviewed: x.ai_generated ? !!x.reviewed : true });
+    });
+    state.qzImport = null;
+    redrawEditor(); scrollToId("qz-qsec");
+    toast(inc.length + " question" + (inc.length > 1 ? "s" : "") + " added");
   }
   function aiPanel(qz) {
     const g = state.qzGen || {};
@@ -2418,16 +2662,19 @@
       '<div class="notice notice-info mt-8">🔒 <span>Only the lesson material is sent to the AI service. Don\'t upload student work, names or grades. Every AI question must be checked by you before publishing.</span></div>' +
       '<div class="row mt-20"><button class="btn btn-primary" type="button" data-action="qz-generate">Generate questions</button><span class="hint" id="ai-status" role="status"></span></div></section>';
   }
-  function questionHtml(x, i) {
+  function questionHtml(x, i, issues) {
     const opts = x.kind === "tf" ? ["True", "False"] : x.options;
-    return '<section class="q-card' + (x.ai_generated && !x.reviewed ? " needs-check" : "") + '" data-q="' + i + '">' +
-      '<div class="q-head"><strong>Question ' + (i + 1) + "</strong>" + (x.ai_generated ? " " + aiBadge() : "") +
+    const hasErr = (issues || []).some(function (t) { return t.level === "error"; });
+    return '<section class="q-card' + (x.ai_generated && !x.reviewed ? " needs-check" : "") + (hasErr ? " has-error" : "") + '" data-q="' + i + '">' +
+      '<div class="q-head"><button class="drag-handle" type="button" data-drag="' + i + '" aria-label="Move question ' + (i + 1) + '. Drag, or press the up and down arrow keys." title="Drag to reorder">⠿</button><strong>Question ' + (i + 1) + "</strong>" + (x.ai_generated ? " " + aiBadge() : "") +
         '<label class="sr-only" for="qk-' + i + '">Type</label><select class="input input-sm" id="qk-' + i + '" data-f="kind" data-restructure><option value="mcq"' + (x.kind === "mcq" ? " selected" : "") + '>Multiple choice</option><option value="tf"' + (x.kind === "tf" ? " selected" : "") + ">True/false</option></select>" +
         '<label class="q-points">Points <input class="input input-sm" type="number" min="0.5" max="100" step="0.5" data-f="points" value="' + esc(x.points) + '"></label>' +
         '<span class="q-tools"><button class="icon-btn" type="button" data-action="qz-move" data-dir="-1" data-i="' + i + '" aria-label="Move question ' + (i + 1) + ' up"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
         '<button class="icon-btn" type="button" data-action="qz-move" data-dir="1" data-i="' + i + '" aria-label="Move question ' + (i + 1) + ' down">↓</button>' +
+        '<button class="icon-btn" type="button" data-action="qz-dup" data-i="' + i + '" aria-label="Duplicate question ' + (i + 1) + '" title="Duplicate">⧉</button>' +
         '<button class="icon-btn" type="button" data-action="qz-to-bank" data-i="' + i + '" aria-label="Save question ' + (i + 1) + ' to question bank" title="Save to question bank">☆</button>' +
-        '<button class="icon-btn" type="button" data-action="qz-remove" data-i="' + i + '" aria-label="Remove question ' + (i + 1) + '">✕</button></span></div>' +
+        '<button class="icon-btn" type="button" data-action="qz-remove" data-i="' + i + '" aria-label="Delete question ' + (i + 1) + '" title="Delete">🗑</button></span></div>' +
+      (issues && issues.length ? '<ul class="rv-issues">' + issuesHtml(issues.filter(function (t) { return t.level === "error" || /Same question/.test(t.text); })) + "</ul>" : "") +
       '<label class="sr-only" for="qp-' + i + '">Question ' + (i + 1) + '</label><textarea class="input" id="qp-' + i + '" data-f="prompt" rows="2" maxlength="1000" placeholder="Type the question">' + esc(x.prompt) + "</textarea>" +
       '<fieldset class="q-options"><legend class="sr-only">Answer options. Select the correct one.</legend>' +
         opts.map(function (o, k) {
@@ -2445,6 +2692,8 @@
   function syncEditor() {
     const root = $("qz-editor"), qz = state.qz;
     if (!root || !qz) return;
+    syncReview();
+    const pt = $("imp-text"); if (pt) state.qzPaste = pt.value;
     root.querySelectorAll("[data-s]").forEach(function (el) {
       const k = el.dataset.s;
       if (el.type === "checkbox") qz[k] = el.checked;
@@ -2482,6 +2731,16 @@
       shuffle_questions: qz.shuffle_questions, show_explanations: qz.show_explanations, show_answers: qz.show_answers, results_visibility: qz.results_visibility,
       assign_all: qz.assign_all, assignees: qz.assign_all ? [] : qz.assignees,
       questions: qz.questions.map(function (x) { return { kind: x.kind, prompt: x.prompt, options: x.kind === "tf" ? ["True", "False"] : x.options.map(function (o) { return o.trim(); }).filter(Boolean), correct_index: x.correct_index, points: x.points, explanation: x.explanation, ai_generated: x.ai_generated, reviewed: x.reviewed }; }) };
+  }
+  // Shows problems and returns false when a question can't be saved yet.
+  function blockOnProblems() {
+    state.qzTried = true;
+    const pr = editorProblems(state.qz);
+    if (!pr.shown) return true;
+    redrawEditor();
+    const el = view.querySelector(".q-card.has-error"); if (el) el.scrollIntoView({ block: "center" });
+    toast(pr.shown + " question" + (pr.shown > 1 ? "s need" : " needs") + " a fix first. Look for the red ✕ notes.");
+    return false;
   }
   async function saveQuiz() {
     syncEditor();
@@ -2537,7 +2796,7 @@
       if (!r.ok) throw new Error(data.error || "The AI generator couldn't answer right now.");
       const manual = state.qz.questions.filter(function (x) { return !x.ai_generated && x.prompt.trim(); }).length;
       state.qz.questions = state.qz.questions.filter(function (x) { return x.prompt.trim() || x.ai_generated; }).concat(data.questions);
-      state.qz.source = manual || state.qzMode === "hybrid" ? "hybrid" : "ai";
+      state.qz.source = manual ? "hybrid" : "ai";
       if (!state.qz.subject && g.subject) state.qz.subject = g.subject;
       if (!state.qz.level) state.qz.level = g.level;
       redrawEditor();
@@ -2825,7 +3084,48 @@
       case "qz-move": { syncEditor(); const i = Number(d.i), j = i + Number(d.dir), qs = state.qz.questions; if (j < 0 || j >= qs.length) return; const t = qs[i]; qs[i] = qs[j]; qs[j] = t; redrawEditor(); break; }
       case "qz-opt-add": syncEditor(); state.qz.questions[Number(d.i)].options.push(""); redrawEditor(); break;
       case "qz-opt-remove": { syncEditor(); const x = state.qz.questions[Number(d.i)], k = Number(d.k); x.options.splice(k, 1); if (x.correct_index === k) x.correct_index = -1; else if (x.correct_index > k) x.correct_index--; redrawEditor(); break; }
-      case "qz-show-ai": syncEditor(); state.qzShowAi = true; redrawEditor(); { const p = view.querySelector(".ai-panel"); if (p) p.scrollIntoView({ block: "start" }); } break;
+      case "qz-panel": {
+        syncEditor();
+        const pnl = d.panel;
+        if (pnl === "manual") { state.qzPanel = null; state.qz.questions.push(blankQuestion("mcq")); redrawEditor(); const cards = view.querySelectorAll(".q-card"); const last = cards[cards.length - 1]; if (last) { last.scrollIntoView({ block: "center" }); last.querySelector("textarea").focus({ preventScroll: true }); } break; }
+        state.qzPanel = state.qzPanel === pnl || !pnl ? null : pnl;
+        if (pnl === "paste" && state.qzImport && state.qzImport.failed) state.qzImport = null;
+        redrawEditor();
+        { const p = view.querySelector(".imp-panel, .ai-panel"); if (p) { p.scrollIntoView({ block: "start" }); const f = p.querySelector("#imp-file, #imp-text, #ai-text"); if (f) f.focus({ preventScroll: true }); } }
+        break;
+      }
+      case "imp-template": downloadCsv("smartshare-quiz-template.csv", window.SSCImport.TEMPLATE); break;
+      case "imp-paste": run(async function () {
+        syncEditor();
+        const text = ($("imp-text").value || "").trim();
+        if (!text) throw new Error("Paste your questions first.");
+        const r = window.SSCImport.parseText(text);
+        if (!r.questions.length) throw new Error("No questions found. Number each question and put each choice on its own line. See “How should my questions look?”.");
+        startReview(r, "pasted text"); state.qzPanel = null; state.qzPaste = "";
+        redrawEditor(); scrollToId("qz-import");
+      }); break;
+      case "imp-cancel": if (state.qzImport && state.qzImport.items && !confirm("Cancel this import? The questions found won't be added.")) return; syncEditor(); state.qzImport = null; redrawEditor(); break;
+      case "imp-add": run(async function () { addImported(); }); break;
+      case "imp-ai-read": run(function () { return aiReadImport(b); }); break;
+      case "rv-opt-add": syncEditor(); state.qzImport.items[Number(d.i)].options.push(""); recheckImport(); redrawEditor(); { const c = view.querySelector('.rv-card[data-r="' + d.i + '"]'); if (c) { const ins = c.querySelectorAll("[data-ropt]"); ins[ins.length - 1].focus(); } } break;
+      case "rv-opt-remove": { syncEditor(); const x = state.qzImport.items[Number(d.i)], k = Number(d.k); x.options.splice(k, 1); if (x.correct_index === k) x.correct_index = -1; else if (x.correct_index > k) x.correct_index--; recheckImport(); redrawEditor(); break; }
+      case "rv-confirm": syncEditor(); state.qzImport.items[Number(d.i)].answerConfirmed = true; recheckImport(); redrawEditor(); break;
+      case "rv-next": { const el = view.querySelector(".rv-card.st-error") || view.querySelector(".rv-card.st-warn"); if (el) { el.scrollIntoView({ block: "center" }); const f = el.querySelector("textarea"); if (f) f.focus({ preventScroll: true }); } break; }
+      case "qz-next-problem": { const el = view.querySelector(".q-card.has-error"); if (el) { el.scrollIntoView({ block: "center" }); const f = el.querySelector("textarea"); if (f) f.focus({ preventScroll: true }); } break; }
+      case "qz-dup": { syncEditor(); const i = Number(d.i), x = state.qz.questions[i]; state.qz.questions.splice(i + 1, 0, JSON.parse(JSON.stringify(x))); redrawEditor(); toast("Question duplicated"); break; }
+      case "qz-bank-all": syncEditor(); run(async function () {
+        const existing = await DB.select("question_bank", "select=prompt&limit=2000");
+        const have = {}; existing.forEach(function (b2) { have[b2.prompt.trim().toLowerCase()] = 1; });
+        const rows = [], skipped = { done: 0, dup: 0 };
+        state.qz.questions.forEach(function (x) {
+          const opts = x.kind === "tf" ? ["True", "False"] : x.options.map(function (o) { return o.trim(); }).filter(Boolean);
+          if (!x.prompt.trim() || x.correct_index < 0 || x.correct_index >= opts.length || opts.length < 2 || (x.ai_generated && !x.reviewed)) { skipped.done++; return; }
+          const k = x.prompt.trim().toLowerCase(); if (have[k]) { skipped.dup++; return; } have[k] = 1;
+          rows.push({ subject: state.qz.subject || "", level: state.qz.level || null, kind: x.kind, prompt: x.prompt.trim(), options: opts, correct_index: x.correct_index, points: x.points, explanation: x.explanation || "", ai_generated: !!x.ai_generated });
+        });
+        if (rows.length) await DB.insert("question_bank", rows);
+        toast("Saved " + rows.length + " to your question bank" + (skipped.dup ? " · " + skipped.dup + " already there" : "") + (skipped.done ? " · " + skipped.done + " unfinished or unchecked skipped" : ""));
+      }); break;
       case "qz-generate": run(function () { return generateQuestions(b); }); break;
       case "qz-bank-pick": syncEditor(); run(bankPicker); break;
       case "qz-to-bank": syncEditor(); run(async function () {
@@ -2837,13 +3137,15 @@
         toast("Saved to your question bank");
       }); break;
       case "qz-preview": syncEditor(); state.qzPreviewAns = false; openModal(previewHtml(state.qz, false)); break;
-      case "qz-save": run(async function () { await saveQuiz(); toast("Draft saved"); redrawEditor(); }); break;
+      case "qz-save": run(async function () { syncEditor(); if (!blockOnProblems()) return; await saveQuiz(); toast("Draft saved"); redrawEditor(); }); break;
       case "qz-publish": run(async function () {
         syncEditor();
         const qz = state.qz;
         if (!qz.circle_id) throw new Error("Choose a Study Circle first.");
         if (qz.publish_mode === "later" && !qz.publish_at) throw new Error("Choose when to publish.");
         if (!qz.questions.length) throw new Error("Add at least one question.");
+        if (state.qzImport && state.qzImport.items) throw new Error("Finish the import first: add the questions or cancel it.");
+        if (!blockOnProblems()) return;
         const unchecked = qz.questions.filter(function (x) { return x.ai_generated && !x.reviewed; }).length;
         if (unchecked) throw new Error("Check every AI-generated question first (" + unchecked + " left).");
         if (!confirm(qz.publish_mode === "later" ? "Schedule this quiz for " + fmt(qz.publish_at) + "?" : "Publish now? Students are notified and you can't edit questions after someone starts.")) return;
@@ -2872,10 +3174,10 @@
       case "bank-use": {
         const picked = Array.from(view.querySelectorAll("[data-bank-use]:checked")).map(function (el) { return state.bankRows[Number(el.dataset.bankUse)]; });
         if (!picked.length) { toast("Select questions first."); return; }
-        await openEditor("hybrid");
+        await openEditor("bank");
         state.qz.source = "manual";
         state.qz.questions = picked.map(function (b) { return { kind: b.kind, prompt: b.prompt, options: b.options.slice(), correct_index: b.correct_index, points: Number(b.points), explanation: b.explanation, ai_generated: b.ai_generated, reviewed: true }; });
-        state.qzShowAi = false;
+        state.qzPanel = null;
         break;
       }
       case "quiz-start": run(function () { return startQuizConfirm(d.id); }); break;
@@ -2888,11 +3190,83 @@
       e.target.closest(".card, form").querySelectorAll("[data-bank-text]").forEach(function (el) { el.hidden = v && el.dataset.bankText.indexOf(v) < 0; });
     }
   });
+  let issueTimer = null;
+  view.addEventListener("input", function (e) {
+    if (state.section !== "quizedit") return;
+    if (e.target.closest(".rv-card")) { syncReview(); refreshReview(); return; }
+    if (e.target.closest(".q-card")) { clearTimeout(issueTimer); issueTimer = setTimeout(refreshEditorIssues, 250); }
+  });
   view.addEventListener("change", function (e) {
     if (state.section !== "quizedit") return;
-    if (e.target.matches("[data-correct]")) { const card = e.target.closest(".q-card"); card.querySelectorAll(".q-opt").forEach(function (o) { o.classList.toggle("correct", o.contains(e.target)); }); }
+    if (e.target.id === "imp-file") {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      syncEditor();
+      importFile(f).catch(function (err) { const st = $("imp-status"); if (st) st.textContent = ""; toast(err.message || "That file couldn't be read."); });
+      e.target.value = "";
+      return;
+    }
+    if (e.target.closest(".rv-card")) {
+      if (e.target.matches("[data-rcorrect]")) { const c = e.target.closest(".rv-card"); c.querySelectorAll(".q-opt").forEach(function (o) { o.classList.toggle("correct", o.contains(e.target)); }); }
+      if (e.target.matches("[data-rv-restructure]")) { syncEditor(); recheckImport(); redrawEditor(); return; }
+      syncReview(); refreshReview(); return;
+    }
+    if (e.target.matches("[data-correct]")) { const card = e.target.closest(".q-card"); card.querySelectorAll(".q-opt").forEach(function (o) { o.classList.toggle("correct", o.contains(e.target)); }); refreshEditorIssues(); }
     if (e.target.matches("[data-f='reviewed']")) e.target.closest(".q-card").classList.toggle("needs-check", !e.target.checked);
     if (e.target.matches("[data-restructure]")) { syncEditor(); redrawEditor(); }
+  });
+  // Drag ⠿ to reorder questions: pointer events work with a mouse, a pen and touch.
+  let drag = null;
+  function moveQuestion(from, to) {
+    const qs = state.qz.questions;
+    if (to < 0 || to > qs.length || to === from || to === from + 1) return false;
+    const item = qs.splice(from, 1)[0];
+    qs.splice(to > from ? to - 1 : to, 0, item);
+    return true;
+  }
+  view.addEventListener("pointerdown", function (e) {
+    const h = e.target.closest("[data-drag]");
+    if (!h || state.section !== "quizedit" || (e.pointerType === "mouse" && e.button !== 0)) return;
+    e.preventDefault();
+    syncEditor();
+    drag = { from: Number(h.dataset.drag), to: null, id: e.pointerId, card: h.closest(".q-card"), y: e.clientY, moved: false };
+    try { h.setPointerCapture(e.pointerId); } catch (err) {}
+    drag.card.classList.add("dragging");
+    document.body.classList.add("is-dragging");
+  });
+  view.addEventListener("pointermove", function (e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (Math.abs(e.clientY - drag.y) > 4) drag.moved = true;
+    const cards = Array.from(view.querySelectorAll("#qz-questions > .q-card"));
+    let to = cards.length;
+    for (let k = 0; k < cards.length; k++) { const r = cards[k].getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { to = k; break; } }
+    drag.to = to;
+    cards.forEach(function (c, k) { c.classList.toggle("drop-before", k === to && to !== drag.from && to !== drag.from + 1); c.classList.toggle("drop-after", to === cards.length && k === cards.length - 1 && drag.from !== cards.length - 1); });
+    if (e.clientY < 70) window.scrollBy(0, -14); else if (e.clientY > window.innerHeight - 70) window.scrollBy(0, 14);
+  });
+  function endDrag(e) {
+    if (!drag || (e && e.pointerId !== drag.id)) return;
+    const d = drag; drag = null;
+    document.body.classList.remove("is-dragging");
+    view.querySelectorAll(".q-card").forEach(function (c) { c.classList.remove("dragging", "drop-before", "drop-after"); });
+    if (d.moved && d.to != null && e && e.type === "pointerup" && moveQuestion(d.from, d.to)) {
+      redrawEditor();
+      const n = d.to > d.from ? d.to : d.to + 1;
+      const h = view.querySelector('[data-drag="' + (n - 1) + '"]'); if (h) h.focus({ preventScroll: true });
+      toast("Moved to position " + n);
+    }
+  }
+  view.addEventListener("pointerup", endDrag);
+  view.addEventListener("pointercancel", endDrag);
+  view.addEventListener("keydown", function (e) {
+    const h = e.target.closest && e.target.closest("[data-drag]");
+    if (!h || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+    e.preventDefault(); syncEditor();
+    const i = Number(h.dataset.drag), j = e.key === "ArrowUp" ? i - 1 : i + 1, qs = state.qz.questions;
+    if (j < 0 || j >= qs.length) return;
+    const t = qs[i]; qs[i] = qs[j]; qs[j] = t;
+    redrawEditor();
+    const nh = view.querySelector('[data-drag="' + j + '"]'); if (nh) nh.focus();
+    toast("Moved to position " + (j + 1));
   });
   $("modal-body").addEventListener("change", function (e) {
     if (e.target.matches("[data-preview-answers]")) { $("modal-body").innerHTML = previewHtml(state.qz, e.target.checked); }

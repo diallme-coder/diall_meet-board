@@ -461,7 +461,7 @@ function aiTutor(req, res) {
 const QUIZ_BODY = 4_600_000; // a PDF of up to about 3.3 MB, base64 encoded
 const DIFFICULTY = { easy: "easy (recall and basic understanding)", medium: "medium (apply the ideas)", hard: "hard (multi-step reasoning, common misconceptions as distractors)" };
 
-function cleanQuestion(q) {
+function cleanQuestion(q, allowNoAnswer) {
   if (!q || typeof q !== "object") return null;
   const kind = q.kind === "tf" ? "tf" : q.kind === "mcq" ? "mcq" : null;
   const prompt = typeof q.prompt === "string" ? q.prompt.trim().slice(0, 1000) : "";
@@ -469,7 +469,7 @@ function cleanQuestion(q) {
   let options = kind === "tf" ? ["True", "False"] : (Array.isArray(q.options) ? q.options : []).map((o) => String(o).trim().slice(0, 300)).filter(Boolean).slice(0, 6);
   if (kind === "mcq" && options.length < 2) return null;
   let ci = Number.isInteger(q.correct_index) ? q.correct_index : (kind === "tf" && typeof q.answer === "boolean" ? (q.answer ? 0 : 1) : -1);
-  if (ci < 0 || ci >= options.length) return null;
+  if (ci < 0 || ci >= options.length) { if (!allowNoAnswer) return null; ci = -1; }
   return { kind, prompt, options, correct_index: ci, points: 1, explanation: typeof q.explanation === "string" ? q.explanation.trim().slice(0, 1000) : "", ai_generated: true, reviewed: false };
 }
 
@@ -489,12 +489,13 @@ function aiQuiz(req, res) {
     const level = AI_LEVELS.has(body.level) ? body.level : (LEVEL_NAMES[body.level] || "High school");
     const subject = typeof body.subject === "string" ? body.subject.trim().slice(0, 80) : "";
     const difficulty = DIFFICULTY[body.difficulty] ? body.difficulty : "medium";
-    const count = Math.max(1, Math.min(20, parseInt(body.count, 10) || 5));
+    const extract = body.mode === "extract";
+    const count = extract ? 100 : Math.max(1, Math.min(20, parseInt(body.count, 10) || 5));
     const types = Array.isArray(body.types) ? body.types.filter((t) => t === "mcq" || t === "tf") : ["mcq", "tf"];
     const text = typeof body.text === "string" ? body.text.trim().slice(0, 60000) : "";
     const pdf = typeof body.pdf_base64 === "string" && /^[A-Za-z0-9+/=]+$/.test(body.pdf_base64) ? body.pdf_base64 : "";
     if (!text && !pdf) return json(res, 400, { error: "Upload a lesson file or paste some lesson text first." });
-    if (text && text.length < 80 && !pdf) return json(res, 400, { error: "Add a bit more lesson material (at least a few sentences)." });
+    if (text && text.length < (extract ? 20 : 80) && !pdf) return json(res, 400, { error: extract ? "There isn't enough text to find questions in." : "Add a bit more lesson material (at least a few sentences)." });
 
     let gate;
     try {
@@ -514,7 +515,14 @@ function aiQuiz(req, res) {
         error: reason === "role" ? "Only professionals can generate quizzes." : reason === "limit" ? "You've reached today's AI limit. Try again tomorrow." : reason === "off" ? "AI features are turned off on this platform right now." : "Please sign in." });
     }
 
-    const instructions = [
+    const instructions = extract ? [
+      "The material is a quiz or worksheet written by a teacher. Copy its existing multiple-choice and true/false questions exactly as written, in order, up to 100.",
+      "Do not write new questions, do not reword questions or options, and do not fix the teacher's facts.",
+      "Take the correct answer only from the material: an answer key, an 'Answer:' line, or an answer marked as correct. If the material doesn't say which answer is correct, use correct_index -1. Never guess.",
+      "Copy an explanation only if the material gives one; otherwise use an empty string.",
+      "Skip questions of other types (open answer, matching, fill in the blank). Leave out any student names, grades or personal details.",
+      "Reply with JSON only, no other text: {\"questions\": [{\"kind\": \"mcq\" or \"tf\", \"prompt\": \"...\", \"options\": [\"...\"], \"correct_index\": 0, \"explanation\": \"\"}]}. For true/false use options [\"True\", \"False\"]."
+    ].join("\n") : [
       "Write " + count + " quiz questions for " + level.toLowerCase() + " students" + (subject ? " studying " + subject : "") + ", at " + DIFFICULTY[difficulty] + " difficulty.",
       "Use only facts from the lesson material provided. Do not invent facts that the material doesn't support.",
       "Question types allowed: " + (types.length === 1 ? (types[0] === "tf" ? "true/false only" : "multiple choice only") : "a mix of multiple choice (4 options, one correct) and true/false") + ".",
@@ -525,14 +533,15 @@ function aiQuiz(req, res) {
     ].join("\n");
     const content = [];
     if (pdf) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf } });
-    content.push({ type: "text", text: (text ? "Lesson material:\n<<<\n" + text + "\n>>>\n\n" : "") + instructions });
+    content.push({ type: "text", text: (text ? (extract ? "Quiz material:" : "Lesson material:") + "\n<<<\n" + text + "\n>>>\n\n" : "") + instructions });
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: AI_MODEL, max_tokens: 6000, system: "You write accurate school assessment questions from teaching material. You reply with JSON only.",
+        body: JSON.stringify({ model: AI_MODEL, max_tokens: extract ? 16000 : 6000,
+          system: extract ? "You copy quiz questions and answer keys out of teachers' documents faithfully. You never invent answers. You reply with JSON only." : "You write accurate school assessment questions from teaching material. You reply with JSON only.",
           messages: [{ role: "user", content }] }),
-        signal: AbortSignal.timeout(90000)
+        signal: AbortSignal.timeout(extract ? 150000 : 90000)
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) { console.warn("ai quiz provider error:", r.status, data && data.error && data.error.type); throw new Error("provider " + r.status); }
@@ -541,8 +550,8 @@ function aiQuiz(req, res) {
       if (a >= 0 && b > a) raw = raw.slice(a, b + 1);
       let parsed = {};
       try { parsed = JSON.parse(raw); } catch (e) { parsed = {}; }
-      const questions = (Array.isArray(parsed.questions) ? parsed.questions : []).map(cleanQuestion).filter(Boolean).slice(0, count);
-      if (!questions.length) return json(res, 502, { error: "The AI couldn't write questions from that material. Try clearer lesson text." });
+      const questions = (Array.isArray(parsed.questions) ? parsed.questions : []).map((x) => cleanQuestion(x, extract)).filter(Boolean).slice(0, count);
+      if (!questions.length) return json(res, 502, { error: extract ? "No multiple-choice or true/false questions were found in that file." : "The AI couldn't write questions from that material. Try clearer lesson text." });
       return json(res, 200, { questions, remaining: typeof gate.remaining === "number" ? gate.remaining : null });
     } catch (e) {
       return json(res, 502, { error: "The AI generator couldn't answer right now. Please try again." });
