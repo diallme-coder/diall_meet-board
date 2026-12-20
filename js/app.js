@@ -30,9 +30,9 @@
     // Elementary-school children: fewer, friendlier items.
     student_kid: [["home", "My day"], ["lessons", "My lessons"], ["circles", "My groups"], ["assignments", "My work"], ["quizzes", "My quizzes"], ["grades", "My grades"], ["homework", "Homework"], ["ai", "Homework helper"], ["progress", "My progress"], ["family", "My parents"]],
     parent: [["home", "Overview"], ["calendar", "Calendar"], ["children", "My children"], ["circles", "Study Circles"], ["messages", "Messages"], ["progress", "Progress"], ["grades", "Grades"], ["payments", "Payments"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
-    tutor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["quizzes", "Quiz center"], ["bank", "Question bank"], ["gradebook", "Gradebook"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["messages", "Circle messages"], ["payments", "Invoices & payments"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
-    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["audit", "Audit log"]],
-    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["subscriptions", "Plans & subscriptions"], ["security", "Security"], ["settings", "Platform settings"], ["audit", "Audit log"]],
+    tutor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["quizzes", "Quiz center"], ["bank", "Question bank"], ["gradebook", "Gradebook"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["messages", "Circle messages"], ["payments", "Invoices & payments"], ["announcements", "Announcements"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
+    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["security", "Security Center"], ["audit", "Audit log"]],
+    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["subscriptions", "Plans & subscriptions"], ["security", "Security Center"], ["settings", "Platform settings"], ["audit", "Audit log"]],
     applicant: [["home", "Application status"]],
     none: [["home", "Overview"], ["apply", "Become a professional"]]
   };
@@ -84,12 +84,26 @@
       if (!parentsOf().length || needsConsent()) return MENUS.student_locked;
       return MENUS[levelFor(state.profile) === "elementary" ? "student_kid" : "student_minor"];
     }
+    // Admins see only the tools in their assigned scopes (when scopes are switched on).
+    if (role === "admin" && state.sec && state.sec.scopes_enforced) {
+      const need = { users: "users", approvals: "users", support: "support", reports: "reports", operations: "reports", security: "security", audit: "security" };
+      return MENUS.admin.filter(function (m) { return !need[m[0]] || (state.sec.admin_scopes || []).indexOf(need[m[0]]) >= 0; });
+    }
     return MENUS[role];
   }
   function toast(msg) { SSC.toast(msg); }
+  // Privileged actions may ask for a fresh passkey check (error hint "stepup"): confirm, then try once more.
   async function act(fn, okMsg) {
     try { await fn(); if (okMsg) toast(okMsg); return true; }
-    catch (err) { toast(err.message || "Something went wrong."); return false; }
+    catch (err) {
+      if (err && err.hint === "stepup" && window.SSCPasskeys) {
+        try {
+          if (await window.SSCPasskeys.stepUp(err.message)) { await fn(); if (okMsg) toast(okMsg); return true; }
+          return false;
+        } catch (e2) { toast(e2.message || "Something went wrong."); return false; }
+      }
+      toast(err.message || "Something went wrong."); return false;
+    }
   }
   async function names(ids) {
     ids = Array.from(new Set(ids.filter(Boolean)));
@@ -150,6 +164,7 @@
     state.pendingApp = apps.find(function (a) { return a.status === "pending"; }) || null;
     state.family = (has("parent") || has("student")) ? await DB.rpc("my_family", {}).catch(function () { return []; }) : [];
     state.privacy = (has("parent") || has("student")) ? await DB.rpc("family_privacy", {}).catch(function () { return []; }) : [];
+    state.sec = await DB.rpc("my_security_state", {}).catch(function () { return {}; }) || {};
     await loadSettings();
     const name = state.profile.full_name || state.me.email;
     $("user-chip").innerHTML = '<span class="avatar" aria-hidden="true">' + esc(initials(name)) + '</span><span class="u-text">' + esc(name) + "</span>";
@@ -178,12 +193,13 @@
   function route() {
     const parts = location.hash.replace(/^#/, "").split("/");
     let role = parts[0], section = parts[1] || "home";
+    state.sub = (role === "account" || role === "notifications" ? parts[1] : parts[2]) || "";
     if (role === "account" || role === "notifications") { state.role = state.role || state.available[0]; section = role; }
     else {
       if (state.available.indexOf(role) < 0) role = state.available[0];
       state.role = role;
       const menu = menuFor(role);
-      const hidden = { tutor: ["quizedit", "quizresults"], student: ["takequiz"] }[role] || [];
+      const hidden = { tutor: ["quizedit", "quizresults", "asgedit"], student: ["takequiz"] }[role] || [];
       if (section !== "support" && hidden.indexOf(section) < 0 && !menu.some(function (m) { return m[0] === section; })) section = "home";
     }
     state.section = section;
@@ -200,7 +216,7 @@
       const cur = { quizedit: "quizzes", quizresults: "quizzes", takequiz: "quizzes" }[state.section] || state.section;
       return '<li><a href="#' + r + "/" + m[0] + '"' + (cur === m[0] ? ' aria-current="page"' : "") + ">" + esc(m[1]) + "</a></li>";
     }).join("") +
-      '<li class="sep" role="separator"></li>' +
+      '<li class="sep" aria-hidden="true"></li>' +
       (isStaff() && (r === "admin" || r === "super_admin") ? "" : '<li><a href="#' + r + '/support"' + (state.section === "support" ? ' aria-current="page"' : "") + ">Help &amp; support</a></li>") +
       '<li><a href="#notifications"' + (state.section === "notifications" ? ' aria-current="page"' : "") + ">Notifications</a></li>" +
       '<li><a href="#account"' + (state.section === "account" ? ' aria-current="page"' : "") + ">Account &amp; security</a></li>" +
@@ -212,24 +228,48 @@
     document.title = (state.section === "account" ? "Account" : state.section === "notifications" ? "Notifications" : ROLE_INFO[state.role].label) + " — SmartShare Classroom";
     try {
       if (state.profile.status === "suspended") { view.innerHTML = suspended(); return; }
-      const fn = state.section === "account" || state.section === "notifications" ? sections[state.section] : (sections[state.role + "." + state.section] || sections[state.section]);
+      let fn = state.section === "account" || state.section === "notifications" ? sections[state.section] : (sections[state.role + "." + state.section] || sections[state.section]);
+      // Professionals must use two-factor once the platform requires it; their tools are locked until they verify.
+      if (state.role === "tutor" && state.sec && state.sec.tutor_needs_mfa && A.aal() !== "aal2") fn = function () { return head(ROLE_INFO.tutor.label) + mfaGate(true); };
       const ann = state.settings && state.settings.announcement;
-      view.innerHTML = (ann ? '<div class="notice notice-info announce" role="status">📣 <span>' + esc(ann) + "</span></div>" : "") + (fn ? await fn() : empty("Nothing here yet."));
+      const unverified = state.sec && state.sec.email_required && !state.sec.email_verified;
+      const html = fn ? await fn() : empty("Nothing here yet.");
+      view.innerHTML = crumbs() + (ann ? '<div class="notice notice-info announce" role="status">📣 <span>' + esc(ann) + "</span></div>" : "") +
+        (unverified ? '<div class="notice notice-warn mb-20" role="status">✉️ <span>Confirm your email address to use SmartShare. We sent you a link; check your inbox, then sign in again.</span></div>' : "") + html;
     } catch (err) {
-      view.innerHTML = '<div class="card"><h1 class="h3">Couldn\'t load this page</h1><p>' + esc(err.message) + "</p></div>";
+      view.innerHTML = crumbs() + '<div class="card"><h1 class="h3">Couldn\'t load this page</h1><p>' + esc(err.message) + "</p></div>";
     }
+    hooks.afterRender.forEach(function (h) { try { h(view, state); } catch (e) { console.warn(e); } });
     const h = view.querySelector("h1");
     if (h) h.focus();
+    if (state.sub) { const t = document.getElementById("sec-" + state.sub); if (t) t.scrollIntoView({ block: "start" }); }
+  }
+  // Where you are: dashboard › page. The last step is the current page.
+  function sectionLabel() {
+    if (state.section === "account") return "Account & security";
+    if (state.section === "notifications") return "Notifications";
+    if (state.section === "support") return "Help & support";
+    const alias = { quizedit: "quizzes", quizresults: "quizzes", takequiz: "quizzes", asgedit: "assignments" }[state.section] || state.section;
+    const m = (menuFor(state.role) || []).find(function (x) { return x[0] === alias; });
+    const sub = { quizedit: "Edit quiz", quizresults: "Results", takequiz: "Take quiz", asgedit: "Draft" }[state.section];
+    return (m ? m[1] : "Overview") + (sub ? " › " + sub : "");
+  }
+  function crumbs() {
+    const parts = sectionLabel().split(" › ");
+    const base = state.section === "home" ? [] : [['<a href="#' + state.role + '/home">' + esc(ROLE_INFO[state.role].label) + "</a>"]];
+    const items = (state.section === "home" ? [esc(ROLE_INFO[state.role].label)] : []).concat(base.map(function (x) { return x[0]; }), parts.map(esc));
+    return '<nav class="crumbs" aria-label="Breadcrumb"><ol>' + items.map(function (x, i) { return "<li" + (i === items.length - 1 ? ' aria-current="page"' : "") + ">" + x + "</li>"; }).join("") +
+      '</ol><button class="btn btn-ghost btn-sm help-btn" type="button" data-help aria-haspopup="dialog">? Help on this page</button></nav>';
   }
   function rerender() { render(); }
 
   function suspended() {
     return head("Account suspended") + '<div class="card gate"><p class="mb-0">Your account is suspended, so you can\'t use SmartShare right now. If you think this is a mistake, contact your school or organization\'s administrator.</p></div>';
   }
-  function mfaGate() {
+  function mfaGate(tutor) {
     const enrolled = !!A.verifiedFactor();
     return '<div class="card gate"><h2 class="h3">Two-factor authentication required</h2>' +
-      "<p>Administrator tools only work after you verify with two-factor authentication. This protects every user's account if your password is ever stolen.</p>" +
+      "<p>" + (tutor ? "Professional tools" : "Administrator tools") + " only work after you verify with two-factor authentication. This protects your students' information if your password is ever stolen.</p>" +
       (enrolled ? '<button class="btn btn-primary" type="button" data-action="mfa-verify">Verify now</button>'
                 : '<a class="btn btn-primary" href="#account">Set up two-factor authentication</a>') + "</div>";
   }
@@ -1438,7 +1478,9 @@
         break;
       case "open-file":
         await act(async function () {
-          const url = await ST.signedUrl(d.bucket, d.path, 120);
+          // A 60-second link; files a browser could run or render oddly are downloaded instead of opened.
+          const viewable = /\.(pdf|png|jpe?g|webp|mp4|webm|mp3)$/i.test(d.path);
+          const url = await ST.signedUrl(d.bucket, d.path, 60, !viewable);
           window.open(url, "_blank", "noopener");
         });
         break;
@@ -1620,7 +1662,7 @@
       if (!file) throw new Error("Choose a file.");
       if (file.size > 10 * 1024 * 1024) throw new Error("Files must be 10 MB or smaller.");
       const path = state.me.id + "/" + uuid() + "-" + safeFileName(file.name);
-      await ST.upload("homework", path, file);
+      const upRes = await ST.upload("homework", path, file);
       try {
         const row = { title: f.title.trim().slice(0, 120), note: (f.note || "").slice(0, 2000), file_path: path, file_name: file.name.slice(0, 200) };
         if (f.tutor_id) row.tutor_id = f.tutor_id;
@@ -1628,7 +1670,7 @@
         await DB.insert("homework", row);
       } catch (err) { await ST.remove("homework", path).catch(function () {}); throw err; }
       if (f.assignment_id) closeModal();
-      toast(f.assignment_id ? "Submitted" : "Homework uploaded"); rerender();
+      toast((f.assignment_id ? "Submitted" : "Homework uploaded") + (upRes.status === "clean" ? ". Virus check passed." : ".")); rerender();
     },
     propose: async function (f) {
       await DB.rpc("propose_reschedule", { _lesson: f.id, _starts_at: new Date(f.starts_at).toISOString() });
@@ -3148,8 +3190,10 @@
         if (!blockOnProblems()) return;
         const unchecked = qz.questions.filter(function (x) { return x.ai_generated && !x.reviewed; }).length;
         if (unchecked) throw new Error("Check every AI-generated question first (" + unchecked + " left).");
-        if (!confirm(qz.publish_mode === "later" ? "Schedule this quiz for " + fmt(qz.publish_at) + "?" : "Publish now? Students are notified and you can't edit questions after someone starts.")) return;
         const id = await saveQuiz();
+        // Final check (answer key, reviewed AI questions, recipients, deadline), quiz or exam, then publish.
+        if (window.SSCPublish) { if (!(await window.SSCPublish.reviewQuiz(id, qz))) return; }
+        else if (!confirm(qz.publish_mode === "later" ? "Schedule this quiz for " + fmt(qz.publish_at) + "?" : "Publish now? Students are notified and you can't edit questions after someone starts.")) return;
         await DB.rpc("publish_quiz", { _quiz: id, _publish_at: qz.publish_mode === "later" ? qz.publish_at : null });
         state.qz = null; toast(qz.publish_mode === "later" ? "Quiz scheduled" : "Quiz published"); location.hash = "#tutor/quizzes";
       }); break;
@@ -3297,5 +3341,27 @@
     }
   });
 
-  boot();
+  view.addEventListener("click", function (e) {
+    if (e.target.closest("[data-help]") && window.SSCShell) window.SSCShell.help();
+  });
+
+  // Other scripts (navigation, security, publishing) add sections, actions and forms here before the first render.
+  const hooks = { afterRender: [], actions: {} };
+  view.addEventListener("click", function (e) {
+    const b = e.target.closest("[data-action]");
+    if (b && hooks.actions[b.dataset.action]) hooks.actions[b.dataset.action](b, b.dataset);
+  });
+  $("modal-body").addEventListener("click", function (e) {
+    const b = e.target.closest("[data-action]");
+    if (b && hooks.actions[b.dataset.action]) hooks.actions[b.dataset.action](b, b.dataset);
+  });
+  window.SSCApp = {
+    sections: sections, FORMS: FORMS, hooks: hooks, state: state, ROLE_INFO: ROLE_INFO, LEVELS: LEVELS,
+    menuFor: menuFor, has: has, isStaff: isStaff, isSuper: isSuper, canHost: canHost, isMinor: isMinor,
+    head: head, card: card, empty: empty, pill: pill, stat: stat, fmt: fmt, fmtDay: fmtDay, names: names, esc: esc,
+    openModal: openModal, closeModal: closeModal, rerender: rerender, route: route, toast: toast, act: act,
+    staffGuard: staffGuard, circles: circles, uuid: uuid, safeFileName: safeFileName, sectionLabel: sectionLabel,
+    reloadSecurity: async function () { state.sec = await DB.rpc("my_security_state", {}).catch(function () { return {}; }) || {}; }
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
 })();

@@ -184,3 +184,12 @@
 .tile-observer { position: absolute; top: 10px; left: 10px; background: rgba(255, 245, 224, .95); color: #5c3900; font-size: .78rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
 .ctl[aria-disabled="true"] { opacity: .5; }
 body.is-observer #board { pointer-events: none; } body.is-observer .board-toolbar { display: none; }
+
+/* Waiting room, recording consent */
+.waiting-panel { position: fixed; right: 16px; top: 76px; z-index: 50; width: min(340px, calc(100vw - 32px)); background: var(--white); color: var(--text); border-radius: var(--radius); box-shadow: var(--shadow); padding: 12px 14px; }
+.waiting-panel ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.waiting-panel li { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.consent-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-weight: 600; cursor: pointer; }
+.spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; margin-right: 6px; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-right-color: currentColor; opacity: .6; } }

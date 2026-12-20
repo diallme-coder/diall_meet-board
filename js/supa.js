@@ -37,7 +37,7 @@
   }
 
   class ApiError extends Error {
-    constructor(message, status, code) { super(message); this.status = status; this.code = code; }
+    constructor(message, status, code, hint) { super(message); this.status = status; this.code = code; this.hint = hint; }
   }
   function friendly(body, status) {
     const raw = (body && (body.msg || body.message || body.error_description || body.error || body.hint)) || ("Request failed (" + status + ")");
@@ -53,7 +53,7 @@
       same_password: "Your new password must be different from the old one.",
       "42501": raw
     };
-    return new ApiError(map[code] || raw, status, code);
+    return new ApiError(map[code] || raw, status, code, body && body.hint);
   }
 
   async function request(path, opts) {
@@ -91,6 +91,38 @@
     return refreshing;
   }
 
+  // Our own server (Render). Sign-in, passkeys and uploads go straight to it so its rate limits see the
+  // real network and large files skip the Vercel rewrite. Same origin when the site is served by it.
+  let cfgPromise = null;
+  function serverConfig() {
+    if (!cfgPromise) cfgPromise = fetch("api/config", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+    return cfgPromise;
+  }
+  async function apiBase() {
+    const c = await serverConfig();
+    return c.apiOrigin && /^https:\/\/[a-z0-9.-]+$/i.test(c.apiOrigin) ? c.apiOrigin : location.origin;
+  }
+  async function serverCall(path, opts) {
+    opts = opts || {};
+    const headers = Object.assign({}, opts.headers || {});
+    if (opts.json !== undefined) headers["Content-Type"] = "application/json";
+    if (opts.auth !== false) { const t = await accessToken(); if (t) headers.Authorization = "Bearer " + t; }
+    const res = await fetch((await apiBase()) + path, { method: opts.method || "POST", headers: headers, body: opts.json !== undefined ? JSON.stringify(opts.json) : opts.body, credentials: "omit" });
+    let body = null; try { body = await res.json(); } catch (e) {}
+    if (!res.ok) { const e = new ApiError((body && body.error) || ("Request failed (" + res.status + ")"), res.status, body && body.reason); e.body = body; throw e; }
+    return body;
+  }
+  function deviceId() {
+    let d = null;
+    try { d = localStorage.getItem("ssc.device"); } catch (e) {}
+    if (!d || !/^[A-Za-z0-9_-]{16,64}$/.test(d)) {
+      const b = new Uint8Array(18); crypto.getRandomValues(b);
+      d = btoa(String.fromCharCode.apply(null, b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      try { localStorage.setItem("ssc.device", d); } catch (e) {}
+    }
+    return d;
+  }
+
   const here = function (page) { return new URL(page, location.href).href.split("#")[0]; };
 
   const auth = {
@@ -107,9 +139,16 @@
       if (s) persist(s);
       return { session: s, user: r.body && (r.body.user || r.body) };
     },
+    // Through our server, which applies lockouts and new-device alerts. Only if no server answers at all
+    // (a static preview without the API) does it fall back to Supabase directly.
     signIn: async function (email, password) {
-      const r = await request("/auth/v1/token?grant_type=password", { auth: false, json: { email: email, password: password } });
-      persist(toSession(r.body));
+      let body;
+      try { body = await serverCall("/api/auth/sign-in", { auth: false, json: { email: email, password: password, device: deviceId() } }); }
+      catch (e) {
+        if (e.status !== 404 && !(e instanceof TypeError)) throw e;
+        body = (await request("/auth/v1/token?grant_type=password", { auth: false, json: { email: email, password: password } })).body;
+      }
+      persist(toSession(body));
       return session;
     },
     googleUrl: function (redirectPage) {
@@ -211,14 +250,24 @@
 
   // ----- Storage (private buckets) -----
   const storage = {
+    // Uploads pass through our server: real file type, active content and a virus scan are checked
+    // before the file is stored. Returns { path, status: "clean" | "pending" }.
     upload: async function (bucket, path, file) {
-      await request("/storage/v1/object/" + bucket + "/" + path.split("/").map(encodeURIComponent).join("/"),
-        { method: "POST", body: file, headers: { "Content-Type": file.type || "application/octet-stream", "x-upsert": "false" } });
-      return path;
+      try {
+        const r = await serverCall("/api/files/upload?bucket=" + encodeURIComponent(bucket) + "&path=" + encodeURIComponent(path), { body: file, headers: { "Content-Type": "application/octet-stream" } });
+        return { path: r.path, status: r.status };
+      } catch (e) {
+        if (e.status !== 404) throw e;
+        // No upload server here (local static preview): store directly; the file stays unscanned ("pending").
+        await request("/storage/v1/object/" + bucket + "/" + path.split("/").map(encodeURIComponent).join("/"),
+          { method: "POST", body: file, headers: { "Content-Type": file.type || "application/octet-stream", "x-upsert": "false" } });
+        return { path: path, status: "pending" };
+      }
     },
-    signedUrl: async function (bucket, path, seconds) {
-      const r = await request("/storage/v1/object/sign/" + bucket + "/" + path.split("/").map(encodeURIComponent).join("/"), { json: { expiresIn: seconds || 120 } });
-      return URL_ + "/storage/v1" + r.body.signedURL;
+    // Short-lived link (60 s by default). download=true makes the browser save the file instead of opening it.
+    signedUrl: async function (bucket, path, seconds, download) {
+      const r = await request("/storage/v1/object/sign/" + bucket + "/" + path.split("/").map(encodeURIComponent).join("/"), { json: { expiresIn: seconds || 60 } });
+      return URL_ + "/storage/v1" + r.body.signedURL + (download ? "&download=" + encodeURIComponent(String(path).split("/").pop()) : "");
     },
     remove: function (bucket, path) {
       return request("/storage/v1/object/" + bucket, { method: "DELETE", json: { prefixes: [path] } });
@@ -229,4 +278,5 @@
   window.SSCDB = db;
   window.SSCStorage = storage;
   window.SSCApiError = ApiError;
+  window.SSCServer = { call: serverCall, config: serverConfig, base: apiBase };
 })();

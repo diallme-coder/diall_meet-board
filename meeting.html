@@ -56,6 +56,10 @@
             </div>
             <p class="notice notice-info" id="lobby-observer" hidden>👀 You're joining as an observer. Your microphone and camera stay off, and everyone in the session sees that you're watching. You can ask the professional for permission to speak.</p>
             <p class="locked-note" id="lobby-locked" role="alert" hidden></p>
+            <div class="notice notice-info" id="lobby-consent" hidden>
+              <p class="mb-0">🔴 The host may record this meeting. A recording is kept only if everyone agrees.</p>
+              <label class="consent-row"><input type="checkbox" id="consent-check"> I agree to be recorded in this meeting</label>
+            </div>
             <div class="row">
               <button class="btn btn-primary" type="submit">Join meeting</button>
               <button class="btn btn-outline" type="button" id="copy-link-lobby">Copy invite link</button>

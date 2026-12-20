@@ -329,11 +329,11 @@
       if (LK.room) { try { LK.room.disconnect(); } catch (e) {} }
       LK.room = null;
     },
-    permit: async function (identity, allow) {
+    permit: async function (identity, allow, kind) {
       const A = window.SSCAuth;
       const headers = { "Content-Type": "application/json" };
       if (A && A.session) headers.Authorization = "Bearer " + A.session.access_token;
-      const r = await fetch("api/livekit/permit", { method: "POST", headers: headers, credentials: "same-origin", body: JSON.stringify({ room: code, identity: identity, allow: allow }) });
+      const r = await fetch("api/livekit/permit", { method: "POST", headers: headers, credentials: "same-origin", body: JSON.stringify({ room: code, identity: identity, allow: allow, kind: kind || "mic" }) });
       let b = {}; try { b = await r.json(); } catch (e) {}
       if (!r.ok) throw new Error(b.error || "Couldn't change that.");
     }
@@ -485,6 +485,7 @@
   // ---------- Meeting access (checked by the server against the database) ----------
   // access.status: "open" (quick room), "allowed" (host/invited), "signin" or "denied".
   let access = { status: "open", title: null };
+  let waitTimer = null;
   async function fetchTicket() {
     const headers = { "Content-Type": "application/json" };
     const A = window.SSCAuth;
@@ -512,6 +513,8 @@
     if (access.status === "signin") html = 'This is a private meeting. <a href="auth.html?next=' + next + '">Sign in</a> with an invited account to join.';
     else if (access.status === "denied" && watching) text = "Watch Live is only for verified parents of a student in this lesson or Study Circle.";
     else if (access.status === "signin" && watching) html = 'Sign in with your parent account to watch. <a href="auth.html?next=' + next + '">Sign in</a>';
+    else if (access.status === "waiting") html = '<span class="spinner" aria-hidden="true"></span> Waiting for the host to let you in. Keep this page open; it updates by itself.';
+    else if (access.status === "denied" && access.reason === "host") text = "The host didn't let you into this meeting.";
     else if (access.status === "denied" && access.reason === "minor") text = "Students under 18 can join only their Study Circles and lessons. Open your dashboard to find them.";
     else if (access.status === "denied" && access.reason === "parent") text = "Your parent hasn't approved this meeting yet, or meetings are turned off in your parental settings.";
     else if (access.status === "denied") text = "This is a private meeting and your account isn't invited. Ask the host to invite you.";
@@ -519,6 +522,16 @@
     msg.hidden = !(text || html);
     if (html) msg.innerHTML = html; else msg.textContent = text;
     joinBtn.disabled = !!(text || html);
+    msg.setAttribute("role", access.status === "waiting" ? "status" : "alert");
+    clearTimeout(waitTimer);
+    if (access.status === "waiting") waitTimer = setTimeout(checkAccess, 5000);
+    // Recording needs everyone's agreement; the lobby asks before anyone joins.
+    const rec = access.meeting && access.meeting.recording === "consent";
+    const box = $("lobby-consent");
+    if (box) {
+      box.hidden = !rec || access.host;
+      if (rec && !access.host) $("consent-check").checked = !!access.meeting.consented;
+    }
     if (access.observer) {
       me.observer = true;
       $("lobby-observer").hidden = false;
@@ -545,6 +558,7 @@
       SSC.toast(key === "microphone" ? "Ask to speak first. The professional can allow it." : "Observers can watch but can't share.");
       return true;
     }
+    if (key === "screen" && !access.host && access.meeting && access.meeting.screenShare === "host" && !me.screenAllowed) { SSC.toast("Only the host can share a screen in this meeting. Ask them to let you present."); return true; }
     if (access.perms && access.perms[key] === false) { SSC.toast(label + " is turned off by your parent."); return true; }
     return false;
   }
@@ -949,6 +963,7 @@
           (p.me ? "" : " · " + esc(p.conn === "connected" ? (p.route === "server" ? "connected" : p.route === "relay" ? "connected via relay" : "connected directly") : p.relay ? "chat only (network blocks video)" : "connecting")) +
           (p.wantsToSpeak && !p.canSpeak ? " · asks to speak" : "") + "</span></span>" +
           (!p.me && p.observer && access.host && LK.room ? '<button type="button" class="btn btn-outline btn-sm p-permit" data-permit="' + esc(p.id) + '" data-allow="' + (p.canSpeak ? "0" : "1") + '">' + (p.canSpeak ? "Mute" : "Let speak") + "</button>" : "") +
+          (!p.me && !p.observer && access.host && LK.room && access.meeting && access.meeting.screenShare === "host" ? '<button type="button" class="btn btn-outline btn-sm p-permit" data-permit="' + esc(p.id) + '" data-kind="screen" data-allow="' + (p.canShare ? "0" : "1") + '">' + (p.canShare ? "Stop their sharing" : "Let present") + "</button>" : "") +
         '<span class="p-icons">' +
           (p.hand ? '<span title="Hand raised">✋<span class="sr-only">Hand raised</span></span>' : "") +
           (p.sharing ? icon("i-screen") + '<span class="sr-only">Presenting</span>' : "") +
@@ -1295,6 +1310,37 @@
     ["audio", "video", "screen"].forEach(stopTrack);
   });
 
+  // ---------- Waiting room (host) ----------
+  // People waiting are listed for the host, who lets each one in or not. The database keeps the decision.
+  let waitPoll = null;
+  function startWaitingPanel() {
+    if (waitPoll || !window.SSCDB) return;
+    const panel = document.createElement("section");
+    panel.id = "waiting-panel"; panel.className = "waiting-panel"; panel.hidden = true;
+    panel.setAttribute("aria-label", "People waiting to join");
+    document.body.appendChild(panel);
+    async function poll() {
+      let rows = [];
+      try { rows = await window.SSCDB.rpc("meeting_waiting", { p_code: code }); } catch (e) { return; }
+      const before = panel.dataset.n || "0";
+      panel.hidden = !rows.length;
+      panel.dataset.n = String(rows.length);
+      panel.innerHTML = rows.length ? '<h2 class="h3">Waiting to join (' + rows.length + ")</h2><ul>" + rows.map(function (r) {
+        return '<li><span>' + esc(r.name || "Someone") + '</span><span class="row"><button class="btn btn-primary btn-sm" type="button" data-admit="' + esc(r.user_id) + '" data-yes="1">Let in</button><button class="btn btn-outline btn-sm" type="button" data-admit="' + esc(r.user_id) + '" data-yes="0">Deny</button></span></li>';
+      }).join("") + "</ul>" : "";
+      if (rows.length > Number(before)) announce(rows.length === 1 ? "Someone is waiting to join" : rows.length + " people are waiting to join");
+    }
+    panel.addEventListener("click", async function (e) {
+      const b = e.target.closest("[data-admit]"); if (!b) return;
+      b.disabled = true;
+      try { await window.SSCDB.rpc("admit_to_meeting", { p_code: code, _user: b.dataset.admit, _admit: b.dataset.yes === "1" }); }
+      catch (err) { SSC.toast(err.message); }
+      poll();
+    });
+    poll();
+    waitPoll = setInterval(poll, 5000);
+  }
+
   // ---------- Lobby ----------
   $("lobby-code").textContent = code;
   $("display-name").value = SSC.store("name") || "";
@@ -1317,7 +1363,16 @@
     SSC.store("role", me.role);
     await modeReady;
     if (Signal.mode === "online" && access.status !== "open" && access.status !== "allowed") { applyAccess(); return; }
+    const box = $("lobby-consent");
+    if (box && !box.hidden && window.SSCDB) {
+      const yes = $("consent-check").checked;
+      if (yes !== !!(access.meeting && access.meeting.consented)) {
+        try { await window.SSCDB.rpc("give_recording_consent", { p_code: code, _consent: yes }); access.meeting.consented = yes; }
+        catch (err) { SSC.toast(err.message); }
+      }
+    }
     join();
+    if (access.host && access.meeting && access.meeting.waitingRoom) startWaitingPanel();
   });
   function copyLink() {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1363,9 +1418,15 @@
     const p = peers.get(b.dataset.permit); if (!p) return;
     b.disabled = true;
     try {
-      await LK.permit(p.id, b.dataset.allow === "1");
-      p.canSpeak = b.dataset.allow === "1"; p.wantsToSpeak = false;
-      SSC.toast(p.canSpeak ? p.name + " can speak now" : p.name + " is muted");
+      if (b.dataset.kind === "screen") {
+        await LK.permit(p.id, b.dataset.allow === "1", "screen");
+        p.canShare = b.dataset.allow === "1";
+        SSC.toast(p.canShare ? p.name + " can share their screen now" : p.name + " can't share their screen");
+      } else {
+        await LK.permit(p.id, b.dataset.allow === "1");
+        p.canSpeak = b.dataset.allow === "1"; p.wantsToSpeak = false;
+        SSC.toast(p.canSpeak ? p.name + " can speak now" : p.name + " is muted");
+      }
     } catch (err) { SSC.toast(err.message); }
     renderPeople();
   });
