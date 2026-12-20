@@ -511,7 +511,7 @@ async def stage7(br, errs):
     await pg.context.close()
 
 
-F = OUT + "imp/files/"
+F = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "fixtures") + "/"
 async def stage8(br, errs):
     calls = []; pg = await open_as(br, "tutor", errs, calls)
     async def ai_route(route):
