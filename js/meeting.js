@@ -1325,9 +1325,23 @@
       const before = panel.dataset.n || "0";
       panel.hidden = !rows.length;
       panel.dataset.n = String(rows.length);
-      panel.innerHTML = rows.length ? '<h2 class="h3">Waiting to join (' + rows.length + ")</h2><ul>" + rows.map(function (r) {
-        return '<li><span>' + esc(r.name || "Someone") + '</span><span class="row"><button class="btn btn-primary btn-sm" type="button" data-admit="' + esc(r.user_id) + '" data-yes="1">Let in</button><button class="btn btn-outline btn-sm" type="button" data-admit="' + esc(r.user_id) + '" data-yes="0">Deny</button></span></li>';
-      }).join("") + "</ul>" : "";
+      // Built with DOM nodes and textContent, so names are never parsed as HTML.
+      panel.replaceChildren();
+      if (rows.length) {
+        const h = document.createElement("h2"); h.className = "h3"; h.textContent = "Waiting to join (" + rows.length + ")";
+        const ul = document.createElement("ul");
+        rows.forEach(function (r) {
+          const li = document.createElement("li"), name = document.createElement("span"), acts = document.createElement("span");
+          name.textContent = r.name || "Someone"; acts.className = "row";
+          [["1", "Let in", "btn btn-primary btn-sm"], ["0", "Deny", "btn btn-outline btn-sm"]].forEach(function (x) {
+            const b = document.createElement("button");
+            b.type = "button"; b.className = x[2]; b.textContent = x[1]; b.dataset.admit = r.user_id; b.dataset.yes = x[0];
+            acts.appendChild(b);
+          });
+          li.append(name, acts); ul.appendChild(li);
+        });
+        panel.append(h, ul);
+      }
       if (rows.length > Number(before)) announce(rows.length === 1 ? "Someone is waiting to join" : rows.length + " people are waiting to join");
     }
     panel.addEventListener("click", async function (e) {

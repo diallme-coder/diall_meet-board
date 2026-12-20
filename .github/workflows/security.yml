@@ -102,12 +102,7 @@ jobs:
       - name: npm audit (server has no runtime dependencies)
         run: npm audit --audit-level=high --omit=dev || (echo "Check the advisories above" && exit 1)
       - name: Scan the Docker image definition and files (Trivy)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: fs
-          scanners: vuln,misconfig,secret
-          severity: HIGH,CRITICAL
-          exit-code: "1"
-          skip-dirs: tests
+        run: |
+          docker run --rm -v "$PWD:/repo" aquasec/trivy:0.58.2 fs --scanners vuln,misconfig,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs /repo/tests /repo
       - if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@v4

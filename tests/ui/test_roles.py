@@ -639,7 +639,7 @@ async def main():
             sw = await pg.eval_on_selector_all("#role-switch option", "els => els.map(e => e.textContent)")
             print(f"\n[{persona}] role: {await pg.inner_text('#side-role .role-name')} | switch: {sw} | h1: {await pg.inner_text('#view h1')}")
             print("  menu:", await nav(pg))
-            await pg.screenshot(path=fOUT + "r_{persona}_home.png", full_page=True)
+            await pg.screenshot(path=OUT + f"r_{persona}_home.png", full_page=True)
 
             if persona == "parent":
                 print("  child cards:", await pg.locator(".child-card").count(), "| stats text:", (await pg.inner_text(".child-card .mini-stats")).replace("\n", " "))
@@ -750,7 +750,7 @@ async def main():
                 labels = await pg.eval_on_selector_all("tbody tr:first-child label.rt span", "els => els.map(e => e.textContent)")
                 print("  role checkboxes:", labels)
                 print("  Grace tutor box disabled (pending app):", await pg.is_disabled(f'[data-role-toggle=tutor][data-id="{TUT}"]'))
-                await pg.screenshot(path=fOUT + "r_{persona}_users.png", full_page=True)
+                await pg.screenshot(path=OUT + f"r_{persona}_users.png", full_page=True)
             if persona == "tutor":
                 print("  has meetings card:", "Meetings & presentations" in await pg.inner_text("#view"))
                 await pg.goto(B + "app.html#tutor/circles"); await pg.wait_for_timeout(700)

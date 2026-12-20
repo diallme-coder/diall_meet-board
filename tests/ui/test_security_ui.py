@@ -281,6 +281,27 @@ async def main():
         await pg.screenshot(path=OUT + "s9_consent.png")
         await ctx.close()
 
+        # ---------- Host: people waiting are listed as text, and can be let in ----------
+        calls = []; pg = await open2(br, "tutor", errs, calls, onboarding=SEEN)
+        async def waiting(route):
+            if "meeting_waiting" in route.request.url:
+                return await route.fulfill(status=200, content_type="application/json", body=json.dumps([{"user_id": KID1, "name": "<img src=x onerror=alert(1)>Amara", "status": "waiting", "requested_at": "2026-12-20T10:00:00Z"}]))
+            if "admit_to_meeting" in route.request.url:
+                calls.append(("admit", json.loads(route.request.post_data))); return await route.fulfill(status=200, content_type="application/json", body="null")
+            return await route.fallback()
+        await pg.route(SUPA + "/rest/v1/rpc/*", waiting)
+        await pg.route("**/api/signal/ticket", lambda route: route.fulfill(status=200, content_type="application/json", body=json.dumps({"status": "allowed", "ticket": "t" * 48, "title": "Algebra Club", "host": True, "observer": False, "perms": None,
+            "meeting": {"recording": "off", "waitingRoom": True, "screenShare": "host", "consented": False}, "livekit": False})))
+        await pg.goto(B + "meeting.html?room=abc-defg-hij"); await pg.wait_for_timeout(1000)
+        await pg.fill("#display-name", "Grace"); await pg.click("#lobby-form button[type=submit]")
+        await pg.wait_for_selector("#waiting-panel:not([hidden])", timeout=8000)
+        wp = await pg.inner_text("#waiting-panel")
+        check("host sees who is waiting, names shown as text", "<img src=x" in wp and await pg.locator("#waiting-panel img").count() == 0, wp.replace("\n", " | "))
+        await pg.screenshot(path=OUT + "s9_host_waiting.png")
+        await pg.click("#waiting-panel [data-yes='1']"); await pg.wait_for_timeout(400)
+        check("host lets someone in", any(c[0] == "admit" and c[1] == {"p_code": "abc-defg-hij", "_user": KID1, "_admit": True} for c in calls))
+        await pg.context.close()
+
         # ---------- Mobile layout ----------
         calls = []; pg = await open2(br, "tutor", errs, calls, width=390, onboarding=SEEN)
         await pg.goto(B + "app.html#tutor/announcements"); await pg.wait_for_timeout(800)
