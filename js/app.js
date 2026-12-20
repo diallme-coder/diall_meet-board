@@ -23,14 +23,14 @@
 
   // Menus per role. [section id, label]
   const MENUS = {
-    student: [["home", "Overview"], ["calendar", "Calendar"], ["find", "Find a professional"], ["requests", "My requests"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Homework"], ["progress", "My progress"], ["meetings", "My meetings"], ["family", "My parents"], ["apply", "Become a professional"]],
+    student: [["home", "Overview"], ["calendar", "Calendar"], ["find", "Find a professional"], ["requests", "My requests"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Homework"], ["progress", "My progress"], ["ai", "AI tutor"], ["messages", "Circle messages"], ["payments", "Payments"], ["meetings", "My meetings"], ["family", "My parents"], ["apply", "Become a professional"]],
     // Students under 18: tutoring only inside parent-approved circles and lessons.
-    student_minor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Homework"], ["progress", "My progress"], ["family", "My parents"]],
+    student_minor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "My Study Circles"], ["messages", "Circle messages"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Homework"], ["progress", "My progress"], ["ai", "AI tutor"], ["family", "My parents"]],
     student_locked: [["home", "Overview"], ["family", "My parents"]],
-    parent: [["home", "Overview"], ["calendar", "Calendar"], ["children", "My children"], ["circles", "Study Circles"], ["progress", "Progress"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
-    tutor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
-    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
-    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["operations", "Operations"], ["audit", "Audit log"]],
+    parent: [["home", "Overview"], ["calendar", "Calendar"], ["children", "My children"], ["circles", "Study Circles"], ["messages", "Messages"], ["progress", "Progress"], ["payments", "Payments"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
+    tutor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["messages", "Circle messages"], ["payments", "Invoices & payments"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
+    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["audit", "Audit log"]],
+    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["subscriptions", "Plans & subscriptions"], ["security", "Security"], ["settings", "Platform settings"], ["audit", "Audit log"]],
     applicant: [["home", "Application status"]],
     none: [["home", "Overview"], ["apply", "Become a professional"]]
   };
@@ -132,6 +132,7 @@
     state.apps = apps;
     state.pendingApp = apps.find(function (a) { return a.status === "pending"; }) || null;
     state.family = (has("parent") || has("student")) ? await DB.rpc("my_family", {}).catch(function () { return []; }) : [];
+    await loadSettings();
     const name = state.profile.full_name || state.me.email;
     $("user-chip").innerHTML = '<span class="avatar" aria-hidden="true">' + esc(initials(name)) + '</span><span class="u-text">' + esc(name) + "</span>";
 
@@ -141,6 +142,9 @@
     const sw = $("role-switch");
     sw.innerHTML = available.map(function (r) { return '<option value="' + r + '">' + esc(ROLE_INFO[r].label) + "</option>"; }).join("");
     sw.hidden = available.length < 2;
+  }
+  async function loadSettings() {
+    try { state.settings = (await DB.select("platform_settings", "select=*"))[0] || {}; } catch (e) { state.settings = state.settings || {}; }
   }
   $("role-switch").addEventListener("change", function (e) { location.hash = "#" + e.target.value + "/home"; });
   $("sign-out").addEventListener("click", async function () {
@@ -161,7 +165,7 @@
       if (state.available.indexOf(role) < 0) role = state.available[0];
       state.role = role;
       const menu = menuFor(role);
-      if (!menu.some(function (m) { return m[0] === section; })) section = "home";
+      if (section !== "support" && !menu.some(function (m) { return m[0] === section; })) section = "home";
     }
     state.section = section;
     $("role-switch").value = state.role;
@@ -177,6 +181,7 @@
       return '<li><a href="#' + r + "/" + m[0] + '"' + (state.section === m[0] ? ' aria-current="page"' : "") + ">" + esc(m[1]) + "</a></li>";
     }).join("") +
       '<li class="sep" role="separator"></li>' +
+      (isStaff() && (r === "admin" || r === "super_admin") ? "" : '<li><a href="#' + r + '/support"' + (state.section === "support" ? ' aria-current="page"' : "") + ">Help &amp; support</a></li>") +
       '<li><a href="#notifications"' + (state.section === "notifications" ? ' aria-current="page"' : "") + ">Notifications</a></li>" +
       '<li><a href="#account"' + (state.section === "account" ? ' aria-current="page"' : "") + ">Account &amp; security</a></li>" +
       '<li><a href="index.html">Public site</a></li>';
@@ -187,7 +192,8 @@
     try {
       if (state.profile.status === "suspended") { view.innerHTML = suspended(); return; }
       const fn = state.section === "account" || state.section === "notifications" ? sections[state.section] : (sections[state.role + "." + state.section] || sections[state.section]);
-      view.innerHTML = fn ? await fn() : empty("Nothing here yet.");
+      const ann = state.settings && state.settings.announcement;
+      view.innerHTML = (ann ? '<div class="notice notice-info announce" role="status">📣 <span>' + esc(ann) + "</span></div>" : "") + (fn ? await fn() : empty("Nothing here yet."));
     } catch (err) {
       view.innerHTML = '<div class="card"><h1 class="h3">Couldn\'t load this page</h1><p>' + esc(err.message) + "</p></div>";
     }
@@ -640,6 +646,8 @@
         tog("allow_screen_share", "Screen sharing", "Let your child share their screen.") +
         tog("allow_chat", "Chat", "Let your child send chat messages in sessions.") +
         tog("allow_files", "File sharing", "Let your child share files in sessions.") + "</div>") +
+      card("Learning tools", '<div class="toggle-list">' +
+        '<label class="toggle-row"><input type="checkbox" name="allow_ai"' + (s.allow_ai !== false ? " checked" : "") + '><span><strong>AI tutor</strong><small>Homework help with AI. Questions aren\'t saved; there\'s a daily limit.</small></span></label></div>') +
       '<div><button class="btn btn-primary" type="submit">Save settings</button></div></form>';
   };
 
@@ -1151,9 +1159,12 @@
     circle_invite: { label: "Study Circle invitations", roles: ["student"] },
     link_request: { label: "Parent link requests", roles: ["student"] },
     parent_observing: { label: "A parent is watching a session", roles: ["student", "tutor"] },
+    circle_message: { label: "Study Circle messages", roles: ["tutor"] },
+    payment: { label: "Invoices and payments", roles: ["parent", "student", "tutor"] },
+    support: { label: "Help & support replies", roles: ["parent", "student", "tutor", "admin", "super_admin"] },
     account: { label: "Account updates", roles: ["parent", "student", "tutor", "admin", "super_admin"] }
   };
-  const KIND_ICON = { session_started: "🟢", session_ended: "🔵", session_missed: "🔴", lesson_reminder: "🟡", homework_submitted: "📘", homework_reviewed: "✅", approval_needed: "🛡️", circle_invite: "👥", link_request: "🔗", parent_observing: "👀", account: "ℹ️" };
+  const KIND_ICON = { session_started: "🟢", session_ended: "🔵", session_missed: "🔴", lesson_reminder: "🟡", homework_submitted: "📘", homework_reviewed: "✅", approval_needed: "🛡️", circle_invite: "👥", link_request: "🔗", parent_observing: "👀", circle_message: "💬", payment: "💳", support: "🛟", account: "ℹ️" };
   const timeAgo = function (d) {
     const s = Math.max(0, (Date.now() - new Date(d)) / 1000);
     if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + " min ago"; if (s < 86400) return Math.floor(s / 3600) + " h ago";
@@ -1688,6 +1699,423 @@
       await A.verifyTotp(factor.id, f.code);
       closeModal(); toast("Verified"); rerender();
     }
+  };
+
+  // =====================================================================
+  // STAGE 5: AI tutor, payments, Study Circle messages, support, reports,
+  // plans & subscriptions, security and platform settings.
+  // =====================================================================
+  function money(cents, cur) {
+    try { return new Intl.NumberFormat([], { style: "currency", currency: cur || "USD" }).format((cents || 0) / 100); }
+    catch (e) { return (cur || "") + " " + ((cents || 0) / 100).toFixed(2); }
+  }
+  const toCents = function (v) {
+    const n = Number(String(v || "").replace(/[^0-9.]/g, ""));
+    if (!isFinite(n) || n <= 0) throw new Error("Enter an amount greater than zero.");
+    return Math.round(n * 100);
+  };
+  const settings = function () { return state.settings || {}; };
+  const supportSection = function () { return "#" + state.role + "/support"; };
+  const csvCell = function (x) { let v = String(x == null ? "" : x); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  function downloadCsv(name, rows) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  const statusPill = function (s, map) { const m = map[s] || [s, ""]; return '<span class="pill ' + m[1] + '">' + esc(m[0]) + "</span>"; };
+  const INVOICE_STATUS = { due: ["Due", "warn"], reported: ["Paid · waiting for confirmation", ""], paid: ["Paid", "ok"], void: ["Cancelled", "bad"] };
+  const TICKET_STATUS = { open: ["Open", "warn"], waiting: ["Waiting for you", ""], resolved: ["Resolved", "ok"] };
+  const TICKET_STATUS_STAFF = { open: ["Needs answer", "warn"], waiting: ["Waiting for user", ""], resolved: ["Resolved", "ok"] };
+  const CATEGORY = { account: "Account and sign-in", billing: "Payments and invoices", technical: "Technical problem", safety: "Safety concern", other: "Something else" };
+
+  // ---------------- AI tutor ----------------
+  async function aiView() {
+    const s = settings(), today = new Date().toISOString().slice(0, 10);
+    const [use, cs] = await Promise.all([
+      DB.select("ai_usage", "select=count&day=eq." + today + "&user_id=eq." + state.me.id).catch(function () { return []; }),
+      isMinor() ? DB.select("child_settings", "select=allow_ai&student_id=eq." + state.me.id).catch(function () { return []; }) : Promise.resolve([])
+    ]);
+    const used = use[0] ? use[0].count : 0, limit = s.ai_daily_limit || 0;
+    const parentOff = isMinor() && cs[0] && cs[0].allow_ai === false;
+    let body;
+    if (!s.ai_tutor_enabled) body = '<div class="notice notice-info">The AI tutor is turned off on this platform right now.</div>';
+    else if (parentOff) body = '<div class="notice notice-info">Your parent has turned off the AI tutor for your account. You can still use the Math step solver and ask your professional.</div>';
+    else body = '<p>Get step-by-step explanations, a single hint, or a check of your own answer. The AI tutor helps you learn the method. It doesn\'t do your homework for you.</p>' +
+      '<progress class="meter mb-8" max="' + esc(Math.max(1, limit)) + '" value="' + esc(Math.min(used, limit)) + '" aria-label="Questions used today"></progress>' +
+      '<p class="hint">' + esc(Math.max(0, limit - used) + " of " + limit + " questions left today.") + "</p>" +
+      '<a class="btn btn-primary" href="homework.html">Open the AI tutor</a>';
+    return head("AI tutor", "Homework help that explains each step.") + '<div class="grid grid-2">' +
+      card("Ask a question", body) +
+      card("Good to know", '<ul class="plain-list"><li>Questions and answers aren\'t saved. Only the number of questions you ask each day is counted.</li>' +
+        "<li>Don't type your name, address or other personal details.</li><li>AI can make mistakes. Check each step, and ask your professional when something doesn't make sense.</li>" +
+        (isMinor() ? "<li>Your parent can turn the AI tutor on or off.</li>" : "") + "<li>Follow your school's rules about AI tools.</li></ul>") + "</div>";
+  }
+  sections["student.ai"] = aiView;
+
+  // ---------------- Payments ----------------
+  async function invoiceList(isTutor) {
+    const rows = await DB.rpc("my_invoices", {});
+    return isTutor ? rows.filter(function (i) { return i.is_tutor; }) : rows.filter(function (i) { return !i.is_tutor; });
+  }
+  function invoiceItem(i, isTutor) {
+    const who = isTutor ? "For " + (i.student_name || "student") : "From " + (i.tutor_name || "professional") + (state.role === "parent" ? " · for " + (i.student_name || "your child") : "");
+    let actions = "";
+    if (isTutor) {
+      if (i.status === "due" || i.status === "reported") actions += '<button class="btn btn-primary btn-sm" type="button" data-action="invoice" data-do="paid" data-id="' + esc(i.id) + '">Mark paid</button>';
+      if (i.status === "reported") actions += '<button class="btn btn-outline btn-sm" type="button" data-action="invoice" data-do="not_received" data-id="' + esc(i.id) + '">Not received</button>';
+      if (i.status === "due") actions += '<button class="btn btn-outline btn-sm" type="button" data-action="invoice" data-do="void" data-id="' + esc(i.id) + '">Cancel</button>';
+    } else if (i.can_report) {
+      actions = '<button class="btn btn-primary btn-sm" type="button" data-action="invoice-paid" data-id="' + esc(i.id) + '">I\'ve paid</button>';
+    }
+    return '<div class="item"><div><div class="t">' + esc(money(i.amount_cents, i.currency)) + " " + statusPill(i.status, INVOICE_STATUS) + '</div>' +
+      '<div class="s">' + esc(who) + " · " + esc(i.description) + (i.lesson_title ? " · lesson: " + esc(i.lesson_title) : "") + "</div>" +
+      '<div class="s">Sent ' + esc(fmtDay(i.created_at)) + (i.due_on ? " · due " + esc(fmtDay(i.due_on + "T12:00:00")) : "") + (i.paid_at ? " · paid " + esc(fmtDay(i.paid_at)) : "") + "</div></div>" +
+      (actions ? '<div class="actions">' + actions + "</div>" : "") + "</div>";
+  }
+  sections["tutor.payments"] = async function () {
+    const s = settings();
+    const [rows, lessons, circs] = await Promise.all([
+      invoiceList(true),
+      DB.select("lessons", "select=id,title,starts_at,student_id,status&tutor_id=eq." + state.me.id + "&status=neq.cancelled&order=starts_at.desc&limit=100"),
+      circles()
+    ]);
+    const studentIds = Array.from(new Set(lessons.map(function (l) { return l.student_id; }).concat([].concat.apply([], circs.filter(function (c) { return c.tutor_id === state.me.id; })
+      .map(function (c) { return c.members.filter(function (m) { return m.status === "active"; }).map(function (m) { return m.student_id; }); })))));
+    const n = await names(studentIds);
+    const invoiced = {}; rows.forEach(function (i) { if (i.lesson_id && i.status !== "void") invoiced[i.lesson_id] = true; });
+    const due = rows.filter(function (i) { return i.status === "due" || i.status === "reported"; }).reduce(function (a, i) { return a + i.amount_cents; }, 0);
+    const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+    const paid = rows.filter(function (i) { return i.status === "paid" && new Date(i.paid_at) >= monthStart; }).reduce(function (a, i) { return a + i.amount_cents; }, 0);
+    const form = !s.payments_enabled ? '<div class="notice notice-info">Invoices are turned off on this platform right now.</div>'
+      : studentIds.length ? '<form data-form="invoice" class="form-grid">' +
+        '<div class="field"><label for="iv-student">Student</label><select class="input" id="iv-student" name="student" required>' +
+          studentIds.map(function (id) { return '<option value="' + esc(id) + '">' + esc(n[id] || "Student") + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field"><label for="iv-lesson">Lesson (optional)</label><select class="input" id="iv-lesson" name="lesson"><option value="">Not for one lesson</option>' +
+          lessons.filter(function (l) { return !invoiced[l.id]; }).map(function (l) { return '<option value="' + esc(l.id) + '" data-student="' + esc(l.student_id) + '">' + esc((n[l.student_id] || "Student") + " · " + l.title + " · " + fmtDay(l.starts_at)) + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field"><label for="iv-desc">Description</label><input class="input" id="iv-desc" name="description" maxlength="200" required placeholder="e.g. Math lesson, 1 hour"></div>' +
+        '<div class="field"><label for="iv-amt">Amount (' + esc(s.currency || "USD") + ')</label><input class="input" id="iv-amt" name="amount" inputmode="decimal" required placeholder="40.00"></div>' +
+        '<div class="field"><label for="iv-due">Due date (optional)</label><input class="input" id="iv-due" name="due" type="date"></div>' +
+        '<div class="full"><button class="btn btn-primary" type="submit">Send invoice</button> <span class="hint">For students under 18, their parents get the invoice.</span></div></form>'
+      : empty("You can send invoices once you have students in lessons or Study Circles.");
+    return head("Invoices & payments", "Bill your students or their parents. They pay you directly, mark it as paid, and you confirm when it arrives.") +
+      '<div class="grid grid-2 mb-20">' + stat(money(due, s.currency), "Waiting to be paid") + stat(money(paid, s.currency), "Received this month") + "</div>" +
+      '<div class="stack">' + card("New invoice", form) +
+      card("Your invoices", rows.length ? rows.map(function (i) { return invoiceItem(i, true); }).join("") : empty("No invoices yet.")) + "</div>";
+  };
+  async function payerPayments() {
+    const s = settings();
+    const [rows, sub] = await Promise.all([invoiceList(false), DB.select("subscriptions", "select=*&user_id=eq." + state.me.id).catch(function () { return []; })]);
+    const due = rows.filter(function (i) { return i.status === "due"; });
+    const total = due.reduce(function (a, i) { return a + i.amount_cents; }, 0);
+    const plan = sub[0] && (s.plans || []).find(function (p) { return p.id === sub[0].plan; });
+    return head("Payments", state.role === "parent" ? "Invoices from your children's professionals." : "Invoices from your professionals.") +
+      '<div class="notice notice-info mb-20">💳 <span>Pay your professional directly, in the way you agree with them (for example cash or bank transfer). Then press “I\'ve paid” and they confirm it. Card payments inside SmartShare aren\'t available yet.</span></div>' +
+      '<div class="grid grid-2 mb-20">' + stat(money(total, s.currency), "To pay") + stat(due.length, "Invoices waiting") + "</div>" +
+      '<div class="stack">' + card("Invoices", rows.length ? rows.map(function (i) { return invoiceItem(i, false); }).join("") : empty("No invoices yet.")) +
+      card("Your plan", plan ? '<div class="item"><div><div class="t">' + esc(plan.name) + " " + statusPill(sub[0].status, { active: ["Active", "ok"], trial: ["Trial", ""], cancelled: ["Cancelled", "bad"] }) + '</div><div class="s">' +
+          esc(plan.price_cents ? money(plan.price_cents, s.currency) + " per " + plan.interval : "Free") + (sub[0].renews_on ? " · renews " + esc(fmtDay(sub[0].renews_on + "T12:00:00")) : "") + "</div></div></div>"
+        : '<p class="mb-0">You\'re on the free plan. <a href="' + esc(supportSection()) + '">Contact support</a> to ask about other plans.</p>') + "</div>";
+  }
+  sections["parent.payments"] = payerPayments;
+  sections["student.payments"] = payerPayments;
+
+  // ---------------- Study Circle messages ----------------
+  async function messagesView() {
+    const list = (await circles()).filter(function (c) {
+      return c.tutor_id === state.me.id || c.created_by === state.me.id || c.members.some(function (m) { return m.status === "active"; });
+    });
+    const intro = state.role === "tutor" ? "Talk with the parents and students in your Study Circles." : state.role === "parent" ? "Talk with your children's professionals inside their Study Circles." : "Messages in your Study Circles. Your parents can read them too.";
+    if (!list.length) return head("Messages", intro) + card("No Study Circles yet", empty("Messages happen inside Study Circles. Once you're in an active circle, you can talk here."));
+    if (!list.some(function (c) { return c.id === state.circleId; })) state.circleId = list[0].id;
+    const t = await DB.rpc("circle_thread", { _circle: state.circleId });
+    const c = list.find(function (x) { return x.id === state.circleId; });
+    return head("Messages", intro) +
+      (list.length > 1 ? '<div class="field mb-20 picker"><label for="msg-circle">Study Circle</label><select class="input" id="msg-circle" data-circle-pick>' +
+        list.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === state.circleId ? " selected" : "") + ">" + esc(x.name + " · " + x.subject) + "</option>"; }).join("") + "</select></div>" : "") +
+      card(c.name, '<div class="thread" id="thread" aria-live="polite">' + (t.messages.length ? t.messages.map(function (m) {
+          return '<div class="msg' + (m.mine ? " mine" : "") + '"><div class="msg-meta"><strong>' + esc(m.mine ? "You" : m.author) + '</strong> <span class="pill">' + esc(m.role) + "</span> · " + esc(timeAgo(m.created_at)) + '</div><div class="msg-body">' + esc(m.body) + "</div></div>";
+        }).join("") : empty("No messages yet. Say hello.")) + "</div>" +
+        (t.can_post ? '<form data-form="circle-message" class="msg-form"><input type="hidden" name="circle" value="' + esc(c.id) + '"><label class="sr-only" for="msg-body">Message</label><textarea class="input" id="msg-body" name="body" rows="2" maxlength="2000" required placeholder="Write a message"></textarea><button class="btn btn-primary" type="submit">Send</button></form>'
+          : '<p class="hint mb-0">' + (isMinor() ? "Your parent has turned off messages for you. You can still read this conversation." : "You can read this conversation.") + "</p>"),
+        '<span class="hint">Only this circle\'s professional, students and their parents can see these messages.</span>');
+  }
+  sections["parent.messages"] = messagesView;
+  sections["tutor.messages"] = messagesView;
+  sections["student.messages"] = messagesView;
+
+  // ---------------- Help & support (everyone) ----------------
+  sections["support"] = async function () {
+    const rows = await DB.select("support_tickets", "select=*&user_id=eq." + state.me.id + "&order=updated_at.desc");
+    const s = settings();
+    return head("Help & support", "Ask the SmartShare team for help. Only administrators can read your request.") + '<div class="stack">' +
+      card("New request", '<form data-form="ticket" class="form-grid">' +
+        '<div class="field"><label for="tk-subject">Subject</label><input class="input" id="tk-subject" name="subject" minlength="3" maxlength="120" required></div>' +
+        '<div class="field"><label for="tk-cat">Topic</label><select class="input" id="tk-cat" name="category">' + Object.keys(CATEGORY).map(function (k) { return '<option value="' + k + '">' + esc(CATEGORY[k]) + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field full"><label for="tk-body">What happened?</label><textarea class="input" id="tk-body" name="body" rows="4" maxlength="4000" required></textarea><span class="hint">Don\'t include passwords or card numbers. For a safety concern about a child, choose “Safety concern” so it\'s handled first. In an emergency, call your local emergency number.</span></div>' +
+        '<div class="full"><button class="btn btn-primary" type="submit">Send request</button>' + (s.support_email ? ' <span class="hint">Or email <a href="mailto:' + esc(s.support_email) + '">' + esc(s.support_email) + "</a></span>" : "") + "</div></form>") +
+      card("Your requests", rows.length ? rows.map(function (t) {
+        return '<div class="item"><div><div class="t">' + esc(t.subject) + " " + statusPill(t.status, TICKET_STATUS) + '</div><div class="s">' + esc(CATEGORY[t.category]) + " · updated " + esc(timeAgo(t.updated_at)) + "</div></div>" +
+          '<div class="actions"><button class="btn btn-outline btn-sm" type="button" data-action="ticket-open" data-id="' + esc(t.id) + '">Open</button></div></div>';
+      }).join("") : empty("No requests yet.")) + "</div>";
+  };
+  function threadHtml(t, staff) {
+    const tk = t.ticket;
+    const closed = tk.status === "resolved";
+    return '<div class="ticket-view"><h2 id="modal-title">' + esc(tk.subject) + "</h2>" +
+      '<p class="hint">' + esc(CATEGORY[tk.category]) + (staff ? " · from " + esc(tk.user_name || "user") : "") + " · " + statusPill(tk.status, staff ? TICKET_STATUS_STAFF : TICKET_STATUS) + (tk.priority === "high" ? ' <span class="pill bad">High priority</span>' : "") + "</p>" +
+      '<div class="thread">' + t.messages.map(function (m) {
+        return '<div class="msg' + (m.from_staff ? " staff" : "") + (m.mine ? " mine" : "") + '"><div class="msg-meta"><strong>' + esc(m.mine ? "You" : m.author) + "</strong> · " + esc(fmt(m.created_at)) + '</div><div class="msg-body">' + esc(m.body) + "</div></div>";
+      }).join("") + "</div>" +
+      '<form data-form="ticket-reply"><input type="hidden" name="id" value="' + esc(tk.id) + '"><input type="hidden" name="staff" value="' + (staff ? "1" : "") + '">' +
+      '<div class="field"><label for="tr-body">' + (closed ? "Reply to reopen" : "Reply") + '</label><textarea class="input" id="tr-body" name="body" rows="3" maxlength="4000" required></textarea></div>' +
+      '<div class="dialog-actions">' +
+        (staff && !tk.assigned_to ? '<button class="btn btn-outline" type="button" data-ticket="assign" data-id="' + esc(tk.id) + '">Assign to me</button>' : "") +
+        (!closed ? '<button class="btn btn-outline" type="button" data-ticket="resolved" data-id="' + esc(tk.id) + '">Mark resolved</button>' : (staff ? '<button class="btn btn-outline" type="button" data-ticket="open" data-id="' + esc(tk.id) + '">Reopen</button>' : "")) +
+        '<button class="btn btn-outline" type="button" data-close>Close</button><button class="btn btn-primary" type="submit">Send</button></div></form></div>';
+  }
+  async function openTicket(id, staff) {
+    const t = await DB.rpc("ticket_thread", { _ticket: id });
+    openModal(threadHtml(t, staff));
+    const th = $("modal-body").querySelector(".thread"); if (th) th.scrollTop = th.scrollHeight;
+  }
+
+  // Staff inbox
+  const inboxView = staffGuard(async function () {
+    const f = state.ticketFilter || "";
+    const rows = await DB.rpc("support_inbox", { _status: f || null });
+    const counts = { open: 0, waiting: 0, high: 0 };
+    rows.forEach(function (t) { if (t.status === "open") counts.open++; if (t.status === "waiting") counts.waiting++; if (t.priority === "high" && t.status !== "resolved") counts.high++; });
+    return head("Support", "Requests users sent to the team. You only see what they wrote to you; their lessons and files stay private.") +
+      '<div class="grid grid-3 mb-20">' + (f ? "" : stat(counts.open, "Need an answer") + stat(counts.waiting, "Waiting for the user") + stat(counts.high, "High priority (safety)")) + "</div>" +
+      '<div class="row mb-20"><label for="tk-filter">Show</label><select class="input input-inline" id="tk-filter" data-ticket-filter>' +
+        [["", "All requests"], ["open", "Need an answer"], ["waiting", "Waiting for the user"], ["resolved", "Resolved"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === f ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
+      card("Requests", rows.length ? '<div class="table-wrap"><table class="data-table"><caption class="sr-only">Support requests</caption><thead><tr><th scope="col">Request</th><th scope="col">From</th><th scope="col">Status</th><th scope="col">Assigned</th><th scope="col">Updated</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead><tbody>' +
+        rows.map(function (t) {
+          return "<tr><td><strong>" + esc(t.subject) + "</strong>" + (t.priority === "high" ? ' <span class="pill bad">Safety</span>' : "") + '<br><span class="hint">' + esc(CATEGORY[t.category]) + " · " + esc(t.messages) + " messages</span></td>" +
+            "<td>" + esc(t.user_name || "—") + '<br><span class="hint">' + esc(t.user_email) + "</span></td><td>" + statusPill(t.status, TICKET_STATUS_STAFF) + "</td><td>" + esc(t.assigned_name || "—") + "</td><td>" + esc(timeAgo(t.updated_at)) + "</td>" +
+            '<td><button class="btn btn-outline btn-sm" type="button" data-action="ticket-open" data-staff="1" data-id="' + esc(t.id) + '">Open</button></td></tr>';
+        }).join("") + "</tbody></table></div>" : empty("No requests here."));
+  });
+  sections["admin.support"] = inboxView;
+  sections["super_admin.support"] = inboxView;
+
+  // ---------------- Reports ----------------
+  const reportsView = staffGuard(async function () {
+    const days = state.reportDays || 90;
+    const r = await DB.rpc("admin_reports", { _days: days });
+    state.adminReport = r;
+    const wk = r.weeks || [], every = Math.ceil(wk.length / 9);
+    const lbl = function (w, i) { return i % every === 0 ? new Date(w.week + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" }) : ""; };
+    const col = function (key, title, unit) {
+      return colChart(wk.map(function (w, i) { return { label: lbl(w, i), value: w[key], tip: "Week of " + new Date(w.week + "T12:00:00").toLocaleDateString([], { dateStyle: "medium" }) + ": " + w[key] + " " + unit }; }), title);
+    };
+    const L = r.lessons, H = r.homework, S = r.support, P = r.payments;
+    const doneRate = pct(L.completed, L.completed + L.cancelled);
+    return head("Reports", "Platform activity without private content: counts only, no lesson or homework contents.",
+        '<div class="row"><label class="sr-only" for="rp-days">Period</label><select class="input input-inline" id="rp-days" data-report-days>' +
+        [[30, "Last 30 days"], [90, "Last 90 days"], [180, "Last 6 months"], [365, "Last 12 months"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === days ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") +
+        '</select><button class="btn btn-outline" type="button" data-action="reports-csv">Download CSV</button></div>') +
+      '<div class="grid grid-4 mb-20">' + stat(L.completed, "Lessons completed") + stat(doneRate == null ? "—" : doneRate + "%", "Lessons held (not cancelled)") +
+        stat(H.submissions, "Homework submitted") + stat(S.open + S.waiting, "Open support requests") + "</div>" +
+      '<div class="grid grid-2 mb-20">' +
+        card("Lessons completed per week", col("lessons_completed", "Lessons completed per week", "lessons")) +
+        card("New accounts per week", col("signups", "New accounts per week", "new accounts")) +
+        card("Support requests per week", col("tickets", "Support requests per week", "requests")) +
+        card("AI tutor questions per week", col("ai", "AI tutor questions per week", "questions")) + "</div>" +
+      '<div class="grid grid-2">' +
+        card("Lessons and homework", '<div class="item"><span>Scheduled from today</span><strong>' + esc(L.scheduled) + '</strong></div><div class="item"><span>Cancelled in period</span><strong>' + esc(L.cancelled) + "</strong></div>" +
+          '<div class="item"><span>Past lessons not marked complete</span><strong>' + esc(L.overdue) + '</strong></div><div class="item"><span>Assignments set</span><strong>' + esc(H.assignments) + "</strong></div>" +
+          '<div class="item"><span>Homework reviewed</span><strong>' + esc(H.reviewed + " of " + H.submissions) + '</strong></div><div class="item"><span>Study Circles</span><strong>' + esc(r.circles) + "</strong></div>") +
+        card("Money and support", '<div class="item"><span>Invoices paid in period</span><strong>' + esc(money(P.paid_cents, P.currency)) + '</strong></div><div class="item"><span>Invoices waiting to be paid</span><strong>' + esc(money(P.due_cents, P.currency)) + "</strong></div>" +
+          '<div class="item"><span>Invoices sent in period</span><strong>' + esc(P.invoices) + '</strong></div><div class="item"><span>Support requests resolved</span><strong>' + esc(S.resolved) + "</strong></div>" +
+          '<div class="item"><span>Open safety reports</span><strong>' + esc(S.high) + '</strong></div><div class="item"><span>AI tutor: questions · people</span><strong>' + esc(r.ai.requests + " · " + r.ai.users) + "</strong></div>") + "</div>" +
+      card("Weekly numbers", '<div class="table-wrap"><table class="data-table"><caption class="sr-only">Weekly numbers</caption><thead><tr><th scope="col">Week of</th><th scope="col">New accounts</th><th scope="col">Lessons completed</th><th scope="col">Lessons cancelled</th><th scope="col">Support requests</th><th scope="col">AI questions</th></tr></thead><tbody>' +
+        wk.slice().reverse().map(function (w) { return "<tr><td>" + esc(new Date(w.week + "T12:00:00").toLocaleDateString([], { dateStyle: "medium" })) + "</td><td>" + w.signups + "</td><td>" + w.lessons_completed + "</td><td>" + w.lessons_cancelled + "</td><td>" + w.tickets + "</td><td>" + w.ai + "</td></tr>"; }).join("") + "</tbody></table></div>");
+  });
+  sections["admin.reports"] = reportsView;
+  sections["super_admin.reports"] = reportsView;
+  function reportsCsv() {
+    const r = state.adminReport; if (!r) return;
+    downloadCsv("smartshare-report-" + new Date().toISOString().slice(0, 10) + ".csv",
+      [["SmartShare Classroom report"], ["Period (days)", r.days], ["Generated", new Date().toLocaleString()], [],
+       ["Lessons completed", r.lessons.completed], ["Lessons cancelled", r.lessons.cancelled], ["Scheduled from today", r.lessons.scheduled], ["Past lessons not marked complete", r.lessons.overdue],
+       ["Assignments set", r.homework.assignments], ["Homework submitted", r.homework.submissions], ["Homework reviewed", r.homework.reviewed],
+       ["Support open", r.support.open], ["Support waiting", r.support.waiting], ["Support resolved", r.support.resolved],
+       ["Invoices paid (" + r.payments.currency + ")", (r.payments.paid_cents / 100).toFixed(2)], ["Invoices due (" + r.payments.currency + ")", (r.payments.due_cents / 100).toFixed(2)],
+       ["AI questions", r.ai.requests], ["AI users", r.ai.users], [],
+       ["Week of", "New accounts", "Lessons completed", "Lessons cancelled", "Support requests", "AI questions"]]
+      .concat(r.weeks.map(function (w) { return [w.week, w.signups, w.lessons_completed, w.lessons_cancelled, w.tickets, w.ai]; })));
+  }
+
+  // ---------------- Plans & subscriptions (super admin) ----------------
+  sections["super_admin.subscriptions"] = staffGuard(async function () {
+    const s = settings();
+    const subs = await DB.rpc("admin_subscriptions", {});
+    const planName = {}; (s.plans || []).forEach(function (p) { planName[p.id] = p.name; });
+    return head("Plans & subscriptions", "Give people a plan by hand. Online card payments need a payment provider, which isn't set up yet.") + '<div class="stack">' +
+      '<div class="grid grid-3">' + (s.plans || []).map(function (p) {
+        return '<section class="card plan"><h2 class="h3">' + esc(p.name) + '</h2><div class="plan-price">' + esc(p.price_cents ? money(p.price_cents, s.currency) : "Free") + (p.price_cents ? '<span class="hint"> / ' + esc(p.interval) + "</span>" : "") + "</div>" +
+          '<ul class="plain-list">' + (p.features || []).map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul></section>";
+      }).join("") + "</div>" +
+      card("Set someone's plan", '<form data-form="subscription" class="form-grid">' +
+        '<div class="field"><label for="sb-email">User\'s email</label><input class="input" id="sb-email" name="email" type="email" required></div>' +
+        '<div class="field"><label for="sb-plan">Plan</label><select class="input" id="sb-plan" name="plan"><option value="">No plan (remove)</option>' + (s.plans || []).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field"><label for="sb-status">Status</label><select class="input" id="sb-status" name="status"><option value="active">Active</option><option value="trial">Trial</option><option value="cancelled">Cancelled</option></select></div>' +
+        '<div class="field"><label for="sb-renew">Renews on (optional)</label><input class="input" id="sb-renew" name="renews_on" type="date"></div>' +
+        '<div class="field full"><label for="sb-note">Note (optional)</label><input class="input" id="sb-note" name="note" maxlength="300" placeholder="e.g. Paid by bank transfer, receipt 1042"></div>' +
+        '<div class="full"><button class="btn btn-primary" type="submit">Save plan</button> <span class="hint">The user is told. Edit plans and prices in Platform settings.</span></div></form>') +
+      card("Subscriptions", subs.length ? '<div class="table-wrap"><table class="data-table"><caption class="sr-only">Subscriptions</caption><thead><tr><th scope="col">User</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col">Renews</th><th scope="col">Note</th></tr></thead><tbody>' +
+        subs.map(function (x) { return "<tr><td>" + esc(x.full_name || "—") + '<br><span class="hint">' + esc(x.email) + "</span></td><td>" + esc(planName[x.plan] || x.plan) + "</td><td>" + esc(x.status) + "</td><td>" + esc(x.renews_on ? fmtDay(x.renews_on + "T12:00:00") : "—") + "</td><td>" + esc(x.note || "") + "</td></tr>"; }).join("") +
+        "</tbody></table></div>" : empty("No one has a paid plan yet.")) + "</div>";
+  });
+
+  // ---------------- Security (super admin) ----------------
+  sections["super_admin.security"] = staffGuard(async function () {
+    const o = await DB.rpc("security_overview", {});
+    const noMfa = o.staff.filter(function (x) { return !x.mfa; });
+    const check = function (ok, text, fix) { return '<div class="item"><div><div class="t">' + (ok ? "✅ " : "⚠️ ") + esc(text) + "</div>" + (!ok && fix ? '<div class="s">' + fix + "</div>" : "") + "</div></div>"; };
+    return head("Security", "How well the platform and its administrators are protected.") +
+      '<div class="grid grid-4 mb-20">' + stat(o.staff.length, "Administrators") + stat(noMfa.length, "Administrators without 2FA") + stat(o.users_mfa + " of " + o.users, "Accounts using 2FA") + stat(o.staff_actions_7d, "Admin actions (7 days)") + "</div>" +
+      '<div class="grid grid-2 mb-20">' +
+        card("Checklist", check(!noMfa.length, "Every administrator uses two-factor authentication", "Ask " + esc(noMfa.map(function (x) { return x.name || x.email; }).join(", ")) + " to turn it on in Account &amp; security. Their admin tools stay locked until they do.") +
+          check(o.minors_unlinked === 0, "Every student under 18 is linked to a parent", esc(o.minors_unlinked) + " student(s) under 18 have no linked parent. They can only see their parent page until a parent links.") +
+          check(true, "Private lessons, homework files and recordings are closed to administrators") +
+          check(true, "Every administrator action is written to the audit log") +
+          check(o.suspended === 0, "No suspended accounts", esc(o.suspended) + " account(s) are suspended. Review them in Users.")) +
+        card("Always on", '<ul class="plain-list"><li>Row Level Security on every table. People only see their own records, their children\'s, or their students\'.</li>' +
+          "<li>Administrator tools need two-factor authentication in the current session.</li><li>Students under 18 need parent approval for Study Circles and lessons.</li>" +
+          "<li>Meeting access is checked on the server for every join; Watch Live tokens are made for one session.</li><li>Sign-in tokens refresh automatically; you can sign out of all devices from Account &amp; security.</li>" +
+          "<li>Recording is off. It needs everyone's consent and a recording service first.</li></ul>") + "</div>" +
+      card("Administrators", '<div class="table-wrap"><table class="data-table"><caption class="sr-only">Administrators</caption><thead><tr><th scope="col">Name</th><th scope="col">Access</th><th scope="col">2FA</th><th scope="col">Last sign-in</th><th scope="col">Account</th></tr></thead><tbody>' +
+        o.staff.map(function (x) {
+          return "<tr><td>" + esc(x.name || "—") + '<br><span class="hint">' + esc(x.email) + "</span></td><td>" + (x.roles || []).map(function (r) { return '<span class="role-chip ' + r + '">' + esc(ROLE_INFO[r].label) + "</span>"; }).join(" ") + "</td>" +
+            "<td>" + (x.mfa ? '<span class="pill ok">On</span>' : '<span class="pill bad">Off</span>') + "</td><td>" + esc(x.last_sign_in ? fmt(x.last_sign_in) : "Never") + "</td><td>" + pill(x.status) + "</td></tr>";
+        }).join("") + "</tbody></table></div>", '<a class="btn btn-outline btn-sm" href="#super_admin/admins">Manage admins</a>');
+  });
+
+  // ---------------- Platform settings (super admin) ----------------
+  sections["super_admin.settings"] = staffGuard(async function () {
+    const s = settings();
+    let cfg = {}; try { cfg = await (await fetch("api/config", { cache: "no-store" })).json(); } catch (e) {}
+    const tog = function (key, label, hint) { return '<label class="toggle-row"><input type="checkbox" name="' + key + '"' + (s[key] ? " checked" : "") + "><span><strong>" + esc(label) + "</strong><small>" + esc(hint) + "</small></span></label>"; };
+    const plans = (s.plans || []).slice();
+    while (plans.length < 4) plans.push({ id: "", name: "", price_cents: 0, interval: "month", features: [] });
+    const cur = ["USD", "EUR", "GBP", "CAD", "XOF", "GNF", "NGN", "GHS", "KES", "ZAR"];
+    if (cur.indexOf(s.currency) < 0) cur.unshift(s.currency);
+    const intg = function (ok, name, how) { return '<div class="item"><div><div class="t">' + esc(name) + '</div><div class="s">' + how + "</div></div>" + (ok === null ? '<span class="pill">Check in Supabase</span>' : ok ? '<span class="pill ok">Connected</span>' : '<span class="pill warn">Not set up</span>') + "</div>"; };
+    return head("Platform settings", "Changes apply to everyone right away and are written to the audit log.") +
+      '<form data-form="settings" class="stack">' +
+      card("Announcement", '<div class="field"><label for="st-ann">Banner shown at the top of every dashboard</label><input class="input" id="st-ann" name="announcement" maxlength="300" value="' + esc(s.announcement || "") + '" placeholder="e.g. Maintenance on Sunday 9–10 AM"><span class="hint">Leave empty for no banner.</span></div>') +
+      card("Features", '<div class="toggle-list">' +
+        tog("tutor_applications_open", "New professional applications", "Let people apply to become professionals (tutors).") +
+        tog("ai_tutor_enabled", "AI tutor", "Homework help with AI. Parents can still switch it off for their children.") +
+        tog("payments_enabled", "Invoices", "Let professionals send invoices to students and parents.") + "</div>" +
+        '<div class="form-grid mt-20"><div class="field"><label for="st-ai">AI questions per person per day</label><input class="input" id="st-ai" name="ai_daily_limit" type="number" min="0" max="500" value="' + esc(s.ai_daily_limit) + '"></div>' +
+        '<div class="field"><label for="st-cur">Currency</label><select class="input" id="st-cur" name="currency">' + cur.map(function (c) { return '<option' + (c === s.currency ? " selected" : "") + ">" + esc(c) + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field full"><label for="st-mail">Support email (optional)</label><input class="input" id="st-mail" name="support_email" type="email" maxlength="120" value="' + esc(s.support_email || "") + '"></div></div>') +
+      card("Plans", '<p class="hint">Up to 4 plans here. Leave a row\'s name empty to remove it. Prices are per month or per year.</p>' + plans.slice(0, 4).map(function (p, i) {
+        return '<fieldset class="plan-row"><legend>Plan ' + (i + 1) + "</legend><div class=\"form-grid\">" +
+          '<div class="field"><label for="pl-name-' + i + '">Name</label><input class="input" id="pl-name-' + i + '" name="plan_name_' + i + '" maxlength="40" value="' + esc(p.name) + '"></div>' +
+          '<div class="field"><label for="pl-id-' + i + '">Short id</label><input class="input" id="pl-id-' + i + '" name="plan_id_' + i + '" maxlength="20" pattern="[a-z0-9_-]{1,20}" value="' + esc(p.id) + '"><span class="hint">Lowercase, no spaces. Don\'t change it once people have the plan.</span></div>' +
+          '<div class="field"><label for="pl-price-' + i + '">Price (' + esc(s.currency) + ')</label><input class="input" id="pl-price-' + i + '" name="plan_price_' + i + '" inputmode="decimal" value="' + esc((p.price_cents / 100).toFixed(2)) + '"></div>' +
+          '<div class="field"><label for="pl-int-' + i + '">Per</label><select class="input" id="pl-int-' + i + '" name="plan_interval_' + i + '"><option value="month"' + (p.interval === "month" ? " selected" : "") + '>Month</option><option value="year"' + (p.interval === "year" ? " selected" : "") + ">Year</option></select></div>" +
+          '<div class="field full"><label for="pl-feat-' + i + '">Features</label><input class="input" id="pl-feat-' + i + '" name="plan_features_' + i + '" maxlength="700" value="' + esc((p.features || []).join(", ")) + '"><span class="hint">Separate with commas, up to 8.</span></div></div></fieldset>';
+      }).join("")) +
+      '<div><button class="btn btn-primary" type="submit">Save settings</button></div></form>' +
+      card("Integrations", '<p class="hint">Keys are never entered here. Add them in your hosting dashboards, then redeploy.</p>' +
+        intg(!!cfg.livekit, "LiveKit video (Watch Live)", "Render → Environment: LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET") +
+        intg(!!cfg.ai, "AI tutor (Anthropic)", "Render → Environment: ANTHROPIC_API_KEY (optional AI_MODEL)") +
+        intg(!!cfg.relay, "Relay server for strict networks (TURN)", "Render → Environment: CF_TURN_KEY_ID and CF_TURN_API_TOKEN, or TURN_URLS with credentials") +
+        intg(null, "Email (Resend) and SMS (Twilio)", "Supabase → Edge Functions → Secrets: RESEND_API_KEY, RESEND_FROM, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM"));
+  });
+
+  // ---------------- Stage 5 events ----------------
+  view.addEventListener("click", async function (e) {
+    const b = e.target.closest("[data-action]");
+    if (!b) return;
+    const d = b.dataset;
+    if (d.action === "ticket-open") { try { await openTicket(d.id, d.staff === "1"); } catch (err) { toast(err.message); } }
+    else if (d.action === "invoice-paid") {
+      if (confirm("Tell the professional you've paid this invoice? Only do this after you've paid them.") && await act(function () { return DB.rpc("report_invoice_paid", { _invoice: d.id }); }, "The professional has been told")) rerender();
+    } else if (d.action === "invoice") {
+      const msg = { paid: "Marked as paid", not_received: "Sent back as not received", void: "Invoice cancelled" }[d.do];
+      if (d.do === "void" && !confirm("Cancel this invoice?")) return;
+      if (await act(function () { return DB.rpc("invoice_action", { _invoice: d.id, _action: d.do }); }, msg)) rerender();
+    } else if (d.action === "reports-csv") reportsCsv();
+  });
+  view.addEventListener("change", function (e) {
+    if (e.target.matches("[data-circle-pick]")) { state.circleId = e.target.value; rerender(); }
+    else if (e.target.matches("[data-ticket-filter]")) { state.ticketFilter = e.target.value; rerender(); }
+    else if (e.target.matches("[data-report-days]")) { state.reportDays = Number(e.target.value) || 90; rerender(); }
+    else if (e.target.id === "iv-lesson") {
+      const o = e.target.selectedOptions[0];
+      if (o && o.dataset.student) $("iv-student").value = o.dataset.student;
+    }
+  });
+  $("modal-body").addEventListener("click", async function (e) {
+    const b = e.target.closest("[data-ticket]");
+    if (!b) return;
+    const id = b.dataset.id, a = b.dataset.ticket, staff = !!$("modal-body").querySelector('input[name="staff"][value="1"]');
+    b.disabled = true;
+    const ok = await act(function () { return a === "assign" ? DB.rpc("assign_ticket", { _ticket: id }) : DB.rpc("set_ticket_status", { _ticket: id, _status: a }); },
+      a === "assign" ? "Assigned to you" : a === "resolved" ? "Marked resolved" : "Reopened");
+    if (ok) { await openTicket(id, staff).catch(function () { closeModal(); }); rerender(); } else b.disabled = false;
+  });
+
+  Object.assign(FORMS, {
+    invoice: async function (f, form) {
+      await DB.rpc("create_invoice", { _student: f.student, _lesson: f.lesson || null, _description: f.description, _amount_cents: toCents(f.amount), _due_on: f.due || null });
+      form.reset(); toast("Invoice sent"); rerender();
+    },
+    "circle-message": async function (f) {
+      if (!String(f.body || "").trim()) throw new Error("Write a message first.");
+      await DB.rpc("post_circle_message", { _circle: f.circle, _body: f.body });
+      rerender();
+    },
+    ticket: async function (f, form) {
+      await DB.rpc("open_ticket", { _subject: f.subject, _category: f.category, _body: f.body });
+      form.reset(); toast("Request sent. You'll get a notification when the team answers."); rerender();
+    },
+    "ticket-reply": async function (f) {
+      await DB.rpc("reply_ticket", { _ticket: f.id, _body: f.body });
+      toast("Reply sent");
+      await openTicket(f.id, f.staff === "1"); rerender();
+    },
+    subscription: async function (f, form) {
+      const email = f.email.trim().toLowerCase();
+      const users = await DB.rpc("admin_list_users", { _search: email });
+      const u = users.find(function (x) { return String(x.email).toLowerCase() === email; });
+      if (!u) throw new Error("No account uses that email.");
+      await DB.rpc("admin_set_subscription", { _user: u.id, _plan: f.plan || null, _status: f.status, _renews_on: f.renews_on || null, _note: f.note || "" });
+      form.reset(); toast(f.plan ? "Plan saved" : "Plan removed"); rerender();
+    },
+    settings: async function (f, form) {
+      const box = function (k) { return !!form.querySelector('input[name="' + k + '"]').checked; };
+      const plans = [];
+      for (let i = 0; i < 4; i++) {
+        const name = String(f["plan_name_" + i] || "").trim();
+        if (!name) continue;
+        const price = Number(String(f["plan_price_" + i] || "0").replace(/[^0-9.]/g, ""));
+        if (!isFinite(price) || price < 0) throw new Error("Check the price of " + name + ".");
+        plans.push({ id: String(f["plan_id_" + i] || "").trim() || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 20),
+          name: name, price_cents: Math.round(price * 100), interval: f["plan_interval_" + i] === "year" ? "year" : "month",
+          features: String(f["plan_features_" + i] || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 8) });
+      }
+      await DB.rpc("update_platform_settings", { _s: {
+        announcement: f.announcement || "", tutor_applications_open: box("tutor_applications_open"), ai_tutor_enabled: box("ai_tutor_enabled"),
+        payments_enabled: box("payments_enabled"), ai_daily_limit: Math.max(0, Math.min(500, parseInt(f.ai_daily_limit, 10) || 0)),
+        currency: f.currency, support_email: (f.support_email || "").trim(), plans: plans } });
+      await loadSettings();
+      toast("Settings saved"); rerender();
+    }
+  });
+  // Parents' AI switch is saved with the other child settings.
+  const saveChildSettings = FORMS["child-settings"];
+  FORMS["child-settings"] = async function (f, form) {
+    await saveChildSettings(f, form);
+    const ai = form.querySelector('input[name="allow_ai"]');
+    if (ai) await DB.rpc("set_child_ai", { _student: f.child, _allow: ai.checked });
   };
 
   boot();

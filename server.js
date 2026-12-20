@@ -352,17 +352,116 @@ function relay(req, res) {
   });
 }
 
+// ---------- AI tutor ----------
+// The provider key stays on the server. Questions and answers are not stored;
+// Supabase only counts requests per user per day (ai_tutor_begin).
+const AI_KEY = (process.env.ANTHROPIC_API_KEY || "").trim();
+const AI_MODEL = (process.env.AI_MODEL || "claude-haiku-5-5").trim();
+const AI_SUBJECTS = new Set(["Math", "Science", "English & writing", "History & social studies", "Computer science", "Languages", "Other"]);
+const AI_LEVELS = new Set(["Elementary", "Middle school", "High school", "College"]);
+const AI_MODES = { explain: "Explain how to solve it step by step, so the student understands the method.",
+  hint: "Give ONE short hint that points to the next step. Do not solve the problem or give the final answer.",
+  check: "The student included their own answer. Say whether it is right, point to the first mistake if any, and explain briefly. Do not just give a different final answer without explaining." };
+const aiIpHits = new Map(); // ip -> { n, reset }
+setInterval(() => { const now = Date.now(); aiIpHits.forEach((v, k) => { if (v.reset < now) aiIpHits.delete(k); }); }, 60000).unref();
+
+function aiSystem(level, young, mode) {
+  return [
+    "You are the SmartShare Classroom homework tutor. You help a " + level.toLowerCase() + " student learn; you don't do their work for them.",
+    AI_MODES[mode],
+    "Use plain, friendly language for that level. Keep it short: at most 6 steps, each one or two sentences. Show math as plain text (for example 3x + 5 = 20).",
+    young ? "The student is under 18. Keep everything age-appropriate." : "",
+    "Only help with school learning. If the message is not a study question, or asks for something unsafe, say kindly that you can only help with schoolwork and suggest asking a teacher or tutor.",
+    "Never ask for or repeat personal details such as names, addresses, phone numbers or school names.",
+    "Reply with JSON only, no other text, in this shape: {\"steps\": [\"...\"], \"hint\": \"one sentence to try next, or empty\", \"followUp\": \"a short question to check understanding, or empty\"}"
+  ].filter(Boolean).join("\n");
+}
+
+function parseAi(text) {
+  let t = String(text || "").trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a >= 0 && b > a) t = t.slice(a, b + 1);
+  try {
+    const o = JSON.parse(t);
+    const steps = (Array.isArray(o.steps) ? o.steps : []).map((x) => String(x).slice(0, 800)).filter(Boolean).slice(0, 8);
+    return { steps: steps.length ? steps : [String(text).slice(0, 1500)], hint: String(o.hint || "").slice(0, 400), followUp: String(o.followUp || "").slice(0, 400) };
+  } catch (e) {
+    return { steps: [String(text || "").slice(0, 1500)], hint: "", followUp: "" };
+  }
+}
+
+function aiTutor(req, res) {
+  if (!AI_KEY) return json(res, 503, { error: "The AI tutor isn't set up yet.", reason: "not_configured" });
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const now = Date.now();
+  const hit = aiIpHits.get(ip) || { n: 0, reset: now + 60000 };
+  if (hit.reset < now) { hit.n = 0; hit.reset = now + 60000; }
+  hit.n += 1; aiIpHits.set(ip, hit);
+  if (hit.n > 10) return json(res, 429, { error: "Too many questions at once. Wait a minute and try again." });
+
+  const auth = req.headers.authorization || "";
+  if (!/^Bearer [A-Za-z0-9._-]{20,4096}$/.test(auth)) return json(res, 401, { error: "Sign in to use the AI tutor.", reason: "signin" });
+  readBody(req, async (err, body) => {
+    if (err || !body || typeof body !== "object") return json(res, 400, { error: "Bad request" });
+    const subject = AI_SUBJECTS.has(body.subject) ? body.subject : "Other";
+    const level = AI_LEVELS.has(body.level) ? body.level : "High school";
+    const mode = Object.prototype.hasOwnProperty.call(AI_MODES, body.mode) ? body.mode : "explain";
+    const question = typeof body.question === "string" ? body.question.trim() : "";
+    if (question.length < 5 || question.length > 4000) return json(res, 400, { error: "Please type your question (5 to 4,000 characters)." });
+
+    let gate;
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/ai_tutor_begin", {
+        method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: auth, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(6000)
+      });
+      if (r.status === 401) return json(res, 401, { error: "Your session expired. Please sign in again.", reason: "signin" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      gate = await r.json();
+    } catch (e) {
+      console.warn("ai gate failed:", e.message);
+      return json(res, 503, { error: "The AI tutor is unavailable right now. Please try again later." });
+    }
+    if (!gate || !gate.ok) {
+      const reason = gate && gate.reason;
+      const msg = reason === "limit" ? "You've used today's " + (gate.limit || "") + " AI questions. Try again tomorrow, or ask your professional."
+        : reason === "parent" ? "Your parent has turned off the AI tutor for your account."
+        : reason === "off" ? "The AI tutor is turned off on this platform right now."
+        : "Sign in to use the AI tutor.";
+      return json(res, reason === "signin" ? 401 : 403, { error: msg, reason: reason || "denied" });
+    }
+
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: AI_MODEL, max_tokens: 900, system: aiSystem(level, !!gate.young, mode),
+          messages: [{ role: "user", content: "Subject: " + subject + "\n\n" + question }] }),
+        signal: AbortSignal.timeout(30000)
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) { console.warn("ai provider error:", r.status, data && data.error && data.error.type); throw new Error("provider " + r.status); }
+      const text = (data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
+      const out = parseAi(text);
+      out.remaining = typeof gate.remaining === "number" ? gate.remaining : null;
+      return json(res, 200, out);
+    } catch (e) {
+      return json(res, 502, { error: "The AI tutor couldn't answer right now. Please try again." });
+    }
+  });
+}
+
 // ---------- HTTP ----------
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   const p = url.pathname;
   if (p === "/healthz") return json(res, 200, { ok: true, rooms: rooms.size });
   if (p === "/api/config" && req.method === "GET") {
-    return iceServers().then((list) => json(res, 200, { signaling: true, iceServers: list, relay: hasRelay(list), maxPeers: MAX_PEERS, livekit: !!LIVEKIT }));
+    return iceServers().then((list) => json(res, 200, { signaling: true, iceServers: list, relay: hasRelay(list), maxPeers: MAX_PEERS, livekit: !!LIVEKIT, ai: !!AI_KEY }));
   }
   if (p === "/api/signal/ticket" && req.method === "POST") return issueTicket(req, res);
   if (p === "/api/livekit/token" && req.method === "POST") return livekitToken(req, res);
   if (p === "/api/livekit/permit" && req.method === "POST") return livekitPermit(req, res);
+  if (p === "/api/ai/tutor" && req.method === "POST") return aiTutor(req, res);
   if (p === "/api/signal/stream" && req.method === "GET") return openStream(req, res, url.searchParams);
   if (p === "/api/signal/send" && req.method === "POST") return relay(req, res);
   if (req.method === "GET" || req.method === "HEAD") return serveStatic(req, res, p);

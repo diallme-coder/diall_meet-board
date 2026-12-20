@@ -45,6 +45,8 @@ Calls connect directly between participants. Some networks block that: mobile da
 | `METERED_DOMAIN`, `METERED_API_KEY` | (none) | Alternative: Metered TURN relay |
 | `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | (none) | Any other TURN server (static credentials) |
 | `MAX_PEERS` | `12` | People per room. Mesh calls work best with up to about 6 on video |
+| `ANTHROPIC_API_KEY` | (none) | Turns on the AI tutor (homework help). Enter it in Render yourself; it never reaches the browser |
+| `AI_MODEL` | `claude-haiku-5-5` | Model the AI tutor uses |
 
 ## Feature status
 
@@ -119,6 +121,15 @@ Verified with 41 database tests run as each role. Some examples: a student can't
 5. **Make yourself super admin.** Register on the site, then run this in the SQL editor:
    `select public.bootstrap_super_admin('you@example.com');`
    It only works while no super admin exists, and the app can't call it. Then sign in and turn on two-factor under **Account & security**.
+
+## Support, payments, reports and platform settings
+
+- **Help & support:** every user can send a request (account, payments, technical, safety, other) and follow the conversation. Safety reports are marked high priority. Admins answer in **Support**, assign requests to themselves and mark them resolved. Each step notifies the other side.
+- **Invoices:** professionals bill a student for a lesson or a month. Parents get the invoices for children under 18, and adults get their own. The payer pays the professional directly, then presses "I've paid", and the professional confirms. No card or bank numbers are stored. Online card payments need a payment provider, which isn't connected.
+- **Study Circle messages:** the circle's professional, its students and their parents can talk inside the circle. Students under 18 can post only if their parent allows chat. Administrators can't read these messages.
+- **AI tutor:** `POST /api/ai/tutor` checks the user's sign-in and daily limit in Supabase (`ai_tutor_begin`), then asks the AI provider. Questions and answers aren't stored, only a daily count. Parents can switch it off for a child. Super admins set the daily limit or turn it off.
+- **Reports (admins):** weekly lessons, new accounts, support requests and AI use. Also homework, invoices and Study Circle totals, with CSV download. Counts only, no private content.
+- **Super admin:** Plans & subscriptions (plans are assigned by hand), Security (2FA status of every admin and a checklist), and Platform settings (announcement banner, professional applications on/off, AI tutor, invoices, currency, support email, plans, integration status).
 
 ## Project structure
 

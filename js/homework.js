@@ -1,14 +1,14 @@
 /* AI Homework Help page.
  *
- * The step solver works now. The AI tutor needs a backend endpoint:
- *   Set HOMEWORK_API to a same-origin path (for example "/api/homework-help").
- *   Request:  POST { subject, level, mode, question }
- *   Response: { steps: [ "..." ], hint?: "...", followUp?: "..." }
- * The AI provider key must stay on the server. Never put API keys in this file.
+ * The step solver runs in the browser. The AI tutor calls the server:
+ *   POST /api/ai/tutor { subject, level, mode, question } with the user's sign-in token.
+ *   Response: { steps: [ "..." ], hint, followUp, remaining }
+ * The AI provider key stays on the server; daily limits and parental controls are
+ * checked in Supabase (ai_tutor_begin). Never put API keys in this file.
  */
 (function () {
   "use strict";
-  const HOMEWORK_API = "";
+  const HOMEWORK_API = "api/ai/tutor";
 
   const $ = function (id) { return document.getElementById(id); };
 
@@ -58,6 +58,7 @@
 
   // ---------- AI tutor (needs backend) ----------
   const qBox = $("ai-question");
+  if (window.SSCAuth && SSCAuth.session && $("ai-badge")) $("ai-badge").textContent = "Daily limit applies";
   qBox.addEventListener("input", function () { $("ai-count").textContent = qBox.value.length + " / 4000"; });
 
   $("ai-form").addEventListener("submit", async function (e) {
@@ -74,37 +75,64 @@
     };
     saveHistory(payload.subject + ": " + question.slice(0, 80));
 
-    if (!HOMEWORK_API) { renderNotConnected(out, payload); return; }
-
+    const A = window.SSCAuth;
+    if (!A || !A.session) { renderSignIn(out); return; }
     out.textContent = "Thinking…";
     try {
+      try { await A.getUser(); } catch (e2) {}
+      if (!A.session) { renderSignIn(out); return; }
       const res = await fetch(HOMEWORK_API, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + A.session.access_token },
         credentials: "same-origin",
         body: JSON.stringify(payload)
       });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
+      let data = {}; try { data = await res.json(); } catch (e3) {}
+      if (res.status === 503 && data.reason === "not_configured") { renderNotConnected(out, payload); return; }
+      if (data.reason === "signin") { renderSignIn(out); return; }
+      if (!res.ok) throw new Error(data.error || "The AI tutor is unavailable right now. Please try again later.");
       const steps = Array.isArray(data.steps) ? data.steps.map(String) : [];
-      renderSolution({ ok: true, steps: steps.map(function (s) { return { why: "", math: s }; }), answer: data.hint || data.followUp || "Try the next step yourself, then check it here." }, out);
+      renderSolution({ ok: true, steps: steps.map(function (s) { return { why: "", math: s }; }),
+        answer: data.hint || data.followUp || "Try the next step yourself, then check it here." }, out);
+      if (typeof data.remaining === "number") {
+        const left = document.createElement("p");
+        left.className = "hint mt-8";
+        left.textContent = data.remaining + " AI question" + (data.remaining === 1 ? "" : "s") + " left today. AI can make mistakes, so check each step.";
+        out.appendChild(left);
+      }
     } catch (err) {
       out.textContent = "";
       const box = document.createElement("div");
       box.className = "error-box";
-      box.textContent = "The AI tutor is unavailable right now. Please try again later.";
+      box.setAttribute("role", "alert");
+      box.textContent = err.message || "The AI tutor is unavailable right now. Please try again later.";
       out.appendChild(box);
     }
   });
+
+  function renderSignIn(out) {
+    out.textContent = "";
+    const box = document.createElement("div");
+    box.className = "notice notice-info";
+    const p = document.createElement("p");
+    p.className = "mb-0";
+    p.append("Sign in to ask the AI tutor. ");
+    const a = document.createElement("a");
+    a.href = "auth.html?next=" + encodeURIComponent("homework.html");
+    a.textContent = "Sign in";
+    p.appendChild(a);
+    box.appendChild(p);
+    out.appendChild(box);
+  }
 
   function renderNotConnected(out, p) {
     out.textContent = "";
     const box = document.createElement("div");
     box.className = "notice notice-backend";
     const title = document.createElement("p");
-    title.innerHTML = '<span class="badge badge-backend">Needs backend</span> <strong>The AI tutor isn\'t connected yet.</strong>';
+    title.innerHTML = "<strong>The AI tutor isn't set up yet.</strong>";
     const body = document.createElement("p");
-    body.textContent = "Your " + p.subject.toLowerCase() + " question was saved to your recent questions. Once a server-side AI endpoint is configured, answers will appear here as numbered steps" +
+    body.textContent = "Your " + p.subject.toLowerCase() + " question was saved to your recent questions. When the platform owner adds an AI provider key, answers will appear here as numbered steps" +
       (p.mode === "hint" ? ", starting with a single hint." : p.mode === "check" ? ", with feedback on your answer." : ".");
     const tip = document.createElement("p");
     tip.className = "mb-0";
