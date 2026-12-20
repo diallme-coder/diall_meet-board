@@ -6,4 +6,4 @@ set -e
   clamd
   freshclam -d --stdout
 ) &
-exec setpriv --reuid=node --regid=node --init-groups node /app/server.js
+exec node /app/server.js

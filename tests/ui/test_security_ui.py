@@ -1,6 +1,8 @@
 """Browser checks for the security and navigation stage: Security Center, account devices and passkeys,
 preview-before-publish, navigation (search, breadcrumbs, help, tour, collapse), scoped admin menus,
 tutor two-factor gate, sign-in through the server, meeting waiting room and recording consent."""
+import os as _os
+OUT = _os.environ.get("QA_OUT", "/tmp/") 
 import asyncio, json, os, time
 from playwright.async_api import async_playwright
 
@@ -122,7 +124,7 @@ async def main():
         check("breadcrumb shows dashboard and page", (await pg.inner_text(".crumbs ol")).replace("\n", " ").strip(), await pg.inner_text(".crumbs ol"))
         check("bars sized without inline styles", await pg.eval_on_selector(".sbar", "e => e.style.width") not in ("", None))
         check("posture checklist kept under overview", "Every administrator uses two-factor" in txt)
-        await pg.screenshot(path="/home/claude/qa/s9_center.png", full_page=True)
+        await pg.screenshot(path=OUT + "s9_center.png", full_page=True)
         await pg.goto(B + "app.html#super_admin/security/incidents"); await pg.wait_for_timeout(600)
         check("incidents listed by severity", (await pg.locator("tbody tr").count()) == 2)
         await pg.click("[data-action=inc-open][data-id='4']"); await pg.wait_for_timeout(400)
@@ -132,7 +134,7 @@ async def main():
         await pg.fill("#iu-note", "Uploader's laptop cleaned; file removed."); await pg.click("#modal-body button[type=submit]"); await pg.wait_for_timeout(500)
         upd = [c[1] for c in calls if c[0].endswith("security_incident_update")]
         check("incident update sent with note", upd and upd[-1].get("_note", "").startswith("Uploader"), upd[-1] if upd else "")
-        await pg.screenshot(path="/home/claude/qa/s9_incidents.png", full_page=True)
+        await pg.screenshot(path=OUT + "s9_incidents.png", full_page=True)
         await pg.goto(B + "app.html#super_admin/security/events"); await pg.wait_for_timeout(600)
         et = await pg.inner_text("#view")
         check("events show labels, no email hash", "Account locked" in et and "Malware blocked" in et and "email hash" not in et)
@@ -142,11 +144,11 @@ async def main():
         check("audit trail integrity", "Intact" in await pg.inner_text("#view"))
         await pg.goto(B + "app.html#super_admin/security/settings"); await pg.wait_for_timeout(600)
         check("settings show 7 three-way switches", await pg.locator("fieldset.switch3").count() == 7)
-        await pg.screenshot(path="/home/claude/qa/s9_settings.png", full_page=True)
+        await pg.screenshot(path=OUT + "s9_settings.png", full_page=True)
         await pg.click("form[data-form=sec-settings] button[type=submit]"); await pg.wait_for_timeout(600)
         dlg = pg.locator("dialog.stepup-dialog[open]")
         check("privileged change asks for passkey", await dlg.count() == 1, (await dlg.inner_text())[:80] if await dlg.count() else "")
-        await pg.screenshot(path="/home/claude/qa/s9_stepup.png")
+        await pg.screenshot(path=OUT + "s9_stepup.png")
         await pg.click("dialog.stepup-dialog [data-su=cancel]"); await pg.wait_for_timeout(300)
         check("cancel closes the passkey check", await pg.locator("dialog.stepup-dialog").count() == 0)
         await pg.goto(B + "app.html#super_admin/security/scopes"); await pg.wait_for_timeout(500)
@@ -160,7 +162,7 @@ async def main():
         check("passkeys listed", "Office laptop" in at)
         await pg.click("[data-action=sess-revoke][data-id='s-2']"); await pg.wait_for_timeout(400)
         check("revoke one device", any(c[0].endswith("revoke_my_sessions") and c[1].get("_id") == "s-2" for c in calls))
-        await pg.screenshot(path="/home/claude/qa/s9_account.png", full_page=True)
+        await pg.screenshot(path=OUT + "s9_account.png", full_page=True)
 
         # Navigation: palette, help, collapse
         await pg.goto(B + "app.html#super_admin/home"); await pg.wait_for_timeout(700)
@@ -184,7 +186,7 @@ async def main():
         calls = []; pg = await open2(br, "parent", errs, calls, onboarding={})
         await pg.goto(B + "app.html"); await pg.wait_for_selector("dialog.tour[open]", timeout=4000)
         check("tour shows on first visit", "Step 1 of 3" in await pg.inner_text("dialog.tour"))
-        await pg.screenshot(path="/home/claude/qa/s9_tour.png")
+        await pg.screenshot(path=OUT + "s9_tour.png")
         for _ in range(3): await pg.click("dialog.tour [data-t=next]"); await pg.wait_for_timeout(150)
         check("tour finish is saved", any(c[0].endswith("set_onboarding") and c[1] == {"_key": "parent", "_done": True} for c in calls))
         await pg.goto(B + "app.html#parent/circles"); await pg.wait_for_timeout(700)
@@ -196,12 +198,12 @@ async def main():
         await pg.goto(B + "app.html#tutor/assignments"); await pg.wait_for_selector("form[data-form=asg-draft]"); await pg.wait_for_timeout(300)
         await pg.fill("#as-title", "Fractions homework"); await pg.click("form[data-form=asg-draft] button[type=submit]"); await pg.wait_for_timeout(800)
         check("draft opens the draft page", "asgedit/a-new" in pg.url and "Only you can see this draft" in await pg.inner_text("#view"))
-        await pg.screenshot(path="/home/claude/qa/s9_draft.png", full_page=True)
+        await pg.screenshot(path=OUT + "s9_draft.png", full_page=True)
         await pg.click("[data-action=asg-review]"); await pg.wait_for_selector(".review"); await pg.wait_for_timeout(300)
         rv = await pg.inner_text("#modal-body")
         check("preview shows the problem and blocks publishing", "Add instructions" in rv and await pg.is_disabled("[data-rv=publish]"))
         check("preview shows recipients", "will receive" in rv or "Only" in rv, rv.split("👥")[-1][:80] if "👥" in rv else "")
-        await pg.screenshot(path="/home/claude/qa/s9_preview_blocked.png")
+        await pg.screenshot(path=OUT + "s9_preview_blocked.png")
         await pg.click("[data-rv=cancel]"); await pg.wait_for_timeout(200)
         await pg.click("[data-action=asg-review]"); await pg.wait_for_selector(".review"); await pg.wait_for_timeout(300)
         check("preview allows publishing once fixed", not await pg.is_disabled("[data-rv=publish]"))
@@ -211,7 +213,7 @@ async def main():
         await pg.goto(B + "app.html#tutor/announcements"); await pg.wait_for_selector("form[data-form=ann-save]"); await pg.wait_for_timeout(300)
         await pg.click("[data-action=ann-review][data-id=an1]"); await pg.wait_for_selector(".review"); await pg.wait_for_timeout(300)
         check("announcement preview", "No class Friday" in await pg.inner_text(".preview-frame") and "Ready to publish" in await pg.inner_text("#modal-body"))
-        await pg.screenshot(path="/home/claude/qa/s9_announce.png")
+        await pg.screenshot(path=OUT + "s9_announce.png")
         await pg.fill("#an-when", "2030-01-01T09:00"); await pg.click("[data-rv=publish]"); await pg.wait_for_timeout(500)
         pub = [c[1] for c in calls if c[0].endswith("publish_announcement")]
         check("announcement scheduled", pub and pub[-1].get("_publish_at", "").startswith("2030-01-01"), pub[-1] if pub else "")
@@ -273,16 +275,16 @@ async def main():
         await pg.goto(B + "meeting.html?room=abc-defg-hij"); await pg.wait_for_timeout(1200)
         lt = await pg.inner_text("#lobby-locked")
         check("waiting room message", "Waiting for the host" in lt and await pg.is_disabled("#lobby-form button[type=submit]"), lt)
-        await pg.screenshot(path="/home/claude/qa/s9_waiting.png")
+        await pg.screenshot(path=OUT + "s9_waiting.png")
         await pg.wait_for_timeout(5600)
         check("lets in automatically when admitted", not await pg.is_disabled("#lobby-form button[type=submit]") and await pg.is_visible("#lobby-consent"))
-        await pg.screenshot(path="/home/claude/qa/s9_consent.png")
+        await pg.screenshot(path=OUT + "s9_consent.png")
         await ctx.close()
 
         # ---------- Mobile layout ----------
         calls = []; pg = await open2(br, "tutor", errs, calls, width=390, onboarding=SEEN)
         await pg.goto(B + "app.html#tutor/announcements"); await pg.wait_for_timeout(800)
-        await pg.screenshot(path="/home/claude/qa/s9_mobile.png", full_page=True)
+        await pg.screenshot(path=OUT + "s9_mobile.png", full_page=True)
         check("no horizontal scroll on phone", await pg.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"))
         await pg.context.close()
         await br.close()

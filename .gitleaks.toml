@@ -1,0 +1,7 @@
+# The Supabase publishable key is public by design (access is enforced by Row Level Security).
+[extend]
+useDefault = true
+[allowlist]
+description = "Public client configuration"
+regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
+paths = ['''tests/server/.*''', '''tests/ui/.*''']

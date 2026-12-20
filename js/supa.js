@@ -145,7 +145,7 @@
       let body;
       try { body = await serverCall("/api/auth/sign-in", { auth: false, json: { email: email, password: password, device: deviceId() } }); }
       catch (e) {
-        if (e.status !== 404 && !(e instanceof TypeError)) throw e;
+        if (e.status !== 404 && e.status !== 405 && !(e instanceof TypeError)) throw e; // no sign-in proxy on this server
         body = (await request("/auth/v1/token?grant_type=password", { auth: false, json: { email: email, password: password } })).body;
       }
       persist(toSession(body));
@@ -257,7 +257,7 @@
         const r = await serverCall("/api/files/upload?bucket=" + encodeURIComponent(bucket) + "&path=" + encodeURIComponent(path), { body: file, headers: { "Content-Type": "application/octet-stream" } });
         return { path: r.path, status: r.status };
       } catch (e) {
-        if (e.status !== 404) throw e;
+        if (e.status !== 404 && e.status !== 405) throw e;
         // No upload server here (local static preview): store directly; the file stays unscanned ("pending").
         await request("/storage/v1/object/" + bucket + "/" + path.split("/").map(encodeURIComponent).join("/"),
           { method: "POST", body: file, headers: { "Content-Type": file.type || "application/octet-stream", "x-upsert": "false" } });

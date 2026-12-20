@@ -1,3 +1,5 @@
+import os as _os
+OUT = _os.environ.get("QA_OUT", "/tmp/") 
 import os
 """Dashboard check for the five roles with a fake session and mocked Supabase responses."""
 import asyncio, base64, json, time
@@ -259,13 +261,13 @@ async def stage5(br, errs):
     calls = []; pg = await open_as(br, "parent", errs, calls)
     await pg.goto(B + "app.html#parent/payments"); await pg.wait_for_selector("#view h1"); await pg.wait_for_timeout(600)
     print("\n[stage5 parent] payments tiles:", [t.replace("\n", " ") for t in await pg.locator(".stat").all_inner_texts()], "| plan:", (await pg.inner_text("#view section:last-of-type")).replace("\n", " ")[:80])
-    await pg.screenshot(path="/home/claude/qa/s5_parent_payments.png", full_page=True)
+    await pg.screenshot(path=OUT + "s5_parent_payments.png", full_page=True)
     await pg.click("[data-action=invoice-paid]"); await pg.wait_for_timeout(500)
     print("  report_invoice_paid sent:", [c[1] for c in calls if c[0].endswith("report_invoice_paid")])
     await pg.goto(B + "app.html#parent/messages"); await pg.wait_for_timeout(600)
     await pg.fill("#msg-body", "See you Friday"); await pg.click("form[data-form=circle-message] button[type=submit]"); await pg.wait_for_timeout(500)
     print("  post sent:", [c[1] for c in calls if c[0].endswith("post_circle_message")], "| picker options:", await pg.eval_on_selector_all("#msg-circle option", "e=>e.map(x=>x.textContent)"))
-    await pg.screenshot(path="/home/claude/qa/s5_parent_messages.png", full_page=True)
+    await pg.screenshot(path=OUT + "s5_parent_messages.png", full_page=True)
     await pg.goto(B + "app.html#parent/children"); await pg.wait_for_timeout(600)
     await pg.select_option("[data-child-pick]", KID1); await pg.wait_for_timeout(600)
     await pg.click("label.toggle-row:has(input[name=allow_ai])"); await pg.click("text=Save settings"); await pg.wait_for_timeout(600)
@@ -278,7 +280,7 @@ async def stage5(br, errs):
     print("  thread msgs:", await pg.locator("#modal .msg").count(), "| buttons:", await pg.eval_on_selector_all("#modal-body button", "e=>e.map(x=>x.textContent)"))
     await pg.fill("#tr-body", "Thanks!"); await pg.click("#modal button[type=submit]"); await pg.wait_for_timeout(500)
     print("  reply sent:", [c[1] for c in calls if c[0].endswith("reply_ticket")])
-    await pg.screenshot(path="/home/claude/qa/s5_ticket.png")
+    await pg.screenshot(path=OUT + "s5_ticket.png")
     await pg.context.close()
 
     # Tutor: invoices
@@ -291,7 +293,7 @@ async def stage5(br, errs):
     print("  create_invoice sent:", [c[1] for c in calls if c[0].endswith("create_invoice")])
     await pg.click("[data-action=invoice][data-do=paid]"); await pg.wait_for_timeout(400)
     print("  invoice_action sent:", [c[1] for c in calls if c[0].endswith("invoice_action")])
-    await pg.screenshot(path="/home/claude/qa/s5_tutor_payments.png", full_page=True)
+    await pg.screenshot(path=OUT + "s5_tutor_payments.png", full_page=True)
     await pg.context.close()
 
     # Admin: support inbox + reports
@@ -305,7 +307,7 @@ async def stage5(br, errs):
     await pg.keyboard.press("Escape")
     await pg.goto(B + "app.html#admin/reports"); await pg.wait_for_timeout(800)
     print("  report tiles:", [t.replace("\n", " ") for t in await pg.locator(".stat").all_inner_texts()], "| charts:", await pg.locator("svg.chart").count())
-    await pg.screenshot(path="/home/claude/qa/s5_reports.png", full_page=True)
+    await pg.screenshot(path=OUT + "s5_reports.png", full_page=True)
     async with pg.expect_download() as dl:
         await pg.click("[data-action=reports-csv]")
     d = await dl.value; print("  csv:", d.suggested_filename)
@@ -324,20 +326,20 @@ async def stage5(br, errs):
     await pg.click("form[data-form=settings] button[type=submit]"); await pg.wait_for_timeout(600)
     sent = [c[1] for c in calls if c[0].endswith("update_platform_settings")]
     print("  settings sent:", json.dumps(sent[-1] if sent else None)[:400])
-    await pg.screenshot(path="/home/claude/qa/s5_settings.png", full_page=True)
+    await pg.screenshot(path=OUT + "s5_settings.png", full_page=True)
     await pg.goto(B + "app.html#super_admin/security"); await pg.wait_for_timeout(700)
     print("  security checklist:", [x.split("\n")[0] for x in await pg.locator("#view .grid-2 section:first-child .item").all_inner_texts()])
-    await pg.screenshot(path="/home/claude/qa/s5_security.png", full_page=True)
+    await pg.screenshot(path=OUT + "s5_security.png", full_page=True)
     await pg.goto(B + "app.html#super_admin/subscriptions"); await pg.wait_for_timeout(700)
     await pg.fill("#sb-email", "fatou@example.com"); await pg.select_option("#sb-plan", "family"); await pg.click("form[data-form=subscription] button[type=submit]"); await pg.wait_for_timeout(600)
     print("  subscription sent:", [c[1] for c in calls if c[0].endswith("admin_set_subscription")])
-    await pg.screenshot(path="/home/claude/qa/s5_subscriptions.png", full_page=True)
+    await pg.screenshot(path=OUT + "s5_subscriptions.png", full_page=True)
     await pg.context.close()
 
     # Mobile messages
     calls = []; pg = await open_as(br, "parent", errs, calls, width=390)
     await pg.goto(B + "app.html#parent/messages"); await pg.wait_for_selector(".msg"); await pg.wait_for_timeout(300)
-    await pg.screenshot(path="/home/claude/qa/s5_mobile_messages.png", full_page=True)
+    await pg.screenshot(path=OUT + "s5_mobile_messages.png", full_page=True)
     await pg.context.close()
 
 
@@ -348,10 +350,10 @@ async def stage6(br, errs):
         print(f"\n[stage6 {persona}] h1:", await pg.inner_text("#view h1"), "| sub:", await pg.inner_text("#view .view-head p"), "| menu:", await nav(pg))
         if persona == "kid":
             print("  kid tiles:", [t.split("\n")[0] for t in await pg.locator(".kid-tile h2").all_inner_texts()])
-            await pg.screenshot(path="/home/claude/qa/s6_kid_home.png", full_page=True)
+            await pg.screenshot(path=OUT + "s6_kid_home.png", full_page=True)
         if persona == "kidwait":
             print("  gate:", "parent's permission" in await pg.inner_text("#view"))
-            await pg.screenshot(path="/home/claude/qa/s6_kidwait.png", full_page=True)
+            await pg.screenshot(path=OUT + "s6_kidwait.png", full_page=True)
         if persona == "adult":
             print("  independent card:", "independent learning account" in (await pg.inner_text("#view")).lower())
             await pg.goto(B + "app.html#student/payments"); await pg.wait_for_timeout(600)
@@ -366,11 +368,11 @@ async def stage6(br, errs):
     calls = []; pg = await open_as(br, "parent", errs, calls)
     await pg.goto(B + "app.html"); await pg.wait_for_selector(".child-card"); await pg.wait_for_timeout(500)
     print("\n[stage6 parent] consent notice:", (await pg.inner_text(".notice-warn")).replace("\n", " "), "| badge:", await pg.locator(".child-card .pill.warn").count())
-    await pg.screenshot(path="/home/claude/qa/s6_parent_home.png", full_page=True)
+    await pg.screenshot(path=OUT + "s6_parent_home.png", full_page=True)
     await pg.goto(B + "app.html#parent/children"); await pg.wait_for_timeout(500)
     await pg.select_option("[data-child-pick]", KID1); await pg.wait_for_timeout(600)
     print("  consent card:", await pg.locator("form[data-form=consent]").count(), "| level select:", await pg.input_value("#cl-level"))
-    await pg.screenshot(path="/home/claude/qa/s6_consent.png", full_page=True)
+    await pg.screenshot(path=OUT + "s6_consent.png", full_page=True)
     await pg.click("form[data-form=consent] button[type=submit]"); await pg.wait_for_timeout(300)
     print("  blocked without tick:", len([c for c in calls if c[0].endswith("give_consent")]) == 0)
     await pg.click("label.consent-check"); await pg.click("form[data-form=consent] button[type=submit]"); await pg.wait_for_timeout(500)
@@ -381,7 +383,7 @@ async def stage6(br, errs):
     print("  family plan price default:", await pg.inner_text("[data-plan-price=family]"))
     await pg.select_option("[data-plan-count=family]", "4"); await pg.wait_for_timeout(100)
     print("  4 children price:", await pg.inner_text("[data-plan-price=family]"))
-    await pg.screenshot(path="/home/claude/qa/s6_family_plans.png", full_page=True)
+    await pg.screenshot(path=OUT + "s6_family_plans.png", full_page=True)
     await pg.click("[data-action=request-plan][data-plan=family]"); await pg.wait_for_timeout(500)
     print("  family request sent:", [c[1] for c in calls if c[0].endswith("request_plan")])
     await pg.context.close()
@@ -406,7 +408,7 @@ async def stage6(br, errs):
     await pg.goto(B + "index.html"); await pg.wait_for_timeout(600)
     print("  home sections:", [t for t in await pg.locator("main h2").all_inner_texts()])
     print("  price cards:", await pg.locator(".price-card").count())
-    await pg.screenshot(path="/home/claude/qa/s6_home.png", full_page=True)
+    await pg.screenshot(path=OUT + "s6_home.png", full_page=True)
     await pg.close()
 
 
@@ -421,7 +423,7 @@ async def stage7(br, errs):
     await pg.goto(B + "app.html#tutor/quizzes"); await pg.wait_for_selector(".qz-big"); await pg.wait_for_timeout(400)
     print("\n[stage7 tutor] menu:", await nav(pg))
     print("  big buttons:", [t.split("\n")[1] for t in await pg.locator(".qz-big").all_inner_texts()], "| rows:", await pg.locator(".qz-table tbody tr").count())
-    await pg.screenshot(path="/home/claude/qa/s7_center.png", full_page=True)
+    await pg.screenshot(path=OUT + "s7_center.png", full_page=True)
     await pg.click("[data-action=qz-new][data-mode=ai]"); await pg.wait_for_selector("#qz-editor"); await pg.wait_for_timeout(300)
     print("  editor h1:", await pg.inner_text("#view h1"), "| ai panel:", await pg.locator(".ai-panel").count())
     await pg.fill("#qz-title", "Photosynthesis quiz"); await pg.select_option("#qz-circle", "c1"); await pg.wait_for_timeout(200)
@@ -433,7 +435,7 @@ async def stage7(br, errs):
     print("  questions:", await pg.locator(".q-card").count(), "| needs check:", await pg.locator(".q-card.needs-check").count(), "| AI badges:", await pg.locator(".q-card .ai-pill").count())
     await pg.click("[data-action=qz-publish] >> nth=0"); await pg.wait_for_timeout(300)
     print("  publish blocked while unchecked:", not any(c[0].endswith("publish_quiz") for c in calls))
-    await pg.screenshot(path="/home/claude/qa/s7_editor_ai.png", full_page=True)
+    await pg.screenshot(path=OUT + "s7_editor_ai.png", full_page=True)
     for i in range(2):
         await pg.click(f".q-card[data-q='{i}'] label.check-row")
     await pg.click("[data-action=qz-add][data-kind=mcq]"); await pg.wait_for_timeout(200)
@@ -449,7 +451,7 @@ async def stage7(br, errs):
     print("  preview questions:", await pg.locator("#modal .take-q").count(), "| answers hidden:", await pg.locator("#modal .take-opt.correct").count())
     await pg.check("#modal [data-preview-answers]"); await pg.wait_for_timeout(100)
     print("  preview with answers:", await pg.locator("#modal .take-opt.correct").count())
-    await pg.screenshot(path="/home/claude/qa/s7_preview.png")
+    await pg.screenshot(path=OUT + "s7_preview.png")
     await pg.keyboard.press("Escape")
     await pg.fill("#qz-pass", "70"); await pg.select_option("#qz-vis", "manual")
     await pg.click("[data-action=qz-publish] >> nth=0"); await pg.wait_for_timeout(700)
@@ -465,14 +467,14 @@ async def stage7(br, errs):
     await pg.click("[data-action=qz-results][data-id=q1]"); await pg.wait_for_timeout(700)
     print("  results tiles:", [t.replace("\n", " ") for t in await pg.locator(".stat").all_inner_texts()], "| charts:", await pg.locator("svg.chart").count())
     print("  most missed first:", (await pg.inner_text("#view .grid-2:last-of-type section:first-child .item")).split("\n")[0])
-    await pg.screenshot(path="/home/claude/qa/s7_results.png", full_page=True)
+    await pg.screenshot(path=OUT + "s7_results.png", full_page=True)
     await pg.click("[data-action=qz-release]"); await pg.wait_for_timeout(400)
     print("  release sent:", [c[1] for c in calls if c[0].endswith("release_results")])
     await pg.click("[data-action=qz-review] >> nth=0"); await pg.wait_for_timeout(400)
     print("  tutor review modal answers:", await pg.locator("#modal .take-q").count()); await pg.keyboard.press("Escape")
     await pg.goto(B + "app.html#tutor/gradebook"); await pg.wait_for_timeout(700)
     print("  gradebook rows:", await pg.locator(".gradebook tbody tr").count(), "| trends:", [t for t in await pg.locator(".trend").all_inner_texts()])
-    await pg.screenshot(path="/home/claude/qa/s7_gradebook.png", full_page=True)
+    await pg.screenshot(path=OUT + "s7_gradebook.png", full_page=True)
     await pg.goto(B + "app.html#tutor/bank"); await pg.wait_for_timeout(600)
     print("  bank items:", await pg.locator(".bank-item").count())
     await pg.click("[data-action=bank-new]"); await pg.wait_for_timeout(200)
@@ -491,13 +493,13 @@ async def stage7(br, errs):
     print("  progress:", await pg.inner_text("#take-progress"))
     await pg.wait_for_timeout(4600)
     print("  autosave sent:", [c[1] for c in calls if c[0].endswith("save_answers")][-1:] )
-    await pg.screenshot(path="/home/claude/qa/s7_take.png", full_page=True)
+    await pg.screenshot(path=OUT + "s7_take.png", full_page=True)
     await pg.click("[data-action=quiz-submit]"); await pg.wait_for_timeout(700)
     print("  submit sent:", [c[1] for c in calls if c[0].endswith("submit_quiz")], "| result:", (await pg.inner_text(".result-score")).replace("\n", " "))
-    await pg.screenshot(path="/home/claude/qa/s7_result.png", full_page=True)
+    await pg.screenshot(path=OUT + "s7_result.png", full_page=True)
     await pg.goto(B + "app.html#student/grades"); await pg.wait_for_timeout(700)
     print("  grades tiles:", [t.replace("\n", " ") for t in await pg.locator(".stat").all_inner_texts()], "| charts:", await pg.locator("svg.chart").count())
-    await pg.screenshot(path="/home/claude/qa/s7_grades.png", full_page=True)
+    await pg.screenshot(path=OUT + "s7_grades.png", full_page=True)
     await pg.context.close()
 
     calls = []; pg = await open_as(br, "parent", errs, calls)
@@ -505,11 +507,11 @@ async def stage7(br, errs):
     print("\n[stage7 parent] h1:", await pg.inner_text("#view h1"), "| gradebook arg:", [c[1] for c in calls if c[0].endswith("/gradebook")][-1:], "| to-do notice:", await pg.locator(".notice-info").count())
     await pg.click("[data-action=qz-review][data-for=parent] >> nth=0"); await pg.wait_for_timeout(400)
     print("  parent review modal:", await pg.locator("#modal .result-score").count())
-    await pg.screenshot(path="/home/claude/qa/s7_parent_grades.png", full_page=True)
+    await pg.screenshot(path=OUT + "s7_parent_grades.png", full_page=True)
     await pg.context.close()
 
 
-F = "/home/claude/qa/imp/files/"
+F = OUT + "imp/files/"
 async def stage8(br, errs):
     calls = []; pg = await open_as(br, "tutor", errs, calls)
     async def ai_route(route):
@@ -525,7 +527,7 @@ async def stage8(br, errs):
     await pg.fill("#qz-title", "Science imports")
     await pg.set_input_files("#imp-file", F + "quiz_numbered.docx"); await pg.wait_for_selector(".rv-card"); await pg.wait_for_timeout(200)
     print("  docx review:", await pg.inner_text("#rv-summary"), "| cards:", await pg.locator(".rv-card").count(), "| unplaced:", (await pg.locator("#qz-import details summary").all_inner_texts()))
-    await pg.screenshot(path="/home/claude/qa/s8_review_docx.png", full_page=True)
+    await pg.screenshot(path=OUT + "s8_review_docx.png", full_page=True)
     await pg.click(".rv-card[data-r='0'] [data-action=rv-confirm]"); await pg.wait_for_timeout(150)
     await pg.uncheck(".rv-card[data-r='5'] [data-rf=include]"); await pg.wait_for_timeout(150)
     print("  after confirm+untick:", await pg.inner_text("#rv-summary"), "| button:", await pg.inner_text("#rv-add"))
@@ -560,7 +562,7 @@ async def stage8(br, errs):
     await pg.click("#rv-add"); await pg.wait_for_timeout(300)
     n = await pg.locator(".q-card").count()
     print("  questions:", n, "| needs-check cards:", await pg.locator(".q-card.needs-check").count())
-    await pg.screenshot(path="/home/claude/qa/s8_editor.png", full_page=True)
+    await pg.screenshot(path=OUT + "s8_editor.png", full_page=True)
     # Drag question 1 below question 3
     first = (await pg.input_value(".q-card[data-q='0'] [data-f=prompt]"))
     h = pg.locator("[data-drag='0']"); box = await h.bounding_box()
@@ -604,13 +606,13 @@ async def stage8(br, errs):
     await pg.click("[data-action=imp-paste]"); await pg.wait_for_selector(".rv-card"); await pg.wait_for_timeout(200)
     ow = await pg.evaluate("document.documentElement.scrollWidth")
     print("\n[stage8 mobile] summary:", await pg.inner_text("#rv-summary"), "| page width:", ow)
-    await pg.screenshot(path="/home/claude/qa/s8_mobile.png", full_page=True)
+    await pg.screenshot(path=OUT + "s8_mobile.png", full_page=True)
     await pg.context.close()
 
     calls = []; pg = await open_as(br, "parent", errs, calls)
     await pg.goto(B + "app.html#parent/progress"); await pg.wait_for_selector("#view h1"); await pg.wait_for_timeout(600)
     print("[stage8 parent progress] tiles:", [t.replace("\n", " ") for t in await pg.locator(".stat").all_inner_texts()][-1], "| charts:", await pg.locator("svg.chart").count())
-    await pg.screenshot(path="/home/claude/qa/s8_progress.png", full_page=True)
+    await pg.screenshot(path=OUT + "s8_progress.png", full_page=True)
     await pg.context.close()
 
 async def main():
@@ -628,7 +630,7 @@ async def main():
         print("signup options:", opts)
         await pg.click('input[value="tutor"]'); print("professional fields shown:", await pg.is_visible("#tutor-fields"))
         await pg.click('input[value="parent"]'); print("parent hides them:", not await pg.is_visible("#tutor-fields"))
-        await pg.screenshot(path="/home/claude/qa/r_signup.png", full_page=True); await pg.close()
+        await pg.screenshot(path=OUT + "r_signup.png", full_page=True); await pg.close()
 
         for persona in ["parent", "newparent", "student", "lockedkid", "adult", "tutor", "admin", "super"]:
             calls = []
@@ -637,7 +639,7 @@ async def main():
             sw = await pg.eval_on_selector_all("#role-switch option", "els => els.map(e => e.textContent)")
             print(f"\n[{persona}] role: {await pg.inner_text('#side-role .role-name')} | switch: {sw} | h1: {await pg.inner_text('#view h1')}")
             print("  menu:", await nav(pg))
-            await pg.screenshot(path=f"/home/claude/qa/r_{persona}_home.png", full_page=True)
+            await pg.screenshot(path=fOUT + "r_{persona}_home.png", full_page=True)
 
             if persona == "parent":
                 print("  child cards:", await pg.locator(".child-card").count(), "| stats text:", (await pg.inner_text(".child-card .mini-stats")).replace("\n", " "))
@@ -646,14 +648,14 @@ async def main():
                 await pg.goto(B + "app.html#parent/progress"); await pg.wait_for_timeout(500)
                 await pg.select_option("[data-child-pick]", KID1); await pg.wait_for_timeout(500)
                 print("  picker ->", await pg.inner_text("#view h1"), "| lesson feedback shown:", "Strong on" in await pg.inner_text("#view"))
-                await pg.screenshot(path="/home/claude/qa/r_parent_progress.png", full_page=True)
+                await pg.screenshot(path=OUT + "r_parent_progress.png", full_page=True)
                 await pg.goto(B + "app.html#parent/requests"); await pg.wait_for_timeout(600)
                 await pg.click("[data-action=request-tutor]"); await pg.wait_for_timeout(200)
                 print("  request form child options:", await pg.eval_on_selector_all("#rq-child option", "els => els.map(e => e.textContent + (e.selected ? '*' : ''))"))
                 await pg.fill("#rq-subject", "Reading"); await pg.click("#modal button[type=submit]"); await pg.wait_for_timeout(500)
                 sent = [c for c in calls if c[0].endswith("request_tutoring_for_child")]
                 print("  sent request_tutoring_for_child:", sent[-1][1] if sent else None, "| now at:", await pg.inner_text("#view h1"))
-                await pg.screenshot(path="/home/claude/qa/r_parent_requests.png", full_page=True)
+                await pg.screenshot(path=OUT + "r_parent_requests.png", full_page=True)
                 await pg.goto(B + "app.html#parent/find"); await pg.wait_for_timeout(600)
                 print("  find button:", await pg.inner_text(".tutor-card button"))
                 await pg.goto(B + "app.html#parent/family"); await pg.wait_for_timeout(600)
@@ -663,7 +665,7 @@ async def main():
                 print("  approvals:", (await pg.inner_text("#view section:first-of-type")).replace("\n", " | ")[:160])
                 await pg.click("[data-action=circle-respond][data-accept='1']"); await pg.wait_for_timeout(400)
                 print("  approve sent:", [c[1] for c in calls if c[0].endswith("respond_circle_invite")])
-                await pg.screenshot(path="/home/claude/qa/r_parent_circles.png", full_page=True)
+                await pg.screenshot(path=OUT + "r_parent_circles.png", full_page=True)
                 await pg.click("[data-action=new-circle]"); await pg.wait_for_timeout(200)
                 print("  create form tutors:", await pg.eval_on_selector_all("#sc-tutor option", "e=>e.map(x=>x.textContent)"), "children:", await pg.eval_on_selector_all("#sc-child option", "e=>e.map(x=>x.textContent)"))
                 await pg.fill("#sc-name", "Science Squad"); await pg.fill("#sc-subject", "Science"); await pg.click("#modal button[type=submit]"); await pg.wait_for_timeout(500)
@@ -672,16 +674,16 @@ async def main():
                 await pg.click("label.choice:has(input[value=multiple])"); await pg.fill("#cs-subj", "Math, Science"); await pg.click("label.toggle-row:has(input[name=allow_screen_share])")
                 await pg.click("text=Save settings"); await pg.wait_for_timeout(500)
                 print("  settings sent:", [c[1] for c in calls if c[0].endswith("set_child_settings")])
-                await pg.screenshot(path="/home/claude/qa/r_parent_children.png", full_page=True)
+                await pg.screenshot(path=OUT + "r_parent_children.png", full_page=True)
             if persona == "parent":
                 await pg.goto(B + "app.html#parent/home"); await pg.wait_for_timeout(800)
                 print("  live now:", (await pg.inner_text(".live-now")).replace("\n", " "), "| watch href:", await pg.get_attribute(".live-now a", "href"))
                 print("  chips:", [x.replace("\n", " ") for x in await pg.locator(".live-chip").all_inner_texts()])
-                await pg.screenshot(path="/home/claude/qa/r_parent_live.png")
+                await pg.screenshot(path=OUT + "r_parent_live.png")
                 print("  bell count:", await pg.inner_text("#bell-count"), "| label:", await pg.inner_text("#bell-label"))
                 await pg.click("#bell"); await pg.wait_for_timeout(500)
                 print("  bell panel items:", await pg.locator("#bell-panel .note").count(), "| unread:", await pg.locator("#bell-panel .note.unread").count())
-                await pg.screenshot(path="/home/claude/qa/r_bell.png")
+                await pg.screenshot(path=OUT + "r_bell.png")
                 await pg.click("#bell-panel .note-btn >> nth=1"); await pg.wait_for_timeout(600)
                 patches = [c for c in calls if c[0] == "/rest/v1/notifications" and c[1]]
                 print("  clicked note -> at:", await pg.inner_text("#view h1"), "| marked read:", patches[-1][1] if patches else None)
@@ -690,12 +692,12 @@ async def main():
                 await pg.uncheck("input[name='session_ended.email']"); await pg.click("form[data-form=prefs] button[type=submit]"); await pg.wait_for_timeout(500)
                 up = [c for c in calls if c[0] == "/rest/v1/notification_prefs" and c[1]]
                 print("  prefs upsert rows:", len(up[-1][1]) if up else 0, "| session_ended:", [r for r in up[-1][1] if r["kind"] == "session_ended"] if up else None)
-                await pg.screenshot(path="/home/claude/qa/r_center.png", full_page=True)
+                await pg.screenshot(path=OUT + "r_center.png", full_page=True)
             if persona == "parent":
                 await pg.goto(B + "app.html#parent/calendar"); await pg.wait_for_timeout(900)
                 print("  calendar needs-answer:", (await pg.inner_text("#view section:first-of-type")).replace("\n", " | ")[:200])
                 print("  chips in grid:", await pg.locator(".cal-grid .ev").count())
-                await pg.screenshot(path="/home/claude/qa/r_calendar.png", full_page=True)
+                await pg.screenshot(path=OUT + "r_calendar.png", full_page=True)
                 await pg.click("[data-action=cal-open][data-key='lesson:l1'] >> nth=0"); await pg.wait_for_timeout(300)
                 print("  modal buttons:", await pg.eval_on_selector_all("#modal-body button", "e=>e.map(x=>x.textContent)"))
                 await pg.click("[data-cal=approve]"); await pg.wait_for_timeout(500)
@@ -706,12 +708,12 @@ async def main():
                 await pg.goto(B + "app.html#parent/progress"); await pg.wait_for_timeout(900)
                 print("  tiles:", [t.replace("\n", " ") for t in await pg.locator(".stat").all_inner_texts()])
                 print("  charts:", await pg.locator("svg.chart").count(), "| bar labels:", await pg.eval_on_selector_all("svg.chart >> nth=0", "e=>Array.from(e[0].querySelectorAll('text')).map(t=>t.textContent)"))
-                await pg.screenshot(path="/home/claude/qa/r_progress.png", full_page=True)
+                await pg.screenshot(path=OUT + "r_progress.png", full_page=True)
                 async with pg.expect_download() as dl:
                     await pg.click("[data-action=report-csv]")
                 d = await dl.value; pth = await d.path()
                 print("  csv:", d.suggested_filename, "|", open(pth, encoding="utf-8-sig").read().splitlines()[4])
-                await pg.emulate_media(media="print"); await pg.screenshot(path="/home/claude/qa/r_print.png", full_page=True); await pg.emulate_media(media="screen")
+                await pg.emulate_media(media="print"); await pg.screenshot(path=OUT + "r_print.png", full_page=True); await pg.emulate_media(media="screen")
             if persona == "student":
                 await pg.goto(B + "app.html#student/assignments"); await pg.wait_for_timeout(700)
                 print("  assignments:", (await pg.inner_text("#view section:first-of-type")).replace("\n", " | ")[:160])
@@ -741,21 +743,21 @@ async def main():
                 print("  shows birth date form:", await pg.locator("form[data-form=birth-date]").count(), "| link request card:", "Mariama Bah" in await pg.inner_text("#view"), "| gate:", "Ask a parent" in await pg.inner_text("#view"))
                 await pg.click("[data-action=link-respond][data-accept='1']"); await pg.wait_for_timeout(500)
                 print("  confirm sent:", [c for c in calls if c[0].endswith("respond_link_request")][-1][1])
-                await pg.screenshot(path="/home/claude/qa/r_lockedkid.png", full_page=True)
+                await pg.screenshot(path=OUT + "r_lockedkid.png", full_page=True)
             if persona in ("admin", "super"):
                 print("  people by role:", (await pg.inner_text("#view .grid-2 section:first-child")).replace("\n", " "))
                 await pg.goto(B + "app.html#" + ("admin" if persona == "admin" else "super_admin") + "/users"); await pg.wait_for_timeout(700)
                 labels = await pg.eval_on_selector_all("tbody tr:first-child label.rt span", "els => els.map(e => e.textContent)")
                 print("  role checkboxes:", labels)
                 print("  Grace tutor box disabled (pending app):", await pg.is_disabled(f'[data-role-toggle=tutor][data-id="{TUT}"]'))
-                await pg.screenshot(path=f"/home/claude/qa/r_{persona}_users.png", full_page=True)
+                await pg.screenshot(path=fOUT + "r_{persona}_users.png", full_page=True)
             if persona == "tutor":
                 print("  has meetings card:", "Meetings & presentations" in await pg.inner_text("#view"))
                 await pg.goto(B + "app.html#tutor/circles"); await pg.wait_for_timeout(700)
                 print("  circle card:", (await pg.inner_text("#view section")).replace("\n", " | ")[:220])
                 await pg.fill("form[data-form=circle-invite] input[name=email]", "amara@example.com"); await pg.click("form[data-form=circle-invite] button[type=submit]"); await pg.wait_for_timeout(400)
                 print("  invite sent:", [c[1] for c in calls if c[0].endswith("invite_to_circle")])
-                await pg.screenshot(path="/home/claude/qa/r_tutor_circles.png", full_page=True)
+                await pg.screenshot(path=OUT + "r_tutor_circles.png", full_page=True)
             await pg.context.close()
 
         await stage5(br, errs)
@@ -765,7 +767,7 @@ async def main():
         # Mobile parent
         calls = []; pg = await open_as(br, "parent", errs, calls, width=390)
         await pg.goto(B + "app.html"); await pg.wait_for_selector(".child-card"); await pg.wait_for_timeout(300)
-        await pg.screenshot(path="/home/claude/qa/r_parent_mobile.png", full_page=True)
+        await pg.screenshot(path=OUT + "r_parent_mobile.png", full_page=True)
         await br.close()
     print("\nERRORS:", errs or "none")
 

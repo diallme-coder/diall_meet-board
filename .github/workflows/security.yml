@@ -1,0 +1,113 @@
+# Security checks on every push and pull request. Nothing here deploys.
+name: Security checks
+on:
+  push:
+    branches: [main, security-ux-upgrade]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1" # weekly, to catch new advisories
+permissions:
+  contents: read
+
+jobs:
+  server-tests:
+    name: Server security tests (auth, uploads, passkeys, rate limits, ClamAV)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install ClamAV (scanner test)
+        run: sudo apt-get update && sudo apt-get install -y clamav-daemon
+      - run: npm test
+
+  ui-tests:
+    name: Role, permission and accessibility tests (browser)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Install Playwright and axe-core
+        run: |
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+          mkdir -p /tmp/axe && npm install --prefix /tmp/axe axe-core@4 --no-audit --no-fund
+      - name: Start the server
+        run: (PORT=8080 node server.js > /tmp/server.log 2>&1 &) && sleep 2
+      - name: Security and navigation UI
+        run: cd tests/ui && QA_OUT=/tmp/ python test_security_ui.py
+      - name: Accessibility (WCAG 2.2 AA rules)
+        run: cd tests/ui && AXE_PATH=/tmp/axe/node_modules/axe-core/axe.min.js python test_a11y.py
+      - name: All role dashboards
+        run: cd tests/ui && QA_OUT=/tmp/ python test_roles.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: ui-screenshots, path: /tmp/*.png, if-no-files-found: ignore }
+
+  database-tests:
+    name: Database RLS and permission tests
+    runs-on: ubuntu-latest
+    # Runs only when a test database is configured (Settings > Secrets > SUPABASE_DB_URL). Use a branch or staging project.
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - run: node scripts/run-db-tests.js
+
+  codeql:
+    name: Static analysis (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
+
+  semgrep:
+    name: Static analysis (Semgrep, OWASP rules)
+    runs-on: ubuntu-latest
+    container: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep scan --config p/owasp-top-ten --config p/javascript --config p/nodejsscan --config p/secrets --severity ERROR --error --exclude tests --exclude js/livekit-client.umd.js
+
+  secrets:
+    name: Secret detection (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --redact --no-banner --config /repo/.gitleaks.toml
+
+  dependencies:
+    name: Dependency scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: npm audit (server has no runtime dependencies)
+        run: npm audit --audit-level=high --omit=dev || (echo "Check the advisories above" && exit 1)
+      - name: Scan the Docker image definition and files (Trivy)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+          skip-dirs: tests
+      - if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v4

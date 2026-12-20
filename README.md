@@ -185,6 +185,15 @@ supabase/migrations/  Database schema, RLS policies, secure functions, storage p
 
 ## Security and privacy
 
+The full security design, status of each protection, switches, server settings, SIEM export, firewall rules, incident runbook, OWASP ASVS mapping and the production approval checklist are in [`docs/security/`](docs/security/README.md). In short:
+
+- **Sign-in** goes through our server, which locks accounts after repeated wrong passwords, flags suspicious sign-ins and new devices, and records events without storing emails or IP addresses in clear.
+- **Passkeys** (fingerprint, face, PIN or security key) confirm privileged administrator actions; everyone can see and sign out their devices.
+- **Uploads** are checked for their real type, macros and scripts, and scanned with ClamAV before they're stored; downloads use 60-second links.
+- **Preview before publishing**: assignments, announcements, quizzes and exams are drafts until a final check passes.
+- **Security Center** for incidents, events, lockouts, audit-log integrity, settings and admin scopes.
+- New protections start off and are turned on per user group (pilot first) by a Super Admin.
+
 - A strict Content Security Policy on every page: scripts and styles load only from this site. There is no inline script and no `eval`.
 - No analytics, trackers, CDNs or web fonts are loaded from other sites. The referrer policy is `no-referrer`.
 - Room codes come from `crypto.getRandomValues` and are checked against a strict pattern, in the browser and on the server.
