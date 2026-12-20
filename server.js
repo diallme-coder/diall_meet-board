@@ -389,6 +389,18 @@ function relay(req, res) {
 // Supabase only counts requests per user per day (ai_tutor_begin).
 const AI_KEY = (process.env.ANTHROPIC_API_KEY || "").trim();
 const AI_MODEL = (process.env.AI_MODEL || "claude-haiku-5-5").trim();
+// At start-up, ask Anthropic whether the key works and the model exists. Only the outcome is logged, never the key.
+let aiStatus = AI_KEY ? "checking" : "not_configured";
+if (AI_KEY) {
+  fetch("https://api.anthropic.com/v1/models/" + encodeURIComponent(AI_MODEL), {
+    headers: { "x-api-key": AI_KEY, "anthropic-version": "2023-06-01" }, signal: AbortSignal.timeout(10000)
+  }).then((r) => {
+    aiStatus = r.ok ? "ready" : r.status === 401 || r.status === 403 ? "key_rejected" : r.status === 404 ? "model_not_found" : "provider_error";
+    const msg = { ready: "key accepted, model " + AI_MODEL + " available", key_rejected: "Anthropic rejected ANTHROPIC_API_KEY (check it was copied whole and is active)",
+      model_not_found: "model " + AI_MODEL + " not found (fix or remove AI_MODEL)", provider_error: "Anthropic answered HTTP " + r.status }[aiStatus];
+    console[aiStatus === "ready" ? "log" : "warn"]("ai: " + msg);
+  }).catch((e) => { aiStatus = "unreachable"; console.warn("ai: couldn't reach Anthropic: " + e.message); });
+} else console.warn("ai: ANTHROPIC_API_KEY is not set; the AI tutor and quiz generator are off");
 const AI_SUBJECTS = new Set(["Math", "Science", "English & writing", "History & social studies", "Computer science", "Languages", "Other"]);
 const AI_LEVELS = new Set(["Elementary", "Middle school", "High school", "College"]);
 const AI_MODES = { explain: "Explain how to solve it step by step, so the student understands the method.",
@@ -591,7 +603,7 @@ function aiQuiz(req, res) {
 }
 
 // ---------- HTTP ----------
-const R = require("./lib/routes")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, headers: SECURITY_HEADERS });
+const R = require("./lib/routes")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, headers: SECURITY_HEADERS, aiState: () => aiStatus });
 const PUBLIC_API_ORIGIN = (process.env.PUBLIC_API_ORIGIN || "").replace(/\/$/, "");
 
 // Browsers call some routes straight on this server: uploads (too large for the Vercel rewrite) and

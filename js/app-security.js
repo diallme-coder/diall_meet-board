@@ -124,7 +124,9 @@
         '<div class="item"><div><div class="t">Accounts locked now</div><div class="s">After repeated wrong passwords</div></div><strong>' + esc(o.active_lockouts) + "</strong></div>" +
         integ(srv.scanner === "ready" ? "Ready" : srv.scanner === "starting" ? "Starting" : "Not set up", "Virus scanner (ClamAV)", srv.scanner === "ready", "Every upload through SmartShare is scanned") +
         integ(srv.events ? "Connected" : "Not set up", "Server event recording", !!srv.events, "Sign-ins, blocked requests and file alerts") +
-        integ(srv.feed ? "Available" : "Not set up", "SIEM export feed", !!srv.feed, "Pull events into Microsoft Sentinel or another SIEM")) + "</div>" +
+        integ(srv.feed ? "Available" : "Not set up", "SIEM export feed", !!srv.feed, "Pull events into Microsoft Sentinel or another SIEM") +
+        integ(({ ready: "Ready", checking: "Checking", not_configured: "Not set up", key_rejected: "Key rejected", model_not_found: "Model not found", unreachable: "Can't reach Anthropic", provider_error: "Provider error" })[srv.ai] || "Unknown",
+          "AI tutor (Anthropic)", srv.ai === "ready", srv.ai === "key_rejected" ? "Replace ANTHROPIC_API_KEY in Render" : srv.ai === "model_not_found" ? "Fix or remove AI_MODEL in Render" : "Homework help and the quiz generator")) + "</div>" +
       card("Protections", Object.keys(FEAT).map(function (k) {
         const v = feat[k] || "off";
         return '<div class="item"><span>' + esc(FEAT[k]) + "</span>" + (v === "on" ? '<span class="pill ok">On</span>' : v === "pilot" ? '<span class="pill warn">Pilot users</span>' : '<span class="pill">Off</span>') + "</div>";
