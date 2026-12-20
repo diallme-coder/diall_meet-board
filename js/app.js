@@ -27,6 +27,8 @@
     // Students under 18: tutoring only inside parent-approved circles and lessons.
     student_minor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "My Study Circles"], ["messages", "Circle messages"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Homework"], ["progress", "My progress"], ["ai", "AI tutor"], ["family", "My parents"]],
     student_locked: [["home", "Overview"], ["family", "My parents"]],
+    // Elementary-school children: fewer, friendlier items.
+    student_kid: [["home", "My day"], ["lessons", "My lessons"], ["circles", "My groups"], ["assignments", "My work"], ["homework", "Homework"], ["ai", "Homework helper"], ["progress", "My progress"], ["family", "My parents"]],
     parent: [["home", "Overview"], ["calendar", "Calendar"], ["children", "My children"], ["circles", "Study Circles"], ["messages", "Messages"], ["progress", "Progress"], ["payments", "Payments"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
     tutor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["messages", "Circle messages"], ["payments", "Invoices & payments"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
     admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["audit", "Audit log"]],
@@ -65,8 +67,23 @@
     const d = new Date(bd + "T00:00:00"); d.setFullYear(d.getFullYear() + 18);
     return d > new Date();
   }
+  const LEVELS = { elementary: { label: "Elementary school", short: "Elementary", icon: "🎒" }, middle: { label: "Middle school", short: "Middle school", icon: "📘" },
+    high: { label: "High school", short: "High school", icon: "🎓" }, college: { label: "College or university", short: "College", icon: "🏛️" } };
+  function ageOf(bd) { if (!bd) return null; const d = new Date(bd + "T00:00:00"); return isNaN(d) ? null : (Date.now() - d) / (365.25 * 864e5); }
+  // The level the student chose, or a guess from their age.
+  function levelFor(p) {
+    if (p && LEVELS[p.grade_level]) return p.grade_level;
+    const a = ageOf(p && p.birth_date);
+    return a == null ? "middle" : a < 11 ? "elementary" : a < 14 ? "middle" : a < 18 ? "high" : "college";
+  }
+  function privacyOf(id) { return (state.privacy || []).find(function (x) { return x.id === id; }) || {}; }
+  // Under 13 (or no birth date) and no parent permission yet.
+  function needsConsent() { const pv = privacyOf(state.me.id); return isMinor() && !!pv.needs_consent && !pv.consented; }
   function menuFor(role) {
-    if (role === "student" && isMinor()) return MENUS[parentsOf().length ? "student_minor" : "student_locked"];
+    if (role === "student" && isMinor()) {
+      if (!parentsOf().length || needsConsent()) return MENUS.student_locked;
+      return MENUS[levelFor(state.profile) === "elementary" ? "student_kid" : "student_minor"];
+    }
     return MENUS[role];
   }
   function toast(msg) { SSC.toast(msg); }
@@ -132,6 +149,7 @@
     state.apps = apps;
     state.pendingApp = apps.find(function (a) { return a.status === "pending"; }) || null;
     state.family = (has("parent") || has("student")) ? await DB.rpc("my_family", {}).catch(function () { return []; }) : [];
+    state.privacy = (has("parent") || has("student")) ? await DB.rpc("family_privacy", {}).catch(function () { return []; }) : [];
     await loadSettings();
     const name = state.profile.full_name || state.me.email;
     $("user-chip").innerHTML = '<span class="avatar" aria-hidden="true">' + esc(initials(name)) + '</span><span class="u-text">' + esc(name) + "</span>";
@@ -229,9 +247,12 @@
     const n = await names(lessons.map(function (l) { return l.tutor_id; }));
     const next = lessons[0];
     const notices = await studentNotices();
-    const hi = head("Hi " + (state.profile.full_name.split(" ")[0] || "there") + " 👋", "Here's your learning at a glance.",
+    const L = LEVELS[levelFor(state.profile)];
+    const hi = head("Hi " + (state.profile.full_name.split(" ")[0] || "there") + " 👋", L.icon + " " + L.label + " · here's your learning at a glance.",
         isMinor() ? (parentsOf().length ? '<a class="btn btn-primary" href="#student/circles">My Study Circles</a>' : "") : '<a class="btn btn-primary" href="#student/find">Request tutoring</a>');
-    if (isMinor() && !parentsOf().length) return hi + notices;
+    if (isMinor() && (!parentsOf().length || needsConsent())) return hi + notices;
+    const lvl = levelFor(state.profile);
+    if (lvl === "elementary" && isMinor()) return kidHome(lessons, hw, n, notices);
     return hi + notices +
       '<div class="grid grid-3 mb-20">' +
         stat(reqs.filter(function (r) { return r.status === "open"; }).length, "Open requests") +
@@ -240,8 +261,25 @@
       "</div>" +
       card("Next lesson", next
         ? '<div class="item"><div><div class="t">' + esc(next.title) + '</div><div class="s">with ' + esc(n[next.tutor_id] || "your tutor") + " · " + esc(fmt(next.starts_at)) + "</div></div>" + (next.meetings ? joinLink(next.meetings.code, "Join lesson") : "") + "</div>"
-        : empty(isMinor() ? "No lessons yet. Your parent can book tutoring for you." : "No lessons yet. Request tutoring to get started."));
+        : empty(isMinor() ? "No lessons yet. Your parent can book tutoring for you." : "No lessons yet. Request tutoring to get started.")) +
+      (!isMinor() ? '<div class="mt-20">' + card(lvl === "college" ? "Your independent learning account" : "Your account", '<p>You manage your own learning: book professionals, join Study Circles, ask the AI tutor and pay invoices yourself. No parent controls apply.</p>' +
+        '<div class="row"><a class="btn btn-outline btn-sm" href="#student/find">Find a professional</a><a class="btn btn-outline btn-sm" href="#student/ai">AI tutor</a><a class="btn btn-outline btn-sm" href="#student/payments">Payments &amp; plan</a><a class="btn btn-outline btn-sm" href="#student/progress">My progress</a></div>') + "</div>" : "");
   };
+  // Elementary: big friendly tiles, short words.
+  function kidHome(lessons, hw, n, notices) {
+    const next = lessons[0];
+    const waiting = hw.filter(function (h) { return !h.feedback; }).length;
+    const tile = function (icon, title, text, action) {
+      return '<section class="card kid-tile"><div class="kid-icon" aria-hidden="true">' + icon + '</div><h2 class="h3">' + esc(title) + "</h2><p>" + esc(text) + "</p>" + (action || "") + "</section>";
+    };
+    return head("Hi " + (state.profile.full_name.split(" ")[0] || "there") + "! 🌟", "Here's your day.") + notices +
+      '<div class="kid-grid">' +
+      tile("📅", "Next lesson", next ? next.title + " · " + fmt(next.starts_at) : "No lesson yet. Your parent can book one.", next && next.meetings ? joinLink(next.meetings.code, "Join now") : "") +
+      tile("📝", "Homework", waiting ? waiting + " waiting for your teacher" : "All caught up!", '<a class="btn btn-outline btn-sm" href="#student/homework">Open homework</a>') +
+      tile("🤖", "Homework helper", "Stuck? Ask for a hint.", '<a class="btn btn-outline btn-sm" href="#student/ai">Ask for help</a>') +
+      tile("⭐", "My progress", "See how you're doing.", '<a class="btn btn-outline btn-sm" href="#student/progress">See my progress</a>') +
+      "</div>";
+  }
   function stat(n, label) { return '<div class="card stat"><div class="num">' + esc(n) + '</div><div class="lbl">' + esc(label) + "</div></div>"; }
 
   async function findView() {
@@ -538,6 +576,9 @@
           '<button class="btn btn-outline btn-sm" type="button" data-action="link-respond" data-accept="0" data-id="' + esc(r.id) + '">Decline</button></div></div>';
       }).join("") + '<p class="hint mb-0">Only confirm requests from your own parent or guardian.</p>');
     }
+    if (isMinor() && parentsOf().length && needsConsent()) {
+      out += '<div class="card gate"><h2 class="h3">Waiting for your parent\'s permission</h2><p class="mb-0">Students under 13 can start lessons, Study Circles and the homework helper after a parent gives permission. Your parent sees a request in their SmartShare account. Ask them to open <strong>My children</strong> and give permission.</p></div>';
+    }
     if (isMinor() && !parentsOf().length) {
       out += '<div class="card gate"><h2 class="h3">Ask a parent to link your account</h2><p class="mb-0">Students under 18 can use tutoring, Study Circles and lessons after a parent or guardian links their account. Ask them to create a Parent account on SmartShare and send a link request to <strong>' + esc(state.me.email) + "</strong>. It will appear here for you to confirm.</p></div>";
     }
@@ -588,7 +629,7 @@
     const inSession = (live || []).filter(function (x) { return x.status === "in_session" && x.code; });
     return hi + (inSession.length ? '<div class="live-now mb-20" role="status">' + inSession.map(function (x) {
         return '<div class="live-now-item"><span class="live-dot" aria-hidden="true"></span><span><strong>' + esc(firstName(x.name)) + "</strong> is in “" + esc(x.title) + "” now</span>" + watchLink(x.code) + "</div>";
-      }).join("") + "</div>" : "") + (approvals.length ? '<div class="notice notice-info mb-20">🔔 <span>' + approvals.length + " Study Circle invitation" + (approvals.length > 1 ? "s need" : " needs") + ' your approval. <a href="#parent/circles">Review now</a></span></div>' : "") +
+      }).join("") + "</div>" : "") + consentNotice() + (approvals.length ? '<div class="notice notice-info mb-20">🔔 <span>' + approvals.length + " Study Circle invitation" + (approvals.length > 1 ? "s need" : " needs") + ' your approval. <a href="#parent/circles">Review now</a></span></div>' : "") +
       '<div class="grid grid-2">' + all.map(function (o, i) {
       const k = kids[i];
       if (!o) return card(k.full_name || "Child", empty("Couldn't load this child's activity. Their account may be suspended."));
@@ -597,7 +638,8 @@
       const inCircles = list.filter(function (c) { return c.members.some(function (m) { return m.student_id === k.id && m.status === "active"; }); }).length;
       return '<section class="card child-card"><div class="card-head"><div class="tutor-top"><span class="avatar" aria-hidden="true">' + esc(initials(k.full_name)) + '</span><div><h2 class="h3 mb-0">' + esc(k.full_name || "My child") + "</h2>" +
         liveChip(liveOf[k.id]) +
-        '<div class="hint">' + (o.child.minor ? "Under 18 · parent-controlled" : "18 or older") + (o.child.school ? " · " + esc(o.child.school) : "") + "</div></div></div>" +
+        '<div class="hint">' + esc(LEVELS[privacyOf(k.id).grade_level] ? LEVELS[privacyOf(k.id).grade_level].short + " · " : "") + (o.child.minor ? "Under 18 · parent-controlled" : "18 or older") + (o.child.school ? " · " + esc(o.child.school) : "") + "</div>" +
+        (privacyOf(k.id).needs_consent && !privacyOf(k.id).consented ? '<span class="pill warn">Needs your permission</span>' : "") + "</div></div>" +
         '<a class="btn btn-outline btn-sm" href="#parent/children" data-action="pick-child" data-id="' + esc(k.id) + '">Manage</a></div>' +
         '<div class="mini-stats"><div><strong>' + upcoming.length + "</strong><span>Upcoming lessons</span></div>" +
         "<div><strong>" + inCircles + "</strong><span>Study Circles</span></div>" +
@@ -632,6 +674,7 @@
       return '<label class="toggle-row"><input type="checkbox" name="' + key + '"' + (s[key] ? " checked" : "") + '><span><strong>' + esc(label) + "</strong><small>" + esc(hint) + "</small></span></label>";
     };
     return head(nm, o.child.minor ? "Under 18. These settings control what " + firstName(nm) + " can do in Study Circles and lessons." : firstName(nm) + " is 18 or older. Your settings apply only while they're under 18.") + childPicker() +
+      '<div class="stack mb-20">' + consentCard(id, nm) + levelCard(id, nm) + "</div>" +
       '<form data-form="child-settings" class="stack"><input type="hidden" name="child" value="' + esc(id) + '">' +
       card("Study Circle membership",
         '<fieldset class="choice-cards"><legend class="sr-only">Study Circle mode</legend>' +
@@ -1297,6 +1340,7 @@
         '<div class="field"><label for="ac-school">School or organization</label><input class="input" id="ac-school" name="school" maxlength="120" value="' + esc(p.school) + '"></div>' +
         '<div class="field full"><label for="ac-bio">About you</label><textarea class="input" id="ac-bio" name="bio" maxlength="1000" rows="3">' + esc(p.bio) + "</textarea></div>" +
         '<div class="full"><button class="btn btn-primary" type="submit">Save profile</button></div></form>') +
+      levelSelfCard() +
       card("Your roles", '<p>' + roles + "</p>" +
         '<div class="row">' + (!has("student") ? '<button class="btn btn-outline btn-sm" type="button" data-action="add-role" data-role="student">Add Student role</button>' : "") +
         (!has("parent") ? '<button class="btn btn-outline btn-sm" type="button" data-action="add-role" data-role="parent">Add Parent role</button>' : "") +
@@ -1801,21 +1845,19 @@
     return head("Invoices & payments", "Bill your students or their parents. They pay you directly, mark it as paid, and you confirm when it arrives.") +
       '<div class="grid grid-2 mb-20">' + stat(money(due, s.currency), "Waiting to be paid") + stat(money(paid, s.currency), "Received this month") + "</div>" +
       '<div class="stack">' + card("New invoice", form) +
-      card("Your invoices", rows.length ? rows.map(function (i) { return invoiceItem(i, true); }).join("") : empty("No invoices yet.")) + "</div>";
+      card("Your invoices", rows.length ? rows.map(function (i) { return invoiceItem(i, true); }).join("") : empty("No invoices yet.")) +
+      planSection((await DB.select("subscriptions", "select=*&user_id=eq." + state.me.id).catch(function () { return []; }))[0]) + "</div>";
   };
   async function payerPayments() {
     const s = settings();
     const [rows, sub] = await Promise.all([invoiceList(false), DB.select("subscriptions", "select=*&user_id=eq." + state.me.id).catch(function () { return []; })]);
     const due = rows.filter(function (i) { return i.status === "due"; });
     const total = due.reduce(function (a, i) { return a + i.amount_cents; }, 0);
-    const plan = sub[0] && (s.plans || []).find(function (p) { return p.id === sub[0].plan; });
     return head("Payments", state.role === "parent" ? "Invoices from your children's professionals." : "Invoices from your professionals.") +
       '<div class="notice notice-info mb-20">💳 <span>Pay your professional directly, in the way you agree with them (for example cash or bank transfer). Then press “I\'ve paid” and they confirm it. Card payments inside SmartShare aren\'t available yet.</span></div>' +
       '<div class="grid grid-2 mb-20">' + stat(money(total, s.currency), "To pay") + stat(due.length, "Invoices waiting") + "</div>" +
       '<div class="stack">' + card("Invoices", rows.length ? rows.map(function (i) { return invoiceItem(i, false); }).join("") : empty("No invoices yet.")) +
-      card("Your plan", plan ? '<div class="item"><div><div class="t">' + esc(plan.name) + " " + statusPill(sub[0].status, { active: ["Active", "ok"], trial: ["Trial", ""], cancelled: ["Cancelled", "bad"] }) + '</div><div class="s">' +
-          esc(plan.price_cents ? money(plan.price_cents, s.currency) + " per " + plan.interval : "Free") + (sub[0].renews_on ? " · renews " + esc(fmtDay(sub[0].renews_on + "T12:00:00")) : "") + "</div></div></div>"
-        : '<p class="mb-0">You\'re on the free plan. <a href="' + esc(supportSection()) + '">Contact support</a> to ask about other plans.</p>') + "</div>";
+      planSection(sub[0]) + "</div>";
   }
   sections["parent.payments"] = payerPayments;
   sections["student.payments"] = payerPayments;
@@ -1962,11 +2004,12 @@
         '<div class="field"><label for="sb-email">User\'s email</label><input class="input" id="sb-email" name="email" type="email" required></div>' +
         '<div class="field"><label for="sb-plan">Plan</label><select class="input" id="sb-plan" name="plan"><option value="">No plan (remove)</option>' + (s.plans || []).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + "</option>"; }).join("") + "</select></div>" +
         '<div class="field"><label for="sb-status">Status</label><select class="input" id="sb-status" name="status"><option value="active">Active</option><option value="trial">Trial</option><option value="cancelled">Cancelled</option></select></div>' +
+        '<div class="field"><label for="sb-seats">Children covered (family plans)</label><input class="input" id="sb-seats" name="seats" type="number" min="1" max="20"></div>' +
         '<div class="field"><label for="sb-renew">Renews on (optional)</label><input class="input" id="sb-renew" name="renews_on" type="date"></div>' +
         '<div class="field full"><label for="sb-note">Note (optional)</label><input class="input" id="sb-note" name="note" maxlength="300" placeholder="e.g. Paid by bank transfer, receipt 1042"></div>' +
         '<div class="full"><button class="btn btn-primary" type="submit">Save plan</button> <span class="hint">The user is told. Edit plans and prices in Platform settings.</span></div></form>') +
-      card("Subscriptions", subs.length ? '<div class="table-wrap"><table class="data-table"><caption class="sr-only">Subscriptions</caption><thead><tr><th scope="col">User</th><th scope="col">Plan</th><th scope="col">Status</th><th scope="col">Renews</th><th scope="col">Note</th></tr></thead><tbody>' +
-        subs.map(function (x) { return "<tr><td>" + esc(x.full_name || "—") + '<br><span class="hint">' + esc(x.email) + "</span></td><td>" + esc(planName[x.plan] || x.plan) + "</td><td>" + esc(x.status) + "</td><td>" + esc(x.renews_on ? fmtDay(x.renews_on + "T12:00:00") : "—") + "</td><td>" + esc(x.note || "") + "</td></tr>"; }).join("") +
+      card("Subscriptions", subs.length ? '<div class="table-wrap"><table class="data-table"><caption class="sr-only">Subscriptions</caption><thead><tr><th scope="col">User</th><th scope="col">Plan</th><th scope="col">Children</th><th scope="col">Status</th><th scope="col">Renews</th><th scope="col">Note</th></tr></thead><tbody>' +
+        subs.map(function (x) { return "<tr><td>" + esc(x.full_name || "—") + '<br><span class="hint">' + esc(x.email) + "</span></td><td>" + esc(planName[x.plan] || x.plan) + "</td><td>" + esc(x.seats || "—") + "</td><td>" + esc(x.status) + "</td><td>" + esc(x.renews_on ? fmtDay(x.renews_on + "T12:00:00") : "—") + "</td><td>" + esc(x.note || "") + "</td></tr>"; }).join("") +
         "</tbody></table></div>" : empty("No one has a paid plan yet.")) + "</div>";
   });
 
@@ -2020,6 +2063,11 @@
           '<div class="field"><label for="pl-id-' + i + '">Short id</label><input class="input" id="pl-id-' + i + '" name="plan_id_' + i + '" maxlength="20" pattern="[a-z0-9_-]{1,20}" value="' + esc(p.id) + '"><span class="hint">Lowercase, no spaces. Don\'t change it once people have the plan.</span></div>' +
           '<div class="field"><label for="pl-price-' + i + '">Price (' + esc(s.currency) + ')</label><input class="input" id="pl-price-' + i + '" name="plan_price_' + i + '" inputmode="decimal" value="' + esc((p.price_cents / 100).toFixed(2)) + '"></div>' +
           '<div class="field"><label for="pl-int-' + i + '">Per</label><select class="input" id="pl-int-' + i + '" name="plan_interval_' + i + '"><option value="month"' + (p.interval === "month" ? " selected" : "") + '>Month</option><option value="year"' + (p.interval === "year" ? " selected" : "") + ">Year</option></select></div>" +
+          '<div class="field"><label for="pl-aud-' + i + '">For</label><select class="input" id="pl-aud-' + i + '" name="plan_audience_' + i + '">' +
+            [["any", "Everyone"], ["family", "Families (parents)"], ["student", "Adult students"], ["professional", "Professionals"]].map(function (o) { return '<option value="' + o[0] + '"' + ((p.audience || "any") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
+          '<div class="field"><label for="pl-inc-' + i + '">Children included (families)</label><input class="input" id="pl-inc-' + i + '" name="plan_included_' + i + '" type="number" min="1" max="20" value="' + esc(p.included_children || "") + '"></div>' +
+          '<div class="field"><label for="pl-extra-' + i + '">Price per extra child (' + esc(s.currency) + ')</label><input class="input" id="pl-extra-' + i + '" name="plan_extra_' + i + '" inputmode="decimal" value="' + esc(p.extra_child_cents ? (p.extra_child_cents / 100).toFixed(2) : "") + '"></div>' +
+          '<div class="field"><label for="pl-max-' + i + '">Most children</label><input class="input" id="pl-max-' + i + '" name="plan_max_' + i + '" type="number" min="1" max="20" value="' + esc(p.max_children || "") + '"></div>' +
           '<div class="field full"><label for="pl-feat-' + i + '">Features</label><input class="input" id="pl-feat-' + i + '" name="plan_features_' + i + '" maxlength="700" value="' + esc((p.features || []).join(", ")) + '"><span class="hint">Separate with commas, up to 8.</span></div></div></fieldset>';
       }).join("")) +
       '<div><button class="btn btn-primary" type="submit">Save settings</button></div></form>' +
@@ -2087,7 +2135,7 @@
       const users = await DB.rpc("admin_list_users", { _search: email });
       const u = users.find(function (x) { return String(x.email).toLowerCase() === email; });
       if (!u) throw new Error("No account uses that email.");
-      await DB.rpc("admin_set_subscription", { _user: u.id, _plan: f.plan || null, _status: f.status, _renews_on: f.renews_on || null, _note: f.note || "" });
+      await DB.rpc("admin_set_subscription", { _user: u.id, _plan: f.plan || null, _status: f.status, _renews_on: f.renews_on || null, _note: f.note || "", _seats: parseInt(f.seats, 10) || null });
       form.reset(); toast(f.plan ? "Plan saved" : "Plan removed"); rerender();
     },
     settings: async function (f, form) {
@@ -2100,7 +2148,11 @@
         if (!isFinite(price) || price < 0) throw new Error("Check the price of " + name + ".");
         plans.push({ id: String(f["plan_id_" + i] || "").trim() || name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 20),
           name: name, price_cents: Math.round(price * 100), interval: f["plan_interval_" + i] === "year" ? "year" : "month",
-          features: String(f["plan_features_" + i] || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 8) });
+          features: String(f["plan_features_" + i] || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 8),
+          audience: f["plan_audience_" + i] || "any" });
+        const pl = plans[plans.length - 1], inc = parseInt(f["plan_included_" + i], 10), mx = parseInt(f["plan_max_" + i], 10);
+        const extra = Number(String(f["plan_extra_" + i] || "").replace(/[^0-9.]/g, ""));
+        if (inc > 0) { pl.included_children = inc; pl.extra_child_cents = Math.round((extra || 0) * 100); if (mx > 0) pl.max_children = mx; }
       }
       await DB.rpc("update_platform_settings", { _s: {
         announcement: f.announcement || "", tutor_applications_open: box("tutor_applications_open"), ai_tutor_enabled: box("ai_tutor_enabled"),
@@ -2117,6 +2169,111 @@
     const ai = form.querySelector('input[name="allow_ai"]');
     if (ai) await DB.rpc("set_child_ai", { _student: f.child, _allow: ai.checked });
   };
+
+  // =====================================================================
+  // STAGE 6: school levels, parental consent (under 13), family plans
+  // =====================================================================
+  const CONSENT_VERSION = "2026-12";
+  function consentNotice() {
+    const waiting = (state.privacy || []).filter(function (x) { return x.relation === "child" && x.needs_consent && !x.consented; });
+    if (!waiting.length) return "";
+    return '<div class="notice notice-warn mb-20">🛡️ <span>' + esc(waiting.map(function (x) { return firstName(x.full_name); }).join(", ")) +
+      (waiting.length > 1 ? " need" : " needs") + ' your permission before using SmartShare (children under 13). <a href="#parent/children" data-action="pick-child" data-id="' + esc(waiting[0].id) + '">Review and give permission</a></span></div>';
+  }
+  function consentCard(id, nm) {
+    const pv = privacyOf(id), first = firstName(nm);
+    if (!pv.needs_consent) return "";
+    if (pv.consented) {
+      return card("Parental permission", '<p>You gave permission for ' + esc(first) + ' on ' + esc(fmtDay(pv.consented_at)) + '. You can withdraw it at any time; ' + esc(first) + "'s lessons, Study Circles and homework helper pause until you give it again.</p>" +
+        '<button class="btn btn-outline btn-sm" type="button" data-action="consent-withdraw" data-id="' + esc(id) + '" data-name="' + esc(first) + '">Withdraw permission</button>');
+    }
+    return card("Give permission for " + first, '<p>Children under 13 need a parent or guardian\'s permission before using SmartShare. Here is what that means:</p>' +
+      '<ul class="plain-list mb-20"><li><strong>What we keep:</strong> ' + esc(first) + "'s name, email, date of birth, school level, lesson and Study Circle records, homework they upload and professionals' feedback.</li>" +
+      "<li><strong>Who sees it:</strong> you, and the approved professionals in lessons and circles you approve. Administrators can't open lessons, homework or recordings.</li>" +
+      "<li><strong>What's off until you turn it on:</strong> the AI homework helper and chat in sessions and circles. Phone numbers are never collected for children under 13.</li>" +
+      "<li><strong>No ads, no selling data,</strong> and no public profile for students.</li>" +
+      "<li><strong>Your choices:</strong> you can withdraw permission, change settings, download progress reports or ask us to delete " + esc(first) + "'s account from Help &amp; support.</li></ul>" +
+      '<form data-form="consent"><input type="hidden" name="child" value="' + esc(id) + '"><label class="toggle-row consent-check"><input type="checkbox" name="agree" required><span><strong>I am ' + esc(first) + '\'s parent or legal guardian, and I give permission.</strong><small>Version ' + CONSENT_VERSION + '. You can withdraw it any time.</small></span></label>' +
+      '<button class="btn btn-primary mt-8" type="submit">Give permission</button></form>');
+  }
+  function levelSelect(name, current, idAttr) {
+    return '<select class="input input-inline" id="' + idAttr + '" name="' + name + '">' + Object.keys(LEVELS).map(function (k) {
+      return '<option value="' + k + '"' + (k === current ? " selected" : "") + ">" + esc(LEVELS[k].label) + "</option>"; }).join("") + "</select>";
+  }
+  function levelCard(id, nm) {
+    const pv = privacyOf(id);
+    return card("School level", '<form data-form="child-level" class="row"><input type="hidden" name="child" value="' + esc(id) + '"><label class="sr-only" for="cl-level">School level</label>' +
+      levelSelect("level", pv.grade_level || "", "cl-level") + '<button class="btn btn-outline" type="submit">Save</button></form>' +
+      '<p class="hint mb-0">' + esc(firstName(nm)) + '\'s dashboard and the AI helper adjust to this level. Safety rules always follow the date of birth.</p>');
+  }
+  function levelSelfCard() {
+    if (!has("student")) return "";
+    return card("School level", '<form data-form="my-level" class="row"><label class="sr-only" for="ml-level">School level</label>' + levelSelect("level", levelFor(state.profile), "ml-level") +
+      '<button class="btn btn-outline" type="submit">Save</button></form><p class="hint mb-0">Your dashboard and the AI tutor adjust to your level.</p>');
+  }
+
+  // Plans: family plans price each extra child.
+  function planPrice(p, n) { return (p.price_cents || 0) + Math.max(0, (n || 1) - (p.included_children || 1)) * (p.extra_child_cents || 0); }
+  function planAudience() { return state.role === "parent" ? "family" : state.role === "tutor" ? "professional" : "student"; }
+  function planSection(sub) {
+    const s = settings(), aud = planAudience();
+    const plans = (s.plans || []).filter(function (p) { return (p.audience || "any") === aud || (p.audience || "any") === "any"; });
+    const cur = sub && (s.plans || []).find(function (p) { return p.id === sub.plan; });
+    const kids = Math.max(1, children().length);
+    return card("Plans", (cur ? '<div class="notice notice-info mb-20">✅ <span>Your plan: <strong>' + esc(cur.name) + "</strong>" + (sub.seats ? " for " + sub.seats + " child" + (sub.seats > 1 ? "ren" : "") : "") + " · " + esc(sub.status) +
+        (sub.renews_on ? " · renews " + esc(fmtDay(sub.renews_on + "T12:00:00")) : "") + "</span></div>" : "") +
+      '<div class="plan-grid">' + plans.map(function (p) {
+        const fam = !!p.included_children, n = fam ? Math.min(kids, p.max_children || 20) : 1;
+        const price = planPrice(p, n);
+        return '<section class="plan-card' + (cur && cur.id === p.id ? " current" : "") + '"><h3 class="h4">' + esc(p.name) + "</h3>" +
+          '<div class="plan-price" data-plan-price="' + esc(p.id) + '">' + esc(money(price, s.currency)) + (price ? '<span class="hint"> / ' + esc(p.interval) + "</span>" : "") + "</div>" +
+          (fam ? '<p class="hint">' + esc(money(p.price_cents, s.currency)) + " includes " + p.included_children + " child" + (p.included_children > 1 ? "ren" : "") + (p.extra_child_cents ? ", then " + esc(money(p.extra_child_cents, s.currency)) + " for each extra child" : "") + (p.max_children ? " (up to " + p.max_children + ")" : "") + ".</p>" +
+            '<div class="field"><label for="pc-' + esc(p.id) + '">Children</label><select class="input" id="pc-' + esc(p.id) + '" data-plan-count="' + esc(p.id) + '">' +
+            Array.from({ length: p.max_children || 6 }, function (_, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === n ? " selected" : "") + ">" + (i + 1) + "</option>"; }).join("") + "</select></div>" : "") +
+          '<ul class="plain-list">' + (p.features || []).map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul>" +
+          (p.price_cents ? '<button class="btn ' + (cur && cur.id === p.id ? "btn-outline" : "btn-primary") + ' btn-sm mt-8" type="button" data-action="request-plan" data-plan="' + esc(p.id) + '">' + (cur && cur.id === p.id ? "Change number of children" : "Request this plan") + "</button>" : "") + "</section>";
+      }).join("") + "</div>" +
+      '<p class="hint mt-8 mb-0">Card payments aren\'t connected yet. When you request a plan, the SmartShare team replies in Help &amp; support with how to pay, then turns the plan on.</p>');
+  }
+
+  view.addEventListener("change", function (e) {
+    const sel = e.target.closest("[data-plan-count]");
+    if (!sel) return;
+    const p = (settings().plans || []).find(function (x) { return x.id === sel.dataset.planCount; });
+    const out = view.querySelector('[data-plan-price="' + sel.dataset.planCount + '"]');
+    if (p && out) { const v = planPrice(p, Number(sel.value)); out.innerHTML = esc(money(v, settings().currency)) + '<span class="hint"> / ' + esc(p.interval) + "</span>"; }
+  });
+  view.addEventListener("click", async function (e) {
+    const b = e.target.closest("[data-action]");
+    if (!b) return;
+    const d = b.dataset;
+    if (d.action === "consent-withdraw") {
+      if (!confirm("Withdraw permission for " + d.name + "? Their lessons, Study Circles and homework helper pause until you give permission again.")) return;
+      if (await act(function () { return DB.rpc("withdraw_consent", { _student: d.id }); }, "Permission withdrawn")) { await reloadPrivacy(); rerender(); }
+    } else if (d.action === "request-plan") {
+      const sel = view.querySelector('[data-plan-count="' + d.plan + '"]');
+      const n = sel ? Number(sel.value) : null;
+      if (await act(function () { return DB.rpc("request_plan", { _plan: d.plan, _children: n }); }, "Request sent. The team will reply in Help & support.")) location.hash = "#" + state.role + "/support";
+    }
+  });
+  async function reloadPrivacy() { state.privacy = await DB.rpc("family_privacy", {}).catch(function () { return state.privacy; }); }
+
+  Object.assign(FORMS, {
+    consent: async function (f, form) {
+      if (!form.querySelector('input[name="agree"]').checked) throw new Error("Tick the box to confirm you're the parent or guardian.");
+      await DB.rpc("give_consent", { _student: f.child, _version: CONSENT_VERSION });
+      await reloadPrivacy();
+      toast("Permission given. You can turn on the AI helper and chat below if you want."); rerender();
+    },
+    "child-level": async function (f) {
+      await DB.rpc("set_grade_level", { _level: f.level, _student: f.child });
+      await reloadPrivacy(); toast("School level saved");
+    },
+    "my-level": async function (f) {
+      await DB.rpc("set_grade_level", { _level: f.level });
+      state.profile.grade_level = f.level; toast("School level saved"); renderNav();
+    }
+  });
 
   boot();
 })();

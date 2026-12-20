@@ -59,6 +59,13 @@
   // ---------- AI tutor (needs backend) ----------
   const qBox = $("ai-question");
   if (window.SSCAuth && SSCAuth.session && $("ai-badge")) $("ai-badge").textContent = "Daily limit applies";
+  // Start at the student's school level.
+  if (window.SSCAuth && SSCAuth.session && window.SSCDB && SSCAuth.user) {
+    SSCDB.select("profiles", "select=grade_level&id=eq." + encodeURIComponent(SSCAuth.user.id)).then(function (rows) {
+      const lvl = { elementary: "Elementary", middle: "Middle school", high: "High school", college: "College" }[(rows[0] || {}).grade_level];
+      if (lvl) $("ai-level").value = lvl;
+    }).catch(function () {});
+  }
   qBox.addEventListener("input", function () { $("ai-count").textContent = qBox.value.length + " / 4000"; });
 
   $("ai-form").addEventListener("submit", async function (e) {

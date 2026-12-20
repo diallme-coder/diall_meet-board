@@ -83,6 +83,7 @@
       if (!r.checked) return;
       $("tutor-fields").hidden = r.value !== "tutor";
       $("student-fields").hidden = r.value !== "student";
+      $("student-level").hidden = r.value !== "student";
     });
   });
   $("su-password").addEventListener("input", function (e) {
@@ -107,6 +108,14 @@
     });
   });
 
+  // Suggest a school level from the date of birth (the student can change it).
+  $("su-birth").addEventListener("change", function () {
+    if ($("su-level").value) return;
+    const d = new Date(this.value + "T00:00:00"); if (isNaN(d)) return;
+    const age = (Date.now() - d) / (365.25 * 864e5);
+    $("su-level").value = age < 11 ? "elementary" : age < 14 ? "middle" : age < 18 ? "high" : "college";
+  });
+
   // ---------- Sign up ----------
   $("signup-form").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -124,6 +133,9 @@
         const d = bd ? new Date(bd + "T00:00:00") : null;
         if (!d || isNaN(d) || d > new Date(Date.now() - 4 * 365.25 * 864e5) || d.getFullYear() < 1900) throw new Error("Please enter your date of birth.");
         data.birth_date = bd;
+        const lvl = $("su-level").value;
+        if (!lvl) throw new Error("Please choose your school level.");
+        data.grade_level = lvl;
       }
       if (type === "tutor") {
         data.subjects = $("su-subjects").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 15);

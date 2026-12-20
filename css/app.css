@@ -238,3 +238,21 @@ select.input.input-inline, .input.input-inline { width: auto; min-width: 180px; 
   .msg-form { flex-direction: column; align-items: stretch; }
   select.input.input-inline, .input.input-inline { min-width: 0; width: 100%; }
 }
+
+/* ---------- Stage 6: levels, consent, family plans ---------- */
+.kid-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
+.kid-tile { text-align: center; padding: 28px 22px; border-radius: 20px; }
+.kid-tile .kid-icon { font-size: 2.6rem; line-height: 1; margin-bottom: 10px; }
+.kid-tile h2 { font-size: 1.3rem; margin-bottom: 6px; }
+.kid-tile p { font-size: 1.05rem; color: var(--gray-700); min-height: 2.6em; }
+.kid-tile .btn { font-size: 1rem; padding: 10px 18px; }
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.plan-card { border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 6px; background: var(--white); }
+.plan-card.current { border-color: var(--blue-500); box-shadow: 0 0 0 2px var(--blue-100); }
+.plan-card .plan-price { font-size: 1.5rem; font-weight: 700; color: var(--navy-800); }
+.plan-card .plain-list { font-size: .92rem; }
+.plan-card .btn { align-self: flex-start; margin-top: auto; }
+.h4 { font-size: 1.05rem; margin: 0; }
+.consent-check { border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 12px 14px; }
+.notice-warn { background: var(--amber-50); border-color: #f3d79a; color: var(--amber-800); }
+.notice-warn a { color: inherit; font-weight: 600; }

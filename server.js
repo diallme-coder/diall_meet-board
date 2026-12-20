@@ -365,12 +365,14 @@ const AI_MODES = { explain: "Explain how to solve it step by step, so the studen
 const aiIpHits = new Map(); // ip -> { n, reset }
 setInterval(() => { const now = Date.now(); aiIpHits.forEach((v, k) => { if (v.reset < now) aiIpHits.delete(k); }); }, 60000).unref();
 
-function aiSystem(level, young, mode) {
+const LEVEL_NAMES = { elementary: "Elementary", middle: "Middle school", high: "High school", college: "College" };
+function aiSystem(level, young, mode, child) {
   return [
     "You are the SmartShare Classroom homework tutor. You help a " + level.toLowerCase() + " student learn; you don't do their work for them.",
     AI_MODES[mode],
     "Use plain, friendly language for that level. Keep it short: at most 6 steps, each one or two sentences. Show math as plain text (for example 3x + 5 = 20).",
-    young ? "The student is under 18. Keep everything age-appropriate." : "",
+    child ? "The student is under 13. Use very short sentences, everyday words and a warm, encouraging tone. Never link to websites." :
+      young ? "The student is under 18. Keep everything age-appropriate." : "",
     "Only help with school learning. If the message is not a study question, or asks for something unsafe, say kindly that you can only help with schoolwork and suggest asking a teacher or tutor.",
     "Never ask for or repeat personal details such as names, addresses, phone numbers or school names.",
     "Reply with JSON only, no other text, in this shape: {\"steps\": [\"...\"], \"hint\": \"one sentence to try next, or empty\", \"followUp\": \"a short question to check understanding, or empty\"}"
@@ -434,7 +436,7 @@ function aiTutor(req, res) {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: AI_MODEL, max_tokens: 900, system: aiSystem(level, !!gate.young, mode),
+        body: JSON.stringify({ model: AI_MODEL, max_tokens: 900, system: aiSystem(AI_LEVELS.has(body.level) ? level : (LEVEL_NAMES[gate.level] || level), !!gate.young, mode, !!gate.child),
           messages: [{ role: "user", content: "Subject: " + subject + "\n\n" + question }] }),
         signal: AbortSignal.timeout(30000)
       });

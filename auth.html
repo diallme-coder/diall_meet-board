@@ -89,7 +89,18 @@
             <div class="field" id="student-fields">
               <label for="su-birth">Date of birth</label>
               <input class="input" id="su-birth" type="date" autocomplete="bday" aria-describedby="su-birth-hint">
-              <span class="hint" id="su-birth-hint">Students under 18 start using tutoring after a parent links their account.</span>
+              <span class="hint" id="su-birth-hint">Students under 18 start using tutoring after a parent links their account. Under 13, a parent also gives permission first.</span>
+            </div>
+            <div class="field" id="student-level">
+              <label for="su-level">School level</label>
+              <select class="input" id="su-level">
+                <option value="">Choose your level</option>
+                <option value="elementary">Elementary school</option>
+                <option value="middle">Middle school</option>
+                <option value="high">High school</option>
+                <option value="college">College or university</option>
+              </select>
+              <span class="hint">Your dashboard and the AI tutor adjust to your level. You can change it later.</span>
             </div>
             <div class="field">
               <label for="su-password">Password</label>

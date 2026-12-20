@@ -22,7 +22,7 @@
       <div class="h-wrap h-hero-grid">
         <div class="h-copy">
           <h1 id="hero-title">Every lesson in one shared room.</h1>
-          <p class="h-lead">Video, screen sharing, a live whiteboard and homework help for students, parents and professionals. Private by default.</p>
+          <p class="h-lead">Video lessons, screen sharing, a live whiteboard and homework help, from elementary school to college. Parents stay in control, and every room is private by default.</p>
           <div class="h-actions">
             <a class="btn btn-primary btn-lg" href="meeting.html?new=1">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 8-6 4 6 4V8z"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>
@@ -121,7 +121,15 @@
           </li>
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/></svg>
-            <div><h3>AI homework help <span class="badge badge-backend">Needs backend</span></h3><p>Step-by-step guidance that teaches the method. The equation solver already works today.</p></div>
+            <div><h3>AI homework help <span class="badge">Coming soon</span></h3><p>Step-by-step guidance that teaches the method, at the student's level. The equation solver already works today.</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <div><h3>Watch Live for parents <span class="badge badge-live">Works now</span></h3><p>Parents can quietly observe their child's session, camera and mic off, and everyone sees that they joined.</p></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+            <div><h3>Progress reports and calendar <span class="badge badge-live">Works now</span></h3><p>Attendance, homework completion and tutor feedback in charts, plus a shared calendar for lessons.</p></div>
           </li>
         </ul>
       </div>
@@ -135,23 +143,59 @@
           <p>Each role gets its own dashboard. What you can see and change is enforced on our servers, not just hidden on screen.</p>
         </div>
         <dl class="roles">
-          <div><dt>Students</dt><dd>Request tutoring, join lessons, upload homework and read feedback.</dd><dd class="roles-link"><a href="auth.html?mode=signup">Create a student account</a></dd></div>
-          <div><dt>Parents</dt><dd>Follow your child's lessons, requests and homework, and request tutoring for them. Your child links you with a one-time code.</dd><dd class="roles-link"><a href="auth.html?mode=signup">Create a parent account</a></dd></div>
-          <div><dt>Professionals (Tutors)</dt><dd>Teach private lessons, review homework, and host meetings and presentations, after a quick approval.</dd><dd class="roles-link"><a href="auth.html?mode=signup">Apply to teach</a></dd></div>
+          <div><dt>Students</dt><dd>Join lessons and Study Circles, upload homework, ask the AI tutor and follow your progress. College students run their own account.</dd><dd class="roles-link"><a href="auth.html?mode=signup">Create a student account</a></dd></div>
+          <div><dt>Parents</dt><dd>Link each child, approve professionals and Study Circles, watch sessions live, book lessons and see progress for every child in one place.</dd><dd class="roles-link"><a href="auth.html?mode=signup">Create a parent account</a></dd></div>
+          <div><dt>Professionals (Tutors)</dt><dd>Run lessons and Study Circles, set assignments, write lesson reports and send invoices, after a quick approval.</dd><dd class="roles-link"><a href="auth.html?mode=signup">Apply to teach</a></dd></div>
           <div><dt>Admins</dt><dd>Manage accounts, roles and professional approvals. They can't open private lessons or files.</dd><dd class="roles-link"><a href="app.html">Open your dashboard</a></dd></div>
           <div><dt>Super admins</dt><dd>Everything admins can do, plus deciding who becomes an admin.</dd><dd class="roles-link"><a href="app.html">Open your dashboard</a></dd></div>
         </dl>
       </div>
     </section>
 
+    <!-- ================= LEVELS ================= -->
+    <section class="h-section" aria-labelledby="levels-title">
+      <div class="h-wrap">
+        <div class="h-intro h-intro-wide">
+          <h2 id="levels-title">Grows with every student</h2>
+          <p>Each student picks their school level. Their dashboard, the words we use and the AI tutor's explanations change to fit.</p>
+        </div>
+        <div class="level-grid">
+          <article class="level-card"><span class="level-tag">Elementary</span><h3>Big buttons, short words</h3><p>A simple “My day” screen with the next lesson, homework and a hint button. Parents approve everything, and children under 13 start only after a parent gives permission.</p></article>
+          <article class="level-card"><span class="level-tag">Middle school</span><h3>Learning to plan</h3><p>Assignments with due dates, a calendar and Study Circles with classmates, all inside the limits parents set.</p></article>
+          <article class="level-card"><span class="level-tag">High school</span><h3>Exam-ready</h3><p>Progress by subject, lesson reports with next steps, and AI help that checks your own answers instead of giving them away.</p></article>
+          <article class="level-card"><span class="level-tag">College</span><h3>Your own account</h3><p>Adult students book professionals, join groups, pay invoices and manage their plan themselves. No parent controls.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PLANS ================= -->
+    <section class="h-section h-section-alt" aria-labelledby="plans-title">
+      <div class="h-wrap">
+        <div class="h-intro h-intro-wide">
+          <h2 id="plans-title">Simple plans, built for families</h2>
+          <p>One family plan covers every child, with one parent dashboard to follow them all.</p>
+        </div>
+        <div class="price-grid" id="price-grid">
+          <article class="price-card"><h3>Free</h3><p class="price">$0</p><ul><li>Quick meeting rooms</li><li>Math step solver</li><li>Notifications</li></ul></article>
+          <article class="price-card featured"><h3>Family</h3><p class="price">$19<span>/month</span></p><p class="price-note">Includes 2 children, then $7 for each extra child (up to 6).</p><ul><li>Study Circles with parent approval</li><li>Watch Live</li><li>Progress reports and alerts</li></ul></article>
+          <article class="price-card"><h3>College Student</h3><p class="price">$9<span>/month</span></p><ul><li>Independent account</li><li>AI tutor</li><li>Lessons and Study Circles</li></ul></article>
+          <article class="price-card"><h3>Professional</h3><p class="price">$25<span>/month</span></p><ul><li>Unlimited lessons</li><li>Assignments and reports</li><li>Invoices</li></ul></article>
+        </div>
+        <p class="price-foot">Choose a plan from your dashboard. Our team confirms payment and turns it on.</p>
+      </div>
+    </section>
+
     <!-- ================= PRIVACY ================= -->
     <section class="h-trust" aria-labelledby="trust-title">
       <div class="h-wrap">
-        <h2 id="trust-title">Private by default</h2>
+        <h2 id="trust-title">Safe for children, private for everyone</h2>
         <div class="trust-grid">
           <div><h3>Only invited people get in</h3><p>Before anyone connects to a scheduled meeting or lesson, the server checks their account against the invite list.</p></div>
           <div><h3>Homework and recordings stay with you</h3><p>Files are visible only to the student, their professional or the meeting's participants. Parents and admins can't open them.</p></div>
           <div><h3>Administrators use two-factor sign-in</h3><p>Admin tools only work after a second sign-in step, and every admin action is written to an audit log.</p></div>
+          <div><h3>Parents give permission first</h3><p>Children under 13 can't join lessons or use the AI tutor until a parent gives permission, and parents can withdraw it any time.</p></div>
+          <div><h3>Parents approve every professional</h3><p>Students under 18 join only the Study Circles and lessons their parent approves. Camera, mic, chat and screen sharing follow parent settings.</p></div>
+          <div><h3>No ads, no selling data</h3><p>We collect only what lessons need. No phone numbers for children under 13 and no public student profiles.</p></div>
         </div>
       </div>
     </section>

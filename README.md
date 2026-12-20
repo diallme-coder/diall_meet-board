@@ -131,6 +131,12 @@ Verified with 41 database tests run as each role. Some examples: a student can't
 - **Reports (admins):** weekly lessons, new accounts, support requests and AI use. Also homework, invoices and Study Circle totals, with CSV download. Counts only, no private content.
 - **Super admin:** Plans & subscriptions (plans are assigned by hand), Security (2FA status of every admin and a checklist), and Platform settings (announcement banner, professional applications on/off, AI tutor, invoices, currency, support email, plans, integration status).
 
+## School levels, parental consent and family plans
+
+- **School levels:** students choose Elementary, Middle school, High school or College at sign-up (a parent can change it for a child). Elementary children get a simpler "My day" dashboard; college students get an independent account. The AI tutor starts at the student's level. Safety rules always follow the date of birth, never the level.
+- **Parental consent (under 13):** a child under 13 (or with no birth date) can't join Study Circles or sessions, or use the AI tutor, until a linked parent gives permission (`give_consent`, recorded with a version and date, and withdrawable). This is enforced in the database through `private.has_parent()`. New links for children under 13 start with the AI tutor and chat off, and phone numbers aren't collected for them.
+- **Family plans:** a plan can include several children with a price for each extra child and a maximum. Parents see the price for their number of children and request a plan; adult students and professionals see their own plans. Requests arrive in Support (card payments aren't connected), and a super admin sets the plan and the number of children it covers.
+
 ## Project structure
 
 ```
