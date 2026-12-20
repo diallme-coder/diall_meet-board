@@ -137,6 +137,16 @@ Verified with 41 database tests run as each role. Some examples: a student can't
 - **Parental consent (under 13):** a child under 13 (or with no birth date) can't join Study Circles or sessions, or use the AI tutor, until a linked parent gives permission (`give_consent`, recorded with a version and date, and withdrawable). This is enforced in the database through `private.has_parent()`. New links for children under 13 start with the AI tutor and chat off, and phone numbers aren't collected for them.
 - **Family plans:** a plan can include several children with a price for each extra child and a maximum. Parents see the price for their number of children and request a plan; adult students and professionals see their own plans. Requests arrive in Support (card payments aren't connected), and a super admin sets the plan and the number of children it covers.
 
+## Quizzes, grading and the gradebook
+
+- **Quiz Management Center (professionals):** three ways to start (🤖 Generate with AI, ✍️ Create Manually, 🔄 Hybrid Quiz). Questions are multiple choice (2–6 options) or true/false, each with points and an optional explanation. Settings cover the Study Circle (everyone or selected students), deadline, time limit, attempts, passing score, shuffled order, when scores appear (right away, after the deadline, or when released), and whether answers and explanations are shown. Quizzes can be saved as drafts, previewed, published now or scheduled, closed, duplicated and deleted (only while there are no grades).
+- **AI generator:** `POST /api/ai/quiz` takes pasted text, a Word file (text read in the browser, `js/doc-text.js`) or a PDF up to about 3 MB (sent to the model as a document). It checks in Supabase that the caller is a professional and within the daily AI limit (`ai_quiz_begin`). Only lesson material is sent. Generated questions are marked AI and saved as unchecked, and the database refuses to publish until the professional has checked every one.
+- **Question bank:** professionals save questions (☆ in the editor, or New question) and add them to any quiz, or start a quiz from selected bank questions.
+- **Taking a quiz:** `start_quiz` returns the questions without answers or explanations. Answers autosave every few seconds (`save_answers`), a timer submits automatically when time runs out, and a background job grades attempts left open past their time.
+- **Grading:** `grade_attempt` runs in the database: weighted points, percent, pass/fail. Results go to the gradebook; students and parents see scores and answers only when the quiz's release rule allows (`quiz_result`, `gradebook`). Parents get a notification when a result is released.
+- **Analytics:** average, highest and lowest scores, pass rate, correct answers by question (most-missed list), score distribution, a gradebook across all quizzes with each student's change from first to latest score, and CSV downloads.
+- Administrators can't read quiz content, attempts or grades.
+
 ## Project structure
 
 ```

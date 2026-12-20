@@ -23,14 +23,14 @@
 
   // Menus per role. [section id, label]
   const MENUS = {
-    student: [["home", "Overview"], ["calendar", "Calendar"], ["find", "Find a professional"], ["requests", "My requests"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Homework"], ["progress", "My progress"], ["ai", "AI tutor"], ["messages", "Circle messages"], ["payments", "Payments"], ["meetings", "My meetings"], ["family", "My parents"], ["apply", "Become a professional"]],
+    student: [["home", "Overview"], ["calendar", "Calendar"], ["find", "Find a professional"], ["requests", "My requests"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["quizzes", "Quizzes"], ["grades", "Grades"], ["homework", "Homework"], ["progress", "My progress"], ["ai", "AI tutor"], ["messages", "Circle messages"], ["payments", "Payments"], ["meetings", "My meetings"], ["family", "My parents"], ["apply", "Become a professional"]],
     // Students under 18: tutoring only inside parent-approved circles and lessons.
-    student_minor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "My Study Circles"], ["messages", "Circle messages"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Homework"], ["progress", "My progress"], ["ai", "AI tutor"], ["family", "My parents"]],
+    student_minor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "My Study Circles"], ["messages", "Circle messages"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["quizzes", "Quizzes"], ["grades", "Grades"], ["homework", "Homework"], ["progress", "My progress"], ["ai", "AI tutor"], ["family", "My parents"]],
     student_locked: [["home", "Overview"], ["family", "My parents"]],
     // Elementary-school children: fewer, friendlier items.
-    student_kid: [["home", "My day"], ["lessons", "My lessons"], ["circles", "My groups"], ["assignments", "My work"], ["homework", "Homework"], ["ai", "Homework helper"], ["progress", "My progress"], ["family", "My parents"]],
-    parent: [["home", "Overview"], ["calendar", "Calendar"], ["children", "My children"], ["circles", "Study Circles"], ["messages", "Messages"], ["progress", "Progress"], ["payments", "Payments"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
-    tutor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["messages", "Circle messages"], ["payments", "Invoices & payments"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
+    student_kid: [["home", "My day"], ["lessons", "My lessons"], ["circles", "My groups"], ["assignments", "My work"], ["quizzes", "My quizzes"], ["grades", "My grades"], ["homework", "Homework"], ["ai", "Homework helper"], ["progress", "My progress"], ["family", "My parents"]],
+    parent: [["home", "Overview"], ["calendar", "Calendar"], ["children", "My children"], ["circles", "Study Circles"], ["messages", "Messages"], ["progress", "Progress"], ["grades", "Grades"], ["payments", "Payments"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
+    tutor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["quizzes", "Quiz center"], ["bank", "Question bank"], ["gradebook", "Gradebook"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["messages", "Circle messages"], ["payments", "Invoices & payments"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
     admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["audit", "Audit log"]],
     super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["subscriptions", "Plans & subscriptions"], ["security", "Security"], ["settings", "Platform settings"], ["audit", "Audit log"]],
     applicant: [["home", "Application status"]],
@@ -183,7 +183,8 @@
       if (state.available.indexOf(role) < 0) role = state.available[0];
       state.role = role;
       const menu = menuFor(role);
-      if (section !== "support" && !menu.some(function (m) { return m[0] === section; })) section = "home";
+      const hidden = { tutor: ["quizedit", "quizresults"], student: ["takequiz"] }[role] || [];
+      if (section !== "support" && hidden.indexOf(section) < 0 && !menu.some(function (m) { return m[0] === section; })) section = "home";
     }
     state.section = section;
     $("role-switch").value = state.role;
@@ -196,7 +197,8 @@
     const r = state.role;
     $("side-role").innerHTML = '<div class="role-name">' + esc(ROLE_INFO[r].label) + '</div><div class="role-sub">' + esc(ROLE_INFO[r].sub) + "</div>";
     $("side-nav").innerHTML = menuFor(r).map(function (m) {
-      return '<li><a href="#' + r + "/" + m[0] + '"' + (state.section === m[0] ? ' aria-current="page"' : "") + ">" + esc(m[1]) + "</a></li>";
+      const cur = { quizedit: "quizzes", quizresults: "quizzes", takequiz: "quizzes" }[state.section] || state.section;
+      return '<li><a href="#' + r + "/" + m[0] + '"' + (cur === m[0] ? ' aria-current="page"' : "") + ">" + esc(m[1]) + "</a></li>";
     }).join("") +
       '<li class="sep" role="separator"></li>' +
       (isStaff() && (r === "admin" || r === "super_admin") ? "" : '<li><a href="#' + r + '/support"' + (state.section === "support" ? ' aria-current="page"' : "") + ">Help &amp; support</a></li>") +
@@ -205,6 +207,7 @@
       '<li><a href="index.html">Public site</a></li>';
   }
   async function render() {
+    if (state.cleanup) { const c = state.cleanup; state.cleanup = null; try { c(); } catch (e) {} }
     view.innerHTML = '<p class="app-loading">Loading…</p>';
     document.title = (state.section === "account" ? "Account" : state.section === "notifications" ? "Notifications" : ROLE_INFO[state.role].label) + " — SmartShare Classroom";
     try {
@@ -1202,12 +1205,15 @@
     circle_invite: { label: "Study Circle invitations", roles: ["student"] },
     link_request: { label: "Parent link requests", roles: ["student"] },
     parent_observing: { label: "A parent is watching a session", roles: ["student", "tutor"] },
+    quiz: { label: "New quizzes", roles: ["student"] },
+    grade: { label: "Quiz results", roles: ["student", "parent"] },
+    quiz_submitted: { label: "Students submitted a quiz", roles: ["tutor"] },
     circle_message: { label: "Study Circle messages", roles: ["tutor"] },
     payment: { label: "Invoices and payments", roles: ["parent", "student", "tutor"] },
     support: { label: "Help & support replies", roles: ["parent", "student", "tutor", "admin", "super_admin"] },
     account: { label: "Account updates", roles: ["parent", "student", "tutor", "admin", "super_admin"] }
   };
-  const KIND_ICON = { session_started: "🟢", session_ended: "🔵", session_missed: "🔴", lesson_reminder: "🟡", homework_submitted: "📘", homework_reviewed: "✅", approval_needed: "🛡️", circle_invite: "👥", link_request: "🔗", parent_observing: "👀", circle_message: "💬", payment: "💳", support: "🛟", account: "ℹ️" };
+  const KIND_ICON = { session_started: "🟢", session_ended: "🔵", session_missed: "🔴", lesson_reminder: "🟡", homework_submitted: "📘", homework_reviewed: "✅", approval_needed: "🛡️", circle_invite: "👥", link_request: "🔗", parent_observing: "👀", circle_message: "💬", payment: "💳", quiz: "📝", grade: "🏅", quiz_submitted: "📥", support: "🛟", account: "ℹ️" };
   const timeAgo = function (d) {
     const s = Math.max(0, (Date.now() - new Date(d)) / 1000);
     if (s < 60) return "just now"; if (s < 3600) return Math.floor(s / 60) + " min ago"; if (s < 86400) return Math.floor(s / 3600) + " h ago";
@@ -2272,6 +2278,648 @@
     "my-level": async function (f) {
       await DB.rpc("set_grade_level", { _level: f.level });
       state.profile.grade_level = f.level; toast("School level saved"); renderNav();
+    }
+  });
+
+  // =====================================================================
+  // STAGE 7: quizzes, automatic grading, gradebooks, analytics, question bank
+  // =====================================================================
+  const QZ_STATUS = { draft: ["Draft", ""], scheduled: ["Scheduled", "warn"], live: ["Live", "ok"], closed: ["Closed", ""] };
+  const VIS_LABEL = { immediate: "Right after submitting", after_due: "After the deadline", manual: "When I release them" };
+  const pctTxt = function (v) { return v == null ? "—" : (Math.round(Number(v) * 10) / 10) + "%"; };
+  function qzState(q) {
+    if (q.status === "draft") return "draft";
+    if (q.status === "closed") return "closed";
+    return q.publish_at && new Date(q.publish_at) > new Date() ? "scheduled" : "live";
+  }
+  function localInput(d) { if (!d) return ""; const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); }
+  function aiBadge() { return '<span class="pill ai-pill" title="Written by AI, checked by the professional">AI</span>'; }
+
+  // ---------- Quiz Management Center ----------
+  sections["tutor.quizzes"] = async function () {
+    const rows = await DB.rpc("quiz_overview", {});
+    const cnt = { draft: 0, live: 0, scheduled: 0, closed: 0 };
+    rows.forEach(function (q) { cnt[qzState(q)]++; });
+    const waiting = rows.filter(function (q) { return q.results_visibility === "manual" && !q.released && q.submitted > 0; });
+    const avgs = rows.filter(function (q) { return q.avg_percent != null; });
+    const overall = avgs.length ? avgs.reduce(function (a, q) { return a + Number(q.avg_percent); }, 0) / avgs.length : null;
+    return head("Quiz Management Center", "Build quizzes, publish them to your Study Circles and let SmartShare grade them.") +
+      '<div class="qz-create mb-20">' +
+        '<button class="qz-big" type="button" data-action="qz-new" data-mode="ai"><span aria-hidden="true">🤖</span><strong>Generate with AI</strong><small>Upload a lesson, PDF or Word file and get questions to review.</small></button>' +
+        '<button class="qz-big" type="button" data-action="qz-new" data-mode="manual"><span aria-hidden="true">✍️</span><strong>Create Manually</strong><small>Write multiple-choice and true/false questions yourself.</small></button>' +
+        '<button class="qz-big" type="button" data-action="qz-new" data-mode="hybrid"><span aria-hidden="true">🔄</span><strong>Hybrid Quiz</strong><small>Mix AI questions, your own and your question bank.</small></button>' +
+      "</div>" +
+      '<div class="grid grid-4 mb-20">' + stat(cnt.live + cnt.scheduled, "Live or scheduled") + stat(cnt.draft, "Drafts") + stat(waiting.length, "Waiting for you to release results") + stat(pctTxt(overall), "Average score") + "</div>" +
+      card("Your quizzes", rows.length ? '<div class="table-wrap"><table class="data-table qz-table"><caption class="sr-only">Your quizzes</caption><thead><tr><th scope="col">Quiz</th><th scope="col">Status</th><th scope="col">Study Circle</th><th scope="col">Due</th><th scope="col">Submitted</th><th scope="col">Average</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>' +
+        rows.map(function (q) {
+          const st = qzState(q);
+          const acts = [];
+          if (st === "draft") acts.push('<button class="btn btn-primary btn-sm" type="button" data-action="qz-edit" data-id="' + esc(q.id) + '">Edit</button>');
+          else acts.push('<button class="btn btn-primary btn-sm" type="button" data-action="qz-results" data-id="' + esc(q.id) + '">Results</button>');
+          if (q.results_visibility === "manual" && !q.released && q.submitted > 0) acts.push('<button class="btn btn-outline btn-sm" type="button" data-action="qz-release" data-id="' + esc(q.id) + '">Release results</button>');
+          if (st === "live" || st === "scheduled") acts.push('<button class="btn btn-outline btn-sm" type="button" data-action="qz-close" data-id="' + esc(q.id) + '">Close</button>');
+          if ((st === "live" || st === "scheduled") && !q.submitted) acts.push('<button class="btn btn-outline btn-sm" type="button" data-action="qz-unpublish" data-id="' + esc(q.id) + '">Unpublish</button>');
+          acts.push('<button class="btn btn-outline btn-sm" type="button" data-action="qz-copy" data-id="' + esc(q.id) + '">Duplicate</button>');
+          if (!q.submitted) acts.push('<button class="btn btn-outline btn-sm" type="button" data-action="qz-delete" data-id="' + esc(q.id) + '" data-name="' + esc(q.title) + '">Delete</button>');
+          return "<tr><td><strong>" + esc(q.title) + "</strong>" + (q.source !== "manual" ? " " + aiBadge() : "") + '<br><span class="hint">' + esc((q.subject ? q.subject + " · " : "") + q.questions + " question" + (q.questions === 1 ? "" : "s")) +
+            (q.ai_unreviewed ? ' · <span class="text-warn">' + q.ai_unreviewed + " to check</span>" : "") + "</span></td>" +
+            "<td>" + statusPill(st, QZ_STATUS) + (st === "scheduled" ? '<br><span class="hint">opens ' + esc(fmt(q.publish_at)) + "</span>" : "") + "</td>" +
+            "<td>" + esc(q.circle || "—") + "</td><td>" + esc(q.due_at ? fmt(q.due_at) : "No deadline") + "</td><td>" + esc(q.status === "draft" ? "—" : q.submitted + " of " + q.assigned) + "</td>" +
+            "<td>" + esc(pctTxt(q.avg_percent)) + (q.results_visibility === "manual" && !q.released && q.submitted ? '<br><span class="hint">not released</span>' : "") + "</td>" +
+            '<td><div class="actions">' + acts.join("") + "</div></td></tr>";
+        }).join("") + "</tbody></table></div>" : empty("No quizzes yet. Choose one of the three ways above to create your first quiz."));
+  };
+
+  // ---------- Quiz editor ----------
+  function blankQuestion(kind) { return { kind: kind, prompt: "", options: kind === "tf" ? ["True", "False"] : ["", "", "", ""], correct_index: kind === "tf" ? 0 : -1, points: 1, explanation: "", ai_generated: false, reviewed: true }; }
+  async function openEditor(mode, id, copy) {
+    let qz = { id: null, title: "", subject: "", level: "", instructions: "", source: mode === "ai" ? "ai" : mode === "hybrid" ? "hybrid" : "manual", circle_id: "", due_at: "", time_limit_minutes: "", max_attempts: 1, pass_percent: 60,
+      shuffle_questions: false, show_explanations: true, show_answers: true, results_visibility: "immediate", assign_all: true, assignees: [], questions: [], publish_mode: "now", publish_at: "" };
+    if (id) {
+      const [qr, qs, as] = await Promise.all([
+        DB.select("quizzes", "select=*&id=eq." + q(id)),
+        DB.select("quiz_questions", "select=*&quiz_id=eq." + q(id) + "&order=position.asc"),
+        DB.select("quiz_assignees", "select=student_id&quiz_id=eq." + q(id))
+      ]);
+      if (!qr[0]) throw new Error("Quiz not found.");
+      Object.assign(qz, qr[0], { due_at: qr[0].due_at || "", time_limit_minutes: qr[0].time_limit_minutes || "", circle_id: qr[0].circle_id || "", level: qr[0].level || "",
+        assignees: as.map(function (a) { return a.student_id; }),
+        questions: qs.map(function (x) { return { kind: x.kind, prompt: x.prompt, options: x.options, correct_index: x.correct_index, points: Number(x.points), explanation: x.explanation, ai_generated: x.ai_generated, reviewed: copy ? x.reviewed : x.reviewed }; }),
+        publish_mode: "now", publish_at: "" });
+      if (copy) { qz.id = null; qz.title = "Copy of " + qz.title; qz.status = "draft"; qz.due_at = ""; }
+      mode = qz.source;
+    }
+    if (!qz.questions.length && mode === "manual") qz.questions.push(blankQuestion("mcq"));
+    state.qz = qz; state.qzMode = mode; state.qzShowAi = mode !== "manual";
+    location.hash = "#tutor/quizedit";
+  }
+  sections["tutor.quizedit"] = async function () {
+    if (!state.qz) { location.hash = "#tutor/quizzes"; return ""; }
+    const qz = state.qz;
+    const list = (await circles()).filter(function (c) { return c.tutor_id === state.me.id; });
+    state.qzCircles = list;
+    return '<div id="qz-editor">' + editorHtml(qz, list) + "</div>";
+  };
+  function editorHtml(qz, list) {
+    const circle = list.find(function (c) { return c.id === qz.circle_id; });
+    const members = circle ? circle.members.filter(function (m) { return m.status === "active"; }) : [];
+    const total = qz.questions.reduce(function (a, x) { return a + (Number(x.points) || 0); }, 0);
+    const unchecked = qz.questions.filter(function (x) { return x.ai_generated && !x.reviewed; }).length;
+    const modeName = { ai: "🤖 AI quiz", manual: "✍️ Manual quiz", hybrid: "🔄 Hybrid quiz" }[qz.source] || "Quiz";
+    return head(qz.id ? "Edit quiz" : "New quiz", modeName + " · " + qz.questions.length + " question" + (qz.questions.length === 1 ? "" : "s") + " · " + total + " points",
+        '<div class="row"><button class="btn btn-outline" type="button" data-action="qz-back">Back</button><button class="btn btn-outline" type="button" data-action="qz-preview">Preview</button><button class="btn btn-outline" type="button" data-action="qz-save">Save draft</button><button class="btn btn-primary" type="button" data-action="qz-publish">Publish</button></div>') +
+      (unchecked ? '<div class="notice notice-warn mb-20">🤖 <span>' + unchecked + " AI-generated question" + (unchecked > 1 ? "s need" : " needs") + " your check before you can publish. Read each one, fix anything wrong and tick “I checked this question”.</span></div>" : "") +
+      '<div class="stack">' +
+      card("Quiz details", '<div class="form-grid" data-qz-settings>' +
+        '<div class="field"><label for="qz-title">Title</label><input class="input" id="qz-title" data-s="title" maxlength="120" value="' + esc(qz.title) + '" required></div>' +
+        '<div class="field"><label for="qz-subject">Subject</label><input class="input" id="qz-subject" data-s="subject" maxlength="80" value="' + esc(qz.subject) + '"></div>' +
+        '<div class="field"><label for="qz-level">Level</label><select class="input" id="qz-level" data-s="level"><option value="">Any level</option>' + Object.keys(LEVELS).map(function (k) { return '<option value="' + k + '"' + (qz.level === k ? " selected" : "") + ">" + esc(LEVELS[k].label) + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field"><label for="qz-circle">Study Circle</label><select class="input" id="qz-circle" data-s="circle_id" data-restructure><option value="">Choose a circle</option>' + list.map(function (c) { return '<option value="' + esc(c.id) + '"' + (qz.circle_id === c.id ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select>" +
+          (list.length ? "" : '<span class="hint">Create a Study Circle first. Quizzes go to circle members only.</span>') + "</div>" +
+        (circle ? '<div class="field full"><span class="label">Who takes it</span><div class="row">' +
+          '<label class="radio"><input type="radio" name="qz-assign" value="all" data-s="assign_all" data-restructure' + (qz.assign_all ? " checked" : "") + "> Everyone in the circle (" + members.length + ")</label>" +
+          '<label class="radio"><input type="radio" name="qz-assign" value="some" data-s="assign_all" data-restructure' + (!qz.assign_all ? " checked" : "") + "> Selected students</label></div>" +
+          (!qz.assign_all ? '<div class="chip-checks">' + (members.length ? members.map(function (m) { return '<label class="chip-check"><input type="checkbox" data-assignee="' + esc(m.student_id) + '"' + (qz.assignees.indexOf(m.student_id) >= 0 ? " checked" : "") + "> " + esc(m.name || "Student") + "</label>"; }).join("") : '<span class="hint">No active students in this circle yet.</span>') + "</div>" : "") + "</div>" : "") +
+        '<div class="field full"><label for="qz-ins">Instructions for students (optional)</label><textarea class="input" id="qz-ins" data-s="instructions" rows="2" maxlength="2000">' + esc(qz.instructions) + "</textarea></div>" +
+        '<div class="field"><label for="qz-due">Deadline (optional)</label><input class="input" id="qz-due" type="datetime-local" data-s="due_at" value="' + esc(localInput(qz.due_at)) + '"></div>' +
+        '<div class="field"><label for="qz-time">Time limit in minutes (optional)</label><input class="input" id="qz-time" type="number" min="1" max="300" data-s="time_limit_minutes" value="' + esc(qz.time_limit_minutes) + '"></div>' +
+        '<div class="field"><label for="qz-att">Attempts allowed</label><input class="input" id="qz-att" type="number" min="1" max="10" data-s="max_attempts" value="' + esc(qz.max_attempts) + '"></div>' +
+        '<div class="field"><label for="qz-pass">Passing score (%)</label><input class="input" id="qz-pass" type="number" min="0" max="100" data-s="pass_percent" value="' + esc(qz.pass_percent) + '"></div>' +
+        '<div class="field"><label for="qz-vis">Students see their score</label><select class="input" id="qz-vis" data-s="results_visibility">' + Object.keys(VIS_LABEL).map(function (k) { return '<option value="' + k + '"' + (qz.results_visibility === k ? " selected" : "") + ">" + VIS_LABEL[k] + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field full toggle-list">' +
+          '<label class="toggle-row"><input type="checkbox" data-s="shuffle_questions"' + (qz.shuffle_questions ? " checked" : "") + '><span><strong>Shuffle question order</strong><small>Each student gets the questions in a different order.</small></span></label>' +
+          '<label class="toggle-row"><input type="checkbox" data-s="show_answers"' + (qz.show_answers ? " checked" : "") + '><span><strong>Show correct answers with the score</strong><small>Answers are never shown before the student submits and the score is released.</small></span></label>' +
+          '<label class="toggle-row"><input type="checkbox" data-s="show_explanations"' + (qz.show_explanations ? " checked" : "") + '><span><strong>Show explanations</strong><small>Your explanation for each question appears with the correct answer.</small></span></label></div>' +
+        '<div class="field full"><span class="label">Publishing</span><div class="row">' +
+          '<label class="radio"><input type="radio" name="qz-pub" value="now" data-s="publish_mode" data-restructure' + (qz.publish_mode !== "later" ? " checked" : "") + "> Publish now</label>" +
+          '<label class="radio"><input type="radio" name="qz-pub" value="later" data-s="publish_mode" data-restructure' + (qz.publish_mode === "later" ? " checked" : "") + "> Schedule</label>" +
+          (qz.publish_mode === "later" ? '<label class="sr-only" for="qz-pubat">Publish at</label><input class="input input-inline" id="qz-pubat" type="datetime-local" data-s="publish_at" value="' + esc(localInput(qz.publish_at)) + '">' : "") + "</div></div>" +
+        "</div>") +
+      (state.qzShowAi ? aiPanel(qz) : "") +
+      '<section class="card"><div class="card-head"><h2 class="h3">Questions</h2><span class="hint">' + total + " points in total</span></div>" +
+        '<div class="stack" id="qz-questions">' + (qz.questions.length ? qz.questions.map(questionHtml).join("") : empty("No questions yet. Add one below" + (state.qzShowAi ? " or generate them with AI." : "."))) + "</div>" +
+        '<div class="row mt-20"><button class="btn btn-outline" type="button" data-action="qz-add" data-kind="mcq">+ Multiple choice</button><button class="btn btn-outline" type="button" data-action="qz-add" data-kind="tf">+ True/false</button>' +
+        '<button class="btn btn-outline" type="button" data-action="qz-bank-pick">+ From question bank</button>' + (state.qzShowAi ? "" : '<button class="btn btn-outline" type="button" data-action="qz-show-ai">🤖 Add AI questions</button>') + "</div></section>" +
+      '<div class="row"><button class="btn btn-outline" type="button" data-action="qz-save">Save draft</button><button class="btn btn-primary" type="button" data-action="qz-publish">Publish</button></div>' +
+      "</div>";
+  }
+  function aiPanel(qz) {
+    const g = state.qzGen || {};
+    return '<section class="card ai-panel"><div class="card-head"><h2 class="h3">🤖 Generate with AI</h2>' + aiBadge() + "</div>" +
+      '<div class="form-grid">' +
+      '<div class="field full"><label for="ai-file">Lesson file (PDF, Word or text)</label><input class="input" id="ai-file" type="file" accept=".pdf,.docx,.txt,.md"><span class="hint">PDF up to 3 MB.</span></div>' +
+      '<div class="field full"><label for="ai-text">Or paste lesson text</label><textarea class="input" id="ai-text" rows="4" maxlength="60000" placeholder="Paste the part of the lesson the quiz should cover.">' + esc(g.text || "") + "</textarea></div>" +
+      '<div class="field"><label for="ai-lvl">Level</label><select class="input" id="ai-lvl">' + Object.keys(LEVELS).map(function (k) { return '<option value="' + k + '"' + ((g.level || qz.level || "middle") === k ? " selected" : "") + ">" + esc(LEVELS[k].label) + "</option>"; }).join("") + "</select></div>" +
+      '<div class="field"><label for="ai-subj">Subject</label><input class="input" id="ai-subj" maxlength="80" value="' + esc(g.subject || qz.subject || "") + '"></div>' +
+      '<div class="field"><label for="ai-diff">Difficulty</label><select class="input" id="ai-diff">' + [["easy", "Easy"], ["medium", "Medium"], ["hard", "Hard"]].map(function (o) { return '<option value="' + o[0] + '"' + ((g.difficulty || "medium") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
+      '<div class="field"><label for="ai-count">Number of questions</label><input class="input" id="ai-count" type="number" min="1" max="20" value="' + esc(g.count || 5) + '"></div>' +
+      '<div class="field full"><span class="label">Question types</span><div class="row"><label class="chip-check"><input type="checkbox" id="ai-mcq" checked> Multiple choice</label><label class="chip-check"><input type="checkbox" id="ai-tf" checked> True/false</label></div></div>' +
+      "</div>" +
+      '<div class="notice notice-info mt-8">🔒 <span>Only the lesson material is sent to the AI service. Don\'t upload student work, names or grades. Every AI question must be checked by you before publishing.</span></div>' +
+      '<div class="row mt-20"><button class="btn btn-primary" type="button" data-action="qz-generate">Generate questions</button><span class="hint" id="ai-status" role="status"></span></div></section>';
+  }
+  function questionHtml(x, i) {
+    const opts = x.kind === "tf" ? ["True", "False"] : x.options;
+    return '<section class="q-card' + (x.ai_generated && !x.reviewed ? " needs-check" : "") + '" data-q="' + i + '">' +
+      '<div class="q-head"><strong>Question ' + (i + 1) + "</strong>" + (x.ai_generated ? " " + aiBadge() : "") +
+        '<label class="sr-only" for="qk-' + i + '">Type</label><select class="input input-sm" id="qk-' + i + '" data-f="kind" data-restructure><option value="mcq"' + (x.kind === "mcq" ? " selected" : "") + '>Multiple choice</option><option value="tf"' + (x.kind === "tf" ? " selected" : "") + ">True/false</option></select>" +
+        '<label class="q-points">Points <input class="input input-sm" type="number" min="0.5" max="100" step="0.5" data-f="points" value="' + esc(x.points) + '"></label>' +
+        '<span class="q-tools"><button class="icon-btn" type="button" data-action="qz-move" data-dir="-1" data-i="' + i + '" aria-label="Move question ' + (i + 1) + ' up"' + (i === 0 ? " disabled" : "") + '>↑</button>' +
+        '<button class="icon-btn" type="button" data-action="qz-move" data-dir="1" data-i="' + i + '" aria-label="Move question ' + (i + 1) + ' down">↓</button>' +
+        '<button class="icon-btn" type="button" data-action="qz-to-bank" data-i="' + i + '" aria-label="Save question ' + (i + 1) + ' to question bank" title="Save to question bank">☆</button>' +
+        '<button class="icon-btn" type="button" data-action="qz-remove" data-i="' + i + '" aria-label="Remove question ' + (i + 1) + '">✕</button></span></div>' +
+      '<label class="sr-only" for="qp-' + i + '">Question ' + (i + 1) + '</label><textarea class="input" id="qp-' + i + '" data-f="prompt" rows="2" maxlength="1000" placeholder="Type the question">' + esc(x.prompt) + "</textarea>" +
+      '<fieldset class="q-options"><legend class="sr-only">Answer options. Select the correct one.</legend>' +
+        opts.map(function (o, k) {
+          return '<div class="q-opt' + (x.correct_index === k ? " correct" : "") + '"><input type="radio" name="qc-' + i + '" value="' + k + '" data-correct aria-label="Mark option ' + (k + 1) + ' as correct"' + (x.correct_index === k ? " checked" : "") + ">" +
+            (x.kind === "tf" ? '<span class="q-tf">' + esc(o) + "</span>" : '<input class="input" data-opt="' + k + '" maxlength="300" value="' + esc(o) + '" placeholder="Option ' + (k + 1) + '" aria-label="Option ' + (k + 1) + '">' +
+              (opts.length > 2 ? '<button class="icon-btn" type="button" data-action="qz-opt-remove" data-i="' + i + '" data-k="' + k + '" aria-label="Remove option ' + (k + 1) + '">✕</button>' : "")) + "</div>";
+        }).join("") +
+        (x.kind === "mcq" && opts.length < 6 ? '<button class="btn btn-ghost btn-sm" type="button" data-action="qz-opt-add" data-i="' + i + '">+ Add option</button>' : "") +
+        '<span class="hint">Select the circle next to the correct answer.</span></fieldset>' +
+      '<label class="sr-only" for="qe-' + i + '">Explanation</label><textarea class="input" id="qe-' + i + '" data-f="explanation" rows="2" maxlength="1000" placeholder="Explanation shown with the correct answer (optional)">' + esc(x.explanation) + "</textarea>" +
+      (x.ai_generated ? '<label class="toggle-row check-row"><input type="checkbox" data-f="reviewed"' + (x.reviewed ? " checked" : "") + '><span><strong>I checked this question and its answer</strong><small>Written by AI. Make sure the question, options and correct answer are right.</small></span></label>' : "") +
+      "</section>";
+  }
+  // Read the editor's fields back into state.qz.
+  function syncEditor() {
+    const root = $("qz-editor"), qz = state.qz;
+    if (!root || !qz) return;
+    root.querySelectorAll("[data-s]").forEach(function (el) {
+      const k = el.dataset.s;
+      if (el.type === "checkbox") qz[k] = el.checked;
+      else if (el.type === "radio") { if (el.checked) qz[k] = k === "assign_all" ? el.value === "all" : el.value; }
+      else if (el.type === "datetime-local") qz[k] = el.value ? new Date(el.value).toISOString() : "";
+      else qz[k] = el.value;
+    });
+    if (!qz.assign_all) qz.assignees = Array.from(root.querySelectorAll("[data-assignee]:checked")).map(function (el) { return el.dataset.assignee; });
+    root.querySelectorAll(".q-card").forEach(function (card) {
+      const x = qz.questions[Number(card.dataset.q)];
+      if (!x) return;
+      const kind = card.querySelector('[data-f="kind"]').value;
+      x.prompt = card.querySelector('[data-f="prompt"]').value;
+      x.points = Number(card.querySelector('[data-f="points"]').value) || 1;
+      x.explanation = card.querySelector('[data-f="explanation"]').value;
+      const rv = card.querySelector('[data-f="reviewed"]'); if (rv) x.reviewed = rv.checked;
+      if (x.kind === "mcq") x.options = Array.from(card.querySelectorAll("[data-opt]")).map(function (el) { return el.value; });
+      const c = card.querySelector("[data-correct]:checked"); x.correct_index = c ? Number(c.value) : -1;
+      if (kind !== x.kind) { x.kind = kind; x.options = kind === "tf" ? ["True", "False"] : ["", "", "", ""]; x.correct_index = kind === "tf" ? 0 : -1; }
+    });
+  }
+  function redrawEditor() {
+    const root = $("qz-editor");
+    if (!root) return;
+    const y = window.scrollY;
+    root.innerHTML = editorHtml(state.qz, state.qzCircles || []);
+    window.scrollTo(0, y);
+  }
+  function quizPayload() {
+    const qz = state.qz;
+    const nAi = qz.questions.filter(function (x) { return x.ai_generated; }).length;
+    qz.source = !nAi ? "manual" : nAi === qz.questions.length ? "ai" : "hybrid";
+    return { id: qz.id, title: qz.title, subject: qz.subject, level: qz.level, instructions: qz.instructions, source: qz.source, circle_id: qz.circle_id,
+      due_at: qz.due_at || "", time_limit_minutes: qz.time_limit_minutes || "", max_attempts: qz.max_attempts, pass_percent: qz.pass_percent,
+      shuffle_questions: qz.shuffle_questions, show_explanations: qz.show_explanations, show_answers: qz.show_answers, results_visibility: qz.results_visibility,
+      assign_all: qz.assign_all, assignees: qz.assign_all ? [] : qz.assignees,
+      questions: qz.questions.map(function (x) { return { kind: x.kind, prompt: x.prompt, options: x.kind === "tf" ? ["True", "False"] : x.options.map(function (o) { return o.trim(); }).filter(Boolean), correct_index: x.correct_index, points: x.points, explanation: x.explanation, ai_generated: x.ai_generated, reviewed: x.reviewed }; }) };
+  }
+  async function saveQuiz() {
+    syncEditor();
+    // Drop empty options but keep the correct answer pointing at the same text.
+    state.qz.questions.forEach(function (x) {
+      if (x.kind !== "mcq") return;
+      const keep = []; let ci = -1;
+      x.options.forEach(function (o, k) { if (o.trim()) { if (k === x.correct_index) ci = keep.length; keep.push(o); } });
+      x.options = keep; x.correct_index = ci;
+    });
+    state.qz.id = await DB.rpc("save_quiz", { _quiz: quizPayload() });
+    return state.qz.id;
+  }
+  function previewHtml(qz, withAnswers) {
+    return '<div class="quiz-preview"><h2 id="modal-title">' + esc(qz.title || "Untitled quiz") + "</h2>" +
+      '<p class="hint">Preview: this is what students see.' + (qz.time_limit_minutes ? " Time limit " + esc(qz.time_limit_minutes) + " minutes." : "") + "</p>" +
+      (qz.instructions ? "<p>" + esc(qz.instructions) + "</p>" : "") +
+      '<label class="toggle-row"><input type="checkbox" data-preview-answers' + (withAnswers ? " checked" : "") + '><span><strong>Show correct answers</strong><small>Only you see this switch.</small></span></label>' +
+      '<ol class="take-list">' + qz.questions.map(function (x, i) {
+        const opts = x.kind === "tf" ? ["True", "False"] : x.options.filter(function (o) { return o.trim(); });
+        return '<li class="take-q"><div class="take-prompt">' + esc(x.prompt || "(empty question)") + ' <span class="hint">· ' + esc(x.points) + " pt" + (x.points == 1 ? "" : "s") + "</span>" + (x.ai_generated ? " " + aiBadge() : "") + "</div>" +
+          opts.map(function (o, k) { return '<div class="take-opt' + (withAnswers && k === x.correct_index ? " correct" : "") + '"><span class="take-dot" aria-hidden="true"></span>' + esc(o) + (withAnswers && k === x.correct_index ? " ✓" : "") + "</div>"; }).join("") +
+          (withAnswers && x.explanation ? '<div class="take-expl">' + esc(x.explanation) + "</div>" : "") + "</li>";
+      }).join("") + "</ol>" +
+      '<div class="dialog-actions"><button class="btn btn-primary" type="button" data-close>Close preview</button></div></div>';
+  }
+  async function readLessonFile(file) {
+    if (!file) return {};
+    const name = file.name.toLowerCase();
+    if (name.endsWith(".pdf")) {
+      if (file.size > 3.3 * 1024 * 1024) throw new Error("That PDF is larger than 3 MB. Upload a shorter section or paste the text.");
+      const b64 = await new Promise(function (ok, bad) { const r = new FileReader(); r.onload = function () { ok(String(r.result).split(",")[1] || ""); }; r.onerror = bad; r.readAsDataURL(file); });
+      return { pdf_base64: b64 };
+    }
+    if (name.endsWith(".docx")) return { text: (await window.SSCDocText.docx(await file.arrayBuffer())).slice(0, 60000) };
+    if (/\.(txt|md)$/.test(name)) return { text: (await file.text()).slice(0, 60000) };
+    throw new Error("Upload a PDF, Word (.docx) or text file.");
+  }
+  async function generateQuestions(btn) {
+    syncEditor();
+    const status = $("ai-status");
+    const g = state.qzGen = { text: $("ai-text").value, level: $("ai-lvl").value, subject: $("ai-subj").value, difficulty: $("ai-diff").value, count: Number($("ai-count").value) || 5 };
+    const types = []; if ($("ai-mcq").checked) types.push("mcq"); if ($("ai-tf").checked) types.push("tf");
+    if (!types.length) throw new Error("Choose at least one question type.");
+    const fileData = await readLessonFile($("ai-file").files[0]);
+    const body = Object.assign({ level: g.level, subject: g.subject, difficulty: g.difficulty, count: Math.min(20, Math.max(1, g.count)), types: types },
+      fileData.text ? { text: (g.text ? g.text + "\n\n" : "") + fileData.text } : { text: g.text }, fileData.pdf_base64 ? { pdf_base64: fileData.pdf_base64 } : {});
+    btn.disabled = true; status.textContent = "Writing questions… this can take up to a minute.";
+    try {
+      try { await A.getUser(); } catch (e) {}
+      const r = await fetch("api/ai/quiz", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + A.session.access_token }, body: JSON.stringify(body) });
+      let data = {}; try { data = await r.json(); } catch (e) {}
+      if (!r.ok) throw new Error(data.error || "The AI generator couldn't answer right now.");
+      const manual = state.qz.questions.filter(function (x) { return !x.ai_generated && x.prompt.trim(); }).length;
+      state.qz.questions = state.qz.questions.filter(function (x) { return x.prompt.trim() || x.ai_generated; }).concat(data.questions);
+      state.qz.source = manual || state.qzMode === "hybrid" ? "hybrid" : "ai";
+      if (!state.qz.subject && g.subject) state.qz.subject = g.subject;
+      if (!state.qz.level) state.qz.level = g.level;
+      redrawEditor();
+      toast(data.questions.length + " AI questions added. Check each one before publishing.");
+    } finally { btn.disabled = false; const s2 = $("ai-status"); if (s2) s2.textContent = ""; }
+  }
+  async function bankPicker() {
+    const rows = await DB.select("question_bank", "select=*&order=created_at.desc&limit=300");
+    state.bankRows = rows;
+    openModal('<form data-form="bank-pick"><h2 id="modal-title">Add from question bank</h2>' +
+      (rows.length ? '<label class="sr-only" for="bk-q">Search</label><input class="input mb-8" id="bk-q" type="search" placeholder="Search questions" data-bank-search>' +
+        '<div class="bank-list">' + rows.map(function (b, k) {
+          return '<label class="bank-item" data-bank-text="' + esc((b.prompt + " " + b.subject).toLowerCase()) + '"><input type="checkbox" name="b' + k + '" value="' + k + '"><span><strong>' + esc(b.prompt) + "</strong>" +
+            '<small>' + esc((b.kind === "tf" ? "True/false" : "Multiple choice") + (b.subject ? " · " + b.subject : "") + " · " + Number(b.points) + " pt") + (b.ai_generated ? " · AI" : "") + "</small></span></label>";
+        }).join("") + "</div>" : empty("Your question bank is empty. Use ☆ on any question to save it here.")) +
+      '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button>' + (rows.length ? '<button class="btn btn-primary" type="submit">Add selected</button>' : "") + "</div></form>");
+  }
+
+  // ---------- Results and analytics ----------
+  sections["tutor.quizresults"] = async function () {
+    if (!state.qzResults) { location.hash = "#tutor/quizzes"; return ""; }
+    const a = await DB.rpc("quiz_analytics", { _quiz: state.qzResults });
+    state.qzAnalytics = a;
+    const done = a.students.filter(function (s) { return s.best != null; });
+    const scores = done.map(function (s) { return Number(s.best); });
+    const avg = scores.length ? scores.reduce(function (x, y) { return x + y; }, 0) / scores.length : null;
+    const passRate = done.length ? Math.round(100 * done.filter(function (s) { return s.passed; }).length / done.length) : null;
+    const qs = a.questions.map(function (x) { return Object.assign({}, x, { rate: x.attempts ? Math.round(100 * x.correct / x.attempts) : null }); });
+    const missed = qs.filter(function (x) { return x.rate != null; }).sort(function (p, r) { return p.rate - r.rate; });
+    const buckets = [["0–49", 0, 50], ["50–59", 50, 60], ["60–69", 60, 70], ["70–79", 70, 80], ["80–89", 80, 90], ["90–100", 90, 101]].map(function (b) {
+      const n = scores.filter(function (v) { return v >= b[1] && v < b[2]; }).length; return { label: b[0], value: n, tip: b[0] + "%: " + n + " student" + (n === 1 ? "" : "s") }; });
+    const Q = a.quiz;
+    return head(Q.title, (Q.subject ? Q.subject + " · " : "") + "Passing score " + Q.pass_percent + "% · results " + (Q.released ? "visible to students" : "not released yet"),
+        '<div class="row"><button class="btn btn-outline" type="button" data-action="qz-back">Back</button>' + (!Q.released ? '<button class="btn btn-primary" type="button" data-action="qz-release" data-id="' + esc(Q.id) + '">Release results</button>' : "") +
+        '<button class="btn btn-outline" type="button" data-action="qz-csv">Download CSV</button></div>') +
+      '<div class="grid grid-4 mb-20">' + stat(done.length + " of " + a.students.length, "Students submitted") + stat(pctTxt(avg), "Average score") +
+        stat(scores.length ? pctTxt(Math.max.apply(null, scores)) + " / " + pctTxt(Math.min.apply(null, scores)) : "—", "Highest / lowest") + stat(passRate == null ? "—" : passRate + "%", "Pass rate") + "</div>" +
+      '<div class="grid grid-2 mb-20">' +
+        card("Correct answers by question", qs.length && done.length ? hbarChart(qs.map(function (x) { return { label: "Q" + x.position, value: x.rate || 0, text: x.rate == null ? "—" : x.rate + "%", tip: "Question " + x.position + ": " + (x.rate == null ? "no answers" : x.rate + "% correct") }; }), "Percent of attempts that got each question right") : empty("No submissions yet.")) +
+        card("Score distribution", done.length ? colChart(buckets, "Number of students in each score range") : empty("No submissions yet.")) + "</div>" +
+      '<div class="grid grid-2">' +
+        card("Most often missed", missed.length ? missed.slice(0, 5).map(function (x) { return '<div class="item"><div><div class="t">Q' + x.position + ". " + esc(x.prompt.length > 110 ? x.prompt.slice(0, 108) + "…" : x.prompt) + '</div><div class="s">' + x.correct + " of " + x.attempts + " attempts correct</div></div><strong>" + x.rate + "%</strong></div>"; }).join("") : empty("Shows up after students submit.")) +
+        card("Students", a.students.length ? '<div class="table-wrap"><table class="data-table"><caption class="sr-only">Student results</caption><thead><tr><th scope="col">Student</th><th scope="col">Best score</th><th scope="col">Attempts</th><th scope="col">Result</th><th scope="col"><span class="sr-only">Review</span></th></tr></thead><tbody>' +
+          a.students.map(function (s) {
+            return "<tr><td>" + esc(s.name || "Student") + "</td><td>" + esc(pctTxt(s.best)) + "</td><td>" + esc(s.attempts) + "</td><td>" + (s.best == null ? '<span class="pill">Not submitted</span>' : s.passed ? '<span class="pill ok">Passed</span>' : '<span class="pill bad">Not passed</span>') + "</td>" +
+              "<td>" + (s.last_attempt ? '<button class="btn btn-outline btn-sm" type="button" data-action="qz-review" data-id="' + esc(s.last_attempt) + '">Review</button>' : "") + "</td></tr>";
+          }).join("") + "</tbody></table></div>" : empty("No students assigned.")) + "</div>";
+  };
+  function resultHtml(r, forWho) {
+    let body;
+    if (!r.submitted_at) body = '<p>This attempt hasn\'t been submitted yet.</p>';
+    else if (!r.released) body = '<div class="result-wait">⏳ <div><strong>Submitted ' + esc(fmt(r.submitted_at)) + '</strong><p class="mb-0">' + (forWho === "parent" ? "The professional hasn't released results yet." : "Your professional will release the results. You'll get a notification.") + "</p></div></div>";
+    else {
+      body = '<div class="result-score ' + (r.passed ? "pass" : "fail") + '"><div class="big">' + esc(pctTxt(r.percent)) + '</div><div><strong>' + (r.passed ? "Passed" : "Not passed yet") + "</strong><br>" + esc(Number(r.score) + " of " + Number(r.max_score) + " points · passing score " + r.pass_percent + "%") + (r.auto_submitted ? '<br><span class="hint">Submitted automatically when time ran out.</span>' : "") + "</div></div>";
+      if (r.show_answers && r.questions) {
+        body += '<ol class="take-list review">' + r.questions.map(function (x) {
+          return '<li class="take-q ' + (x.is_correct ? "right" : "wrong") + '"><div class="take-prompt">' + (x.is_correct ? "✅ " : "❌ ") + esc(x.prompt) + ' <span class="hint">· ' + Number(x.points) + " pt</span>" + (x.ai_generated ? " " + aiBadge() : "") + "</div>" +
+            x.options.map(function (o, k) {
+              const cls = k === x.correct_index ? " correct" : (k === x.chosen ? " chosen-wrong" : "");
+              return '<div class="take-opt' + cls + '"><span class="take-dot" aria-hidden="true"></span>' + esc(o) + (k === x.correct_index ? ' <span class="sr-only">(correct answer)</span> ✓' : "") + (k === x.chosen ? ' <span class="hint">· ' + (forWho === "self" ? "your answer" : "answer given") + "</span>" : "") + "</div>";
+            }).join("") + (x.chosen == null ? '<div class="hint">No answer given.</div>' : "") +
+            (x.explanation ? '<div class="take-expl">' + esc(x.explanation) + "</div>" : "") + "</li>";
+        }).join("") + "</ol>";
+      } else body += '<p class="hint">Your professional chose not to show the correct answers for this quiz.</p>';
+    }
+    return '<div class="quiz-result"><h2 id="modal-title">' + esc(r.title) + "</h2><p class=\"hint\">" + esc((r.student ? r.student + " · " : "") + "Attempt " + r.attempt_no) + "</p>" + body + "</div>";
+  }
+  async function reviewModal(id, forWho) {
+    const r = await DB.rpc("quiz_result", { _attempt: id });
+    openModal(resultHtml(r, forWho) + '<div class="dialog-actions"><button class="btn btn-primary" type="button" data-close>Close</button></div>');
+  }
+
+  // ---------- Professional gradebook ----------
+  sections["tutor.gradebook"] = async function () {
+    const rows = await DB.rpc("tutor_gradebook", {});
+    state.tutorGrades = rows;
+    if (!rows.length) return head("Gradebook", "Every quiz result from your Study Circles.") + card("No results yet", empty("Results appear here as students submit quizzes."));
+    const quizzes = []; const qSeen = {}; const students = {};
+    rows.slice().sort(function (a, b) { return new Date(a.submitted_at) - new Date(b.submitted_at); }).forEach(function (r) {
+      if (!qSeen[r.quiz_id]) { qSeen[r.quiz_id] = true; quizzes.push({ id: r.quiz_id, title: r.title }); }
+      const s = students[r.student_id] = students[r.student_id] || { name: r.student, scores: {}, list: [] };
+      s.scores[r.quiz_id] = r; s.list.push(Number(r.best_percent));
+    });
+    const sList = Object.keys(students).map(function (k) { return students[k]; }).sort(function (a, b) { return String(a.name).localeCompare(b.name); });
+    const quizAvg = function (qid) { const v = sList.map(function (s) { return s.scores[qid]; }).filter(Boolean).map(function (r) { return Number(r.best_percent); }); return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null; };
+    return head("Gradebook", "Best score per student and quiz. Students and parents see a score only once you release it.", '<button class="btn btn-outline" type="button" data-action="gb-csv">Download CSV</button>') + '<div class="stack">' +
+      card("Scores", '<div class="table-wrap"><table class="data-table gradebook"><caption class="sr-only">Gradebook</caption><thead><tr><th scope="col">Student</th>' + quizzes.map(function (q) { return '<th scope="col">' + esc(q.title) + "</th>"; }).join("") + '<th scope="col">Average</th></tr></thead><tbody>' +
+        sList.map(function (s) {
+          const avg = s.list.reduce(function (a, b) { return a + b; }, 0) / s.list.length;
+          return '<tr><th scope="row">' + esc(s.name || "Student") + "</th>" + quizzes.map(function (q) { const r = s.scores[q.id]; return "<td>" + (r ? '<span class="grade ' + (r.passed ? "pass" : "fail") + '">' + esc(pctTxt(r.best_percent)) + "</span>" : '<span class="hint">—</span>') + "</td>"; }).join("") + "<td><strong>" + esc(pctTxt(avg)) + "</strong></td></tr>";
+        }).join("") + '<tr class="avg-row"><th scope="row">Quiz average</th>' + quizzes.map(function (q) { return "<td>" + esc(pctTxt(quizAvg(q.id))) + "</td>"; }).join("") + "<td></td></tr></tbody></table></div>") +
+      card("Improvement over time", '<div class="table-wrap"><table class="data-table"><caption class="sr-only">Improvement over time</caption><thead><tr><th scope="col">Student</th><th scope="col">Quizzes</th><th scope="col">First score</th><th scope="col">Latest score</th><th scope="col">Change</th></tr></thead><tbody>' +
+        sList.map(function (s) {
+          const first = s.list[0], last = s.list[s.list.length - 1], d = last - first;
+          return "<tr><td>" + esc(s.name || "Student") + "</td><td>" + s.list.length + "</td><td>" + esc(pctTxt(first)) + "</td><td>" + esc(pctTxt(last)) + "</td><td>" +
+            (s.list.length < 2 ? '<span class="hint">needs 2 quizzes</span>' : '<span class="trend ' + (d > 0 ? "up" : d < 0 ? "down" : "") + '">' + (d > 0 ? "▲ +" : d < 0 ? "▼ " : "■ ") + esc(Math.round(d * 10) / 10) + " pts</span>") + "</td></tr>";
+        }).join("") + "</tbody></table></div>") + "</div>";
+  };
+
+  // ---------- Question bank ----------
+  sections["tutor.bank"] = async function () {
+    const rows = await DB.select("question_bank", "select=*&order=created_at.desc&limit=500");
+    state.bankRows = rows;
+    return head("Question bank", "Save questions once and reuse them in any quiz.", '<button class="btn btn-primary" type="button" data-action="bank-new">New question</button>') +
+      card(rows.length + " saved question" + (rows.length === 1 ? "" : "s"), rows.length ? '<input class="input mb-20" type="search" placeholder="Search by question or subject" aria-label="Search the question bank" data-bank-search>' +
+        '<div class="bank-list wide">' + rows.map(function (b, k) {
+          return '<div class="bank-item" data-bank-text="' + esc((b.prompt + " " + b.subject).toLowerCase()) + '"><label class="bank-pick"><input type="checkbox" data-bank-use="' + k + '" aria-label="Select for a new quiz"></label><span><strong>' + esc(b.prompt) + "</strong>" +
+            '<small>' + esc((b.kind === "tf" ? "True/false" : "Multiple choice") + (b.subject ? " · " + b.subject : "") + (b.level && LEVELS[b.level] ? " · " + LEVELS[b.level].short : "") + " · " + Number(b.points) + " pt · answer: " + (b.options[b.correct_index] || "")) + (b.ai_generated ? " · AI" : "") + "</small></span>" +
+            '<button class="btn btn-outline btn-sm" type="button" data-action="bank-delete" data-id="' + esc(b.id) + '">Delete</button></div>';
+        }).join("") + '</div><div class="row mt-20"><button class="btn btn-outline" type="button" data-action="bank-use">Start a quiz with selected</button></div>' : empty("Nothing saved yet. Use ☆ on a question in the quiz editor, or add one here."));
+  };
+  function bankForm() {
+    return '<form data-form="bank-new"><h2 id="modal-title">New bank question</h2>' +
+      '<div class="field"><label for="bn-kind">Type</label><select class="input" id="bn-kind" name="kind"><option value="mcq">Multiple choice</option><option value="tf">True/false</option></select></div>' +
+      '<div class="field"><label for="bn-prompt">Question</label><textarea class="input" id="bn-prompt" name="prompt" rows="2" maxlength="1000" required></textarea></div>' +
+      '<div class="field"><label for="bn-opts">Options, one per line (multiple choice)</label><textarea class="input" id="bn-opts" name="options" rows="4" placeholder="First line, second line…"></textarea></div>' +
+      '<div class="field"><label for="bn-correct">Correct option number (1 = first; for true/false 1 = True, 2 = False)</label><input class="input" id="bn-correct" name="correct" type="number" min="1" max="6" value="1" required></div>' +
+      '<div class="form-grid"><div class="field"><label for="bn-subj">Subject</label><input class="input" id="bn-subj" name="subject" maxlength="80"></div><div class="field"><label for="bn-pts">Points</label><input class="input" id="bn-pts" name="points" type="number" min="0.5" max="100" step="0.5" value="1"></div></div>' +
+      '<div class="field"><label for="bn-exp">Explanation (optional)</label><textarea class="input" id="bn-exp" name="explanation" rows="2" maxlength="1000"></textarea></div>' +
+      '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save</button></div></form>';
+  }
+
+  // ---------- Students ----------
+  const ST_LABEL = { available: ["To do", "warn"], in_progress: ["In progress", "warn"], retake: ["Can retake", ""], submitted: ["Submitted", "ok"], missed: ["Missed", "bad"] };
+  async function quizListView(sid, forParent) {
+    const rows = await DB.rpc("student_quizzes", sid ? { _student: sid } : {});
+    const todo = rows.filter(function (r) { return r.state === "available" || r.state === "in_progress" || r.state === "retake"; });
+    const done = rows.filter(function (r) { return r.state === "submitted" || (r.state === "retake" && r.attempts_used); });
+    const missed = rows.filter(function (r) { return r.state === "missed"; });
+    const item = function (r, act) {
+      return '<div class="item"><div><div class="t">' + esc(r.title) + " " + statusPill(r.state, ST_LABEL) + '</div><div class="s">' + esc([r.subject, r.circle, r.tutor].filter(Boolean).join(" · ")) + '</div><div class="s">' +
+        esc(r.question_count + " questions" + (r.time_limit_minutes ? " · " + r.time_limit_minutes + " min" : "") + " · " + r.attempts_used + " of " + r.max_attempts + " attempts" + (r.due_at ? " · due " + fmt(r.due_at) : "")) + "</div>" +
+        (r.attempts_used && r.state !== "in_progress" ? '<div class="s">' + (r.released ? "Best score: <strong>" + esc(pctTxt(r.best_percent)) + "</strong> " + (r.passed ? '<span class="pill ok">Passed</span>' : '<span class="pill bad">Not passed</span>') : "⏳ Waiting for results") + "</div>" : "") + "</div>" + (act || "") + "</div>";
+    };
+    if (forParent) return { rows: rows, html: card("Quizzes", rows.length ? rows.map(function (r) { return item(r, r.last_attempt && r.released ? '<button class="btn btn-outline btn-sm" type="button" data-action="qz-review" data-for="parent" data-id="' + esc(r.last_attempt) + '">Review</button>' : ""); }).join("") : empty("No quizzes assigned yet.")) };
+    return head(levelFor(state.profile) === "elementary" ? "My quizzes" : "Quizzes", "Quizzes from your Study Circles. Your score shows when your professional releases it.") + '<div class="stack">' +
+      card("To do", todo.length ? todo.map(function (r) {
+        return item(r, '<div class="actions"><button class="btn btn-primary btn-sm" type="button" data-action="quiz-start" data-id="' + esc(r.quiz_id) + '">' + (r.state === "in_progress" ? "Continue" : r.state === "retake" ? "Try again" : "Start") + "</button></div>");
+      }).join("") : empty("Nothing to do right now. 🎉")) +
+      card("Finished", done.length ? done.map(function (r) { return item(r, r.last_attempt ? '<button class="btn btn-outline btn-sm" type="button" data-action="qz-review" data-for="self" data-id="' + esc(r.last_attempt) + '">' + (r.released ? "See results" : "Details") + "</button>" : ""); }).join("") : empty("Finished quizzes appear here.")) +
+      (missed.length ? card("Missed or closed", missed.map(function (r) { return item(r, ""); }).join("")) : "") + "</div>";
+  }
+  sections["student.quizzes"] = function () { return quizListView(null, false); };
+  async function startQuizConfirm(id) {
+    const rows = await DB.rpc("student_quizzes", {});
+    const r = rows.find(function (x) { return x.quiz_id === id; });
+    if (!r) throw new Error("Quiz not found.");
+    if (r.state === "in_progress") return beginQuiz(id);
+    openModal('<div><h2 id="modal-title">' + esc(r.title) + '</h2><ul class="plain-list mb-20"><li>' + esc(r.question_count) + " questions</li>" +
+      (r.time_limit_minutes ? "<li>Time limit: " + esc(r.time_limit_minutes) + " minutes. The timer starts when you press Start and doesn't stop.</li>" : "<li>No time limit.</li>") +
+      "<li>Attempt " + (r.attempts_used + 1) + " of " + r.max_attempts + ".</li>" + (r.due_at ? "<li>Due " + esc(fmt(r.due_at)) + ".</li>" : "") +
+      "<li>Your answers save automatically.</li></ul>" +
+      '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Not now</button><button class="btn btn-primary" type="button" data-quiz-go="' + esc(id) + '">Start</button></div></div>');
+  }
+  async function beginQuiz(id) {
+    state.attempt = await DB.rpc("start_quiz", { _quiz: id });
+    state.attemptAnswers = Object.assign({}, state.attempt.answers || {});
+    state.lastResult = null;
+    closeModal();
+    location.hash = "#student/takequiz";
+    if (state.section === "takequiz") rerender();
+  }
+  sections["student.takequiz"] = async function () {
+    if (state.lastResult) {
+      const r = state.lastResult;
+      return head("Quiz submitted", r.title) + card(r.released ? "Your result" : "Thanks!", resultHtml(r, "self")) +
+        '<div class="row mt-20"><a class="btn btn-primary" href="#student/quizzes">Back to quizzes</a><a class="btn btn-outline" href="#student/grades">My grades</a></div>';
+    }
+    const t = state.attempt;
+    if (!t) { location.hash = "#student/quizzes"; return ""; }
+    const kid = levelFor(state.profile) === "elementary";
+    setTimeout(startQuizTimers, 0);
+    return '<div class="take' + (kid ? " take-kid" : "") + '">' +
+      '<div class="take-bar"><div><strong>' + esc(t.title) + '</strong><span class="hint"> · attempt ' + t.attempt_no + " of " + t.max_attempts + '</span></div>' +
+        '<div class="take-meta"><span id="take-progress">' + answeredCount() + " of " + t.questions.length + " answered</span>" + (t.expires_at ? '<span class="timer" id="take-timer" role="timer" aria-live="off">--:--</span>' : "") + '<span class="hint" id="take-saved" role="status"></span></div></div>' +
+      (t.instructions ? '<p class="take-ins">' + esc(t.instructions) + "</p>" : "") +
+      (t.has_ai ? '<p class="hint">Some questions were drafted with AI and checked by your professional.</p>' : "") +
+      '<ol class="take-list">' + t.questions.map(function (x, i) {
+        return '<li class="take-q"><fieldset><legend class="take-prompt">' + esc(x.prompt) + ' <span class="hint">· ' + Number(x.points) + " pt" + (Number(x.points) === 1 ? "" : "s") + "</span></legend>" +
+          x.options.map(function (o, k) {
+            return '<label class="take-opt choice"><input type="radio" name="tq-' + i + '" value="' + k + '" data-answer="' + esc(x.id) + '"' + (state.attemptAnswers[x.id] === k ? " checked" : "") + "><span>" + esc(o) + "</span></label>";
+          }).join("") + "</fieldset></li>";
+      }).join("") + "</ol>" +
+      '<div class="row take-submit"><button class="btn btn-primary btn-lg" type="button" data-action="quiz-submit">Submit answers</button><span class="hint">You can\'t change answers after submitting.</span></div></div>';
+  };
+  function answeredCount() { return Object.keys(state.attemptAnswers || {}).length; }
+  function startQuizTimers() {
+    const t = state.attempt; if (!t || state.section !== "takequiz") return;
+    let dirty = false;
+    const save = async function () {
+      if (!dirty || !state.attempt) return; dirty = false;
+      try { await DB.rpc("save_answers", { _attempt: t.attempt_id, _answers: state.attemptAnswers }); const s = $("take-saved"); if (s) s.textContent = "Saved"; }
+      catch (e) { const s = $("take-saved"); if (s) s.textContent = "Couldn't save. Check your connection."; }
+    };
+    const onPick = function (e) {
+      const el = e.target.closest("[data-answer]"); if (!el) return;
+      state.attemptAnswers[el.dataset.answer] = Number(el.value); dirty = true;
+      const p = $("take-progress"); if (p) p.textContent = answeredCount() + " of " + t.questions.length + " answered";
+      const s = $("take-saved"); if (s) s.textContent = "Saving…";
+    };
+    view.addEventListener("change", onPick);
+    const saver = setInterval(save, 4000);
+    let tick = null;
+    if (t.expires_at) {
+      const end = new Date(t.expires_at).getTime();
+      const draw = function () {
+        const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+        const el = $("take-timer");
+        if (el) { el.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); el.classList.toggle("low", left <= 60); el.setAttribute("aria-label", Math.ceil(left / 60) + " minutes left"); }
+        if (left === 60) toast("1 minute left");
+        if (left <= 0) { clearInterval(tick); submitQuiz(true); }
+      };
+      draw(); tick = setInterval(draw, 1000);
+    }
+    state.cleanup = function () { view.removeEventListener("change", onPick); clearInterval(saver); if (tick) clearInterval(tick); save(); };
+  }
+  async function submitQuiz(auto) {
+    const t = state.attempt; if (!t) return;
+    if (!auto) {
+      const missing = t.questions.length - answeredCount();
+      if (!confirm(missing ? missing + " question" + (missing > 1 ? "s are" : " is") + " unanswered. Submit anyway?" : "Submit your answers? You can't change them afterwards.")) return;
+    }
+    const r = await DB.rpc("submit_quiz", { _attempt: t.attempt_id, _answers: state.attemptAnswers });
+    if (state.cleanup) { const c = state.cleanup; state.cleanup = null; try { c(); } catch (e) {} }
+    state.attempt = null; state.lastResult = r;
+    toast(auto ? "Time's up. Your answers were submitted." : "Submitted");
+    rerender();
+  }
+
+  // ---------- Grades (students and parents) ----------
+  function gradesHtml(rows, who) {
+    if (!rows.length) return card("No grades yet", empty(who === "parent" ? "Released quiz results appear here." : "Your released quiz results appear here."));
+    const best = {}; rows.forEach(function (r) { if (!best[r.quiz_id] || Number(r.percent) > Number(best[r.quiz_id].percent)) best[r.quiz_id] = r; });
+    const list = Object.keys(best).map(function (k) { return best[k]; }).sort(function (a, b) { return new Date(a.submitted_at) - new Date(b.submitted_at); });
+    const avg = list.reduce(function (a, r) { return a + Number(r.percent); }, 0) / list.length;
+    const passRate = Math.round(100 * list.filter(function (r) { return r.passed; }).length / list.length);
+    const subj = {}; list.forEach(function (r) { const k = r.subject || "General"; (subj[k] = subj[k] || []).push(Number(r.percent)); });
+    const recent = list.slice(-10);
+    return '<div class="grid grid-3 mb-20">' + stat(pctTxt(avg), "Average quiz score") + stat(list.length, "Quizzes with results") + stat(passRate + "%", "Passed") + "</div>" +
+      '<div class="grid grid-2 mb-20">' +
+        card("Scores over time", colChart(recent.map(function (r, i) { return { label: new Date(r.submitted_at).toLocaleDateString([], { month: "short", day: "numeric" }), value: Math.round(Number(r.percent)), tip: r.title + ": " + pctTxt(r.percent) }; }), "Quiz scores over time, oldest first")) +
+        card("By subject", hbarChart(Object.keys(subj).map(function (k) { const v = subj[k].reduce(function (a, b) { return a + b; }, 0) / subj[k].length; return { label: k, value: v, text: pctTxt(v), tip: k + ": average " + pctTxt(v) + " over " + subj[k].length + " quiz" + (subj[k].length > 1 ? "zes" : "") }; }), "Average quiz score by subject")) + "</div>" +
+      card("All results", '<div class="table-wrap"><table class="data-table"><caption class="sr-only">Quiz results</caption><thead><tr><th scope="col">Date</th><th scope="col">Quiz</th><th scope="col">Subject</th><th scope="col">Professional</th><th scope="col">Score</th><th scope="col">Result</th><th scope="col"><span class="sr-only">Review</span></th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          return "<tr><td>" + esc(fmtDay(r.submitted_at)) + "</td><td>" + esc(r.title) + (r.attempt_no > 1 ? ' <span class="hint">(attempt ' + r.attempt_no + ")</span>" : "") + "</td><td>" + esc(r.subject || "—") + "</td><td>" + esc(r.tutor || "—") + "</td><td><strong>" + esc(pctTxt(r.percent)) + "</strong></td><td>" +
+            (r.passed ? '<span class="pill ok">Passed</span>' : '<span class="pill bad">Not passed</span>') + '</td><td><button class="btn btn-outline btn-sm" type="button" data-action="qz-review" data-for="' + who + '" data-id="' + esc(r.attempt_id) + '">Review</button></td></tr>';
+        }).join("") + "</tbody></table></div>");
+  }
+  sections["student.grades"] = async function () {
+    const rows = await DB.rpc("gradebook", {});
+    return head(levelFor(state.profile) === "elementary" ? "My grades ⭐" : "Grades", "Your quiz results, once your professional releases them.") + gradesHtml(rows, "self");
+  };
+  sections["parent.grades"] = async function () {
+    const id = currentChild();
+    if (!id) return head("Grades") + linkFirst();
+    const [rows, quiz] = await Promise.all([DB.rpc("gradebook", { _student: id }), quizListView(id, true)]);
+    const nm = (children().find(function (k) { return k.id === id; }) || {}).full_name || "Your child";
+    const pending = quiz.rows.filter(function (r) { return r.state === "available" || r.state === "in_progress"; }).length;
+    return head(nm + "'s grades", "Quiz results released by " + firstName(nm) + "'s professionals. You get a notification each time a result is released.") + childPicker() +
+      (pending ? '<div class="notice notice-info mb-20">📝 <span>' + esc(firstName(nm)) + " has " + pending + " quiz" + (pending > 1 ? "zes" : "") + " to do.</span></div>" : "") +
+      gradesHtml(rows, "parent") + '<div class="mt-20">' + quiz.html + "</div>" +
+      '<p class="hint mt-20">Lesson feedback and attendance are in <a href="#parent/progress">Progress</a>.</p>';
+  };
+
+  // ---------- events ----------
+  view.addEventListener("click", async function (e) {
+    const b = e.target.closest("[data-action]");
+    if (!b) return;
+    const d = b.dataset;
+    const run = async function (fn) { try { await fn(); } catch (err) { toast(err.message || "Something went wrong."); } };
+    switch (d.action) {
+      case "qz-new": run(function () { return openEditor(d.mode); }); break;
+      case "qz-edit": run(function () { return openEditor(null, d.id); }); break;
+      case "qz-copy": run(function () { return openEditor(null, d.id, true); }); break;
+      case "qz-results": state.qzResults = d.id; location.hash = "#tutor/quizresults"; if (state.section === "quizresults") rerender(); break;
+      case "qz-back": if (state.section === "quizedit" && !confirm("Leave the editor? Unsaved changes are lost. Use Save draft to keep them.")) return; state.qz = null; location.hash = "#tutor/quizzes"; break;
+      case "qz-release":
+        if (confirm("Release results? Students and their parents can see scores" + " now, and parents get a notification.") && await act(function () { return DB.rpc("release_results", { _quiz: d.id }); }, "Results released")) rerender();
+        break;
+      case "qz-close": if (confirm("Close this quiz? Students can't start new attempts.") && await act(function () { return DB.rpc("close_quiz", { _quiz: d.id }); }, "Quiz closed")) rerender(); break;
+      case "qz-unpublish": if (await act(function () { return DB.rpc("unpublish_quiz", { _quiz: d.id }); }, "Back to draft")) rerender(); break;
+      case "qz-delete": if (confirm("Delete “" + d.name + "”?") && await act(function () { return DB.rpc("delete_quiz", { _quiz: d.id }); }, "Quiz deleted")) rerender(); break;
+      case "qz-add": syncEditor(); state.qz.questions.push(blankQuestion(d.kind)); redrawEditor(); { const cards = view.querySelectorAll(".q-card"); const last = cards[cards.length - 1]; if (last) last.querySelector("textarea").focus(); } break;
+      case "qz-remove": syncEditor(); if (state.qz.questions[Number(d.i)].prompt && !confirm("Remove this question?")) return; state.qz.questions.splice(Number(d.i), 1); redrawEditor(); break;
+      case "qz-move": { syncEditor(); const i = Number(d.i), j = i + Number(d.dir), qs = state.qz.questions; if (j < 0 || j >= qs.length) return; const t = qs[i]; qs[i] = qs[j]; qs[j] = t; redrawEditor(); break; }
+      case "qz-opt-add": syncEditor(); state.qz.questions[Number(d.i)].options.push(""); redrawEditor(); break;
+      case "qz-opt-remove": { syncEditor(); const x = state.qz.questions[Number(d.i)], k = Number(d.k); x.options.splice(k, 1); if (x.correct_index === k) x.correct_index = -1; else if (x.correct_index > k) x.correct_index--; redrawEditor(); break; }
+      case "qz-show-ai": syncEditor(); state.qzShowAi = true; redrawEditor(); { const p = view.querySelector(".ai-panel"); if (p) p.scrollIntoView({ block: "start" }); } break;
+      case "qz-generate": run(function () { return generateQuestions(b); }); break;
+      case "qz-bank-pick": syncEditor(); run(bankPicker); break;
+      case "qz-to-bank": syncEditor(); run(async function () {
+        const x = state.qz.questions[Number(d.i)];
+        const opts = x.kind === "tf" ? ["True", "False"] : x.options.map(function (o) { return o.trim(); }).filter(Boolean);
+        if (!x.prompt.trim() || x.correct_index < 0 || opts.length < 2) throw new Error("Finish the question and mark the correct answer first.");
+        if (x.ai_generated && !x.reviewed) throw new Error("Check this AI question before saving it to your bank.");
+        await DB.insert("question_bank", { subject: state.qz.subject || "", level: state.qz.level || null, kind: x.kind, prompt: x.prompt.trim(), options: opts, correct_index: Math.min(x.correct_index, opts.length - 1), points: x.points, explanation: x.explanation || "", ai_generated: !!x.ai_generated });
+        toast("Saved to your question bank");
+      }); break;
+      case "qz-preview": syncEditor(); state.qzPreviewAns = false; openModal(previewHtml(state.qz, false)); break;
+      case "qz-save": run(async function () { await saveQuiz(); toast("Draft saved"); redrawEditor(); }); break;
+      case "qz-publish": run(async function () {
+        syncEditor();
+        const qz = state.qz;
+        if (!qz.circle_id) throw new Error("Choose a Study Circle first.");
+        if (qz.publish_mode === "later" && !qz.publish_at) throw new Error("Choose when to publish.");
+        if (!qz.questions.length) throw new Error("Add at least one question.");
+        const unchecked = qz.questions.filter(function (x) { return x.ai_generated && !x.reviewed; }).length;
+        if (unchecked) throw new Error("Check every AI-generated question first (" + unchecked + " left).");
+        if (!confirm(qz.publish_mode === "later" ? "Schedule this quiz for " + fmt(qz.publish_at) + "?" : "Publish now? Students are notified and you can't edit questions after someone starts.")) return;
+        const id = await saveQuiz();
+        await DB.rpc("publish_quiz", { _quiz: id, _publish_at: qz.publish_mode === "later" ? qz.publish_at : null });
+        state.qz = null; toast(qz.publish_mode === "later" ? "Quiz scheduled" : "Quiz published"); location.hash = "#tutor/quizzes";
+      }); break;
+      case "qz-review": run(function () { return reviewModal(d.id, d.for || "tutor"); }); break;
+      case "qz-csv": {
+        const a = state.qzAnalytics; if (!a) return;
+        downloadCsv("quiz-" + String(a.quiz.title).replace(/[^A-Za-z0-9]+/g, "-").toLowerCase() + ".csv",
+          [["Quiz", a.quiz.title], ["Passing score", a.quiz.pass_percent + "%"], [], ["Student", "Best score", "Attempts", "Passed"]]
+            .concat(a.students.map(function (s) { return [s.name, s.best == null ? "" : s.best, s.attempts, s.best == null ? "" : (s.passed ? "yes" : "no")]; }))
+            .concat([[], ["Question", "Prompt", "Correct", "Attempts", "Percent correct"]])
+            .concat(a.questions.map(function (x) { return ["Q" + x.position, x.prompt, x.correct, x.attempts, x.attempts ? Math.round(100 * x.correct / x.attempts) : ""]; })));
+        break;
+      }
+      case "gb-csv": {
+        const rows = state.tutorGrades || [];
+        downloadCsv("gradebook-" + new Date().toISOString().slice(0, 10) + ".csv", [["Student", "Quiz", "Subject", "Best score", "Passed", "Attempts", "Last submitted"]]
+          .concat(rows.map(function (r) { return [r.student, r.title, r.subject, r.best_percent, r.passed ? "yes" : "no", r.attempts, new Date(r.submitted_at).toLocaleString()]; })));
+        break;
+      }
+      case "bank-new": openModal(bankForm()); break;
+      case "bank-delete": if (confirm("Delete this question from your bank?") && await act(function () { return DB.remove("question_bank", "id=eq." + q(d.id)); }, "Deleted")) rerender(); break;
+      case "bank-use": {
+        const picked = Array.from(view.querySelectorAll("[data-bank-use]:checked")).map(function (el) { return state.bankRows[Number(el.dataset.bankUse)]; });
+        if (!picked.length) { toast("Select questions first."); return; }
+        await openEditor("hybrid");
+        state.qz.source = "manual";
+        state.qz.questions = picked.map(function (b) { return { kind: b.kind, prompt: b.prompt, options: b.options.slice(), correct_index: b.correct_index, points: Number(b.points), explanation: b.explanation, ai_generated: b.ai_generated, reviewed: true }; });
+        state.qzShowAi = false;
+        break;
+      }
+      case "quiz-start": run(function () { return startQuizConfirm(d.id); }); break;
+      case "quiz-submit": run(function () { return submitQuiz(false); }); break;
+    }
+  });
+  view.addEventListener("input", function (e) {
+    if (e.target.matches("[data-bank-search]")) {
+      const v = e.target.value.toLowerCase();
+      e.target.closest(".card, form").querySelectorAll("[data-bank-text]").forEach(function (el) { el.hidden = v && el.dataset.bankText.indexOf(v) < 0; });
+    }
+  });
+  view.addEventListener("change", function (e) {
+    if (state.section !== "quizedit") return;
+    if (e.target.matches("[data-correct]")) { const card = e.target.closest(".q-card"); card.querySelectorAll(".q-opt").forEach(function (o) { o.classList.toggle("correct", o.contains(e.target)); }); }
+    if (e.target.matches("[data-f='reviewed']")) e.target.closest(".q-card").classList.toggle("needs-check", !e.target.checked);
+    if (e.target.matches("[data-restructure]")) { syncEditor(); redrawEditor(); }
+  });
+  $("modal-body").addEventListener("change", function (e) {
+    if (e.target.matches("[data-preview-answers]")) { $("modal-body").innerHTML = previewHtml(state.qz, e.target.checked); }
+  });
+  $("modal-body").addEventListener("input", function (e) {
+    if (e.target.matches("[data-bank-search]")) { const v = e.target.value.toLowerCase(); $("modal-body").querySelectorAll("[data-bank-text]").forEach(function (el) { el.hidden = v && el.dataset.bankText.indexOf(v) < 0; }); }
+  });
+  $("modal-body").addEventListener("click", function (e) {
+    const go = e.target.closest("[data-quiz-go]");
+    if (go) { go.disabled = true; beginQuiz(go.dataset.quizGo).catch(function (err) { go.disabled = false; toast(err.message); }); }
+  });
+  Object.assign(FORMS, {
+    "bank-pick": async function (f) {
+      const picked = Object.keys(f).filter(function (k) { return /^b\d+$/.test(k); }).map(function (k) { return state.bankRows[Number(f[k])]; });
+      if (!picked.length) throw new Error("Select at least one question.");
+      picked.forEach(function (b) { state.qz.questions.push({ kind: b.kind, prompt: b.prompt, options: b.options.slice(), correct_index: b.correct_index, points: Number(b.points), explanation: b.explanation, ai_generated: b.ai_generated, reviewed: true }); });
+      if (state.qz.source === "manual" && picked.some(function (b) { return b.ai_generated; })) state.qz.source = "hybrid";
+      closeModal(); redrawEditor(); toast(picked.length + " question" + (picked.length > 1 ? "s" : "") + " added");
+    },
+    "bank-new": async function (f) {
+      const kind = f.kind === "tf" ? "tf" : "mcq";
+      const opts = kind === "tf" ? ["True", "False"] : String(f.options || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 6);
+      if (opts.length < 2) throw new Error("Add at least two options, one per line.");
+      const ci = (parseInt(f.correct, 10) || 1) - 1;
+      if (ci < 0 || ci >= opts.length) throw new Error("The correct option number doesn't match the options.");
+      await DB.insert("question_bank", { kind: kind, prompt: f.prompt.trim(), options: opts, correct_index: ci, subject: (f.subject || "").trim(), points: Number(f.points) || 1, explanation: f.explanation || "" });
+      closeModal(); toast("Saved to your question bank"); rerender();
     }
   });
 

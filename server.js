@@ -310,12 +310,13 @@ function openStream(req, res, q) {
   });
 }
 
-function readBody(req, cb) {
+function readBody(req, cb, limit) {
   let size = 0;
   const chunks = [];
+  const max = limit || MAX_BODY;
   req.on("data", (c) => {
     size += c.length;
-    if (size > MAX_BODY) { req.destroy(); return; }
+    if (size > max) { req.destroy(); return; }
     chunks.push(c);
   });
   req.on("end", () => {
@@ -452,6 +453,103 @@ function aiTutor(req, res) {
   });
 }
 
+
+// ---------- AI quiz generator (professionals only) ----------
+// Only the lesson material the professional uploads is sent to the AI provider, never
+// student records. Every generated question comes back marked ai_generated and must be
+// checked by the professional before the quiz can be published (enforced in the database).
+const QUIZ_BODY = 4_600_000; // a PDF of up to about 3.3 MB, base64 encoded
+const DIFFICULTY = { easy: "easy (recall and basic understanding)", medium: "medium (apply the ideas)", hard: "hard (multi-step reasoning, common misconceptions as distractors)" };
+
+function cleanQuestion(q) {
+  if (!q || typeof q !== "object") return null;
+  const kind = q.kind === "tf" ? "tf" : q.kind === "mcq" ? "mcq" : null;
+  const prompt = typeof q.prompt === "string" ? q.prompt.trim().slice(0, 1000) : "";
+  if (!kind || !prompt) return null;
+  let options = kind === "tf" ? ["True", "False"] : (Array.isArray(q.options) ? q.options : []).map((o) => String(o).trim().slice(0, 300)).filter(Boolean).slice(0, 6);
+  if (kind === "mcq" && options.length < 2) return null;
+  let ci = Number.isInteger(q.correct_index) ? q.correct_index : (kind === "tf" && typeof q.answer === "boolean" ? (q.answer ? 0 : 1) : -1);
+  if (ci < 0 || ci >= options.length) return null;
+  return { kind, prompt, options, correct_index: ci, points: 1, explanation: typeof q.explanation === "string" ? q.explanation.trim().slice(0, 1000) : "", ai_generated: true, reviewed: false };
+}
+
+function aiQuiz(req, res) {
+  if (!AI_KEY) return json(res, 503, { error: "The AI generator isn't set up yet. Ask the platform owner to add an AI provider key.", reason: "not_configured" });
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const now = Date.now();
+  const hit = aiIpHits.get("quiz:" + ip) || { n: 0, reset: now + 60000 };
+  if (hit.reset < now) { hit.n = 0; hit.reset = now + 60000; }
+  hit.n += 1; aiIpHits.set("quiz:" + ip, hit);
+  if (hit.n > 4) return json(res, 429, { error: "Too many requests at once. Wait a minute and try again." });
+  const auth = req.headers.authorization || "";
+  if (!/^Bearer [A-Za-z0-9._-]{20,4096}$/.test(auth)) return json(res, 401, { error: "Please sign in.", reason: "signin" });
+
+  readBody(req, async (err, body) => {
+    if (err || !body || typeof body !== "object") return json(res, 400, { error: "That file is too large or couldn't be read. Use a PDF under 3 MB or paste the text." });
+    const level = AI_LEVELS.has(body.level) ? body.level : (LEVEL_NAMES[body.level] || "High school");
+    const subject = typeof body.subject === "string" ? body.subject.trim().slice(0, 80) : "";
+    const difficulty = DIFFICULTY[body.difficulty] ? body.difficulty : "medium";
+    const count = Math.max(1, Math.min(20, parseInt(body.count, 10) || 5));
+    const types = Array.isArray(body.types) ? body.types.filter((t) => t === "mcq" || t === "tf") : ["mcq", "tf"];
+    const text = typeof body.text === "string" ? body.text.trim().slice(0, 60000) : "";
+    const pdf = typeof body.pdf_base64 === "string" && /^[A-Za-z0-9+/=]+$/.test(body.pdf_base64) ? body.pdf_base64 : "";
+    if (!text && !pdf) return json(res, 400, { error: "Upload a lesson file or paste some lesson text first." });
+    if (text && text.length < 80 && !pdf) return json(res, 400, { error: "Add a bit more lesson material (at least a few sentences)." });
+
+    let gate;
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/ai_quiz_begin", {
+        method: "POST", headers: { apikey: SUPABASE_KEY, Authorization: auth, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(6000)
+      });
+      if (r.status === 401) return json(res, 401, { error: "Your session expired. Please sign in again.", reason: "signin" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      gate = await r.json();
+    } catch (e) {
+      console.warn("ai quiz gate failed:", e.message);
+      return json(res, 503, { error: "The AI generator is unavailable right now. Please try again later." });
+    }
+    if (!gate || !gate.ok) {
+      const reason = gate && gate.reason;
+      return json(res, reason === "signin" ? 401 : 403, { reason: reason || "denied",
+        error: reason === "role" ? "Only professionals can generate quizzes." : reason === "limit" ? "You've reached today's AI limit. Try again tomorrow." : reason === "off" ? "AI features are turned off on this platform right now." : "Please sign in." });
+    }
+
+    const instructions = [
+      "Write " + count + " quiz questions for " + level.toLowerCase() + " students" + (subject ? " studying " + subject : "") + ", at " + DIFFICULTY[difficulty] + " difficulty.",
+      "Use only facts from the lesson material provided. Do not invent facts that the material doesn't support.",
+      "Question types allowed: " + (types.length === 1 ? (types[0] === "tf" ? "true/false only" : "multiple choice only") : "a mix of multiple choice (4 options, one correct) and true/false") + ".",
+      "Wrong options must be plausible but clearly wrong. Avoid 'all of the above' and trick wording. Keep wording right for the level.",
+      "Never include names, contact details or any personal information about real people from the material.",
+      "For each question add a one or two sentence explanation of the correct answer.",
+      "Reply with JSON only, no other text: {\"questions\": [{\"kind\": \"mcq\" or \"tf\", \"prompt\": \"...\", \"options\": [\"...\"], \"correct_index\": 0, \"explanation\": \"...\"}]}. For true/false use options [\"True\", \"False\"] and correct_index 0 for true, 1 for false."
+    ].join("\n");
+    const content = [];
+    if (pdf) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf } });
+    content.push({ type: "text", text: (text ? "Lesson material:\n<<<\n" + text + "\n>>>\n\n" : "") + instructions });
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": AI_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: AI_MODEL, max_tokens: 6000, system: "You write accurate school assessment questions from teaching material. You reply with JSON only.",
+          messages: [{ role: "user", content }] }),
+        signal: AbortSignal.timeout(90000)
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) { console.warn("ai quiz provider error:", r.status, data && data.error && data.error.type); throw new Error("provider " + r.status); }
+      let raw = (data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
+      const a = raw.indexOf("{"), b = raw.lastIndexOf("}");
+      if (a >= 0 && b > a) raw = raw.slice(a, b + 1);
+      let parsed = {};
+      try { parsed = JSON.parse(raw); } catch (e) { parsed = {}; }
+      const questions = (Array.isArray(parsed.questions) ? parsed.questions : []).map(cleanQuestion).filter(Boolean).slice(0, count);
+      if (!questions.length) return json(res, 502, { error: "The AI couldn't write questions from that material. Try clearer lesson text." });
+      return json(res, 200, { questions, remaining: typeof gate.remaining === "number" ? gate.remaining : null });
+    } catch (e) {
+      return json(res, 502, { error: "The AI generator couldn't answer right now. Please try again." });
+    }
+  }, QUIZ_BODY);
+}
+
 // ---------- HTTP ----------
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
@@ -464,6 +562,7 @@ const server = http.createServer((req, res) => {
   if (p === "/api/livekit/token" && req.method === "POST") return livekitToken(req, res);
   if (p === "/api/livekit/permit" && req.method === "POST") return livekitPermit(req, res);
   if (p === "/api/ai/tutor" && req.method === "POST") return aiTutor(req, res);
+  if (p === "/api/ai/quiz" && req.method === "POST") return aiQuiz(req, res);
   if (p === "/api/signal/stream" && req.method === "GET") return openStream(req, res, url.searchParams);
   if (p === "/api/signal/send" && req.method === "POST") return relay(req, res);
   if (req.method === "GET" || req.method === "HEAD") return serveStatic(req, res, p);
