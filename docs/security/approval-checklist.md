@@ -17,7 +17,9 @@ Nothing reaches the live site until a **Super Admin** signs off here. The work i
 
 ## Go-live steps (after approval)
 1. Merge `security-ux-upgrade` into `main` (Vercel deploys the site).
-2. Point production `/api` to the new Docker server and set its environment.
+2. Before merging, point `vercel.json` (rewrite and Content-Security-Policy) and the CSP in `app.html` and `auth.html` back from the preview server `smartshare-secure.onrender.com` to `smartshare-classroom.onrender.com`. The live server picks up the new code from `main` automatically.
+   On the live server set `ALLOWED_ORIGINS=https://diallmeet-board.vercel.app`, `PUBLIC_API_ORIGIN=https://smartshare-classroom.onrender.com`, and generate `SSC_SERVER_SECRET`, `SSC_SIEM_SECRET`, `SIEM_FEED_TOKEN`, `IP_HASH_SALT` in Render; then register the logged secret fingerprints in the database.
+   Virus scanning stays off on the free plan (option chosen 2026-12-20); add it later with the Docker image on a 2 GB plan.
 3. Turn protections on in pilot, then for everyone (order in `README.md`).
 4. Apply the Vercel Firewall rules in Log mode, then Deny.
 

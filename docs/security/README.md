@@ -54,7 +54,7 @@ All new protections start **off** so nothing changes for current users. In Secur
 | `SSC_SERVER_SECRET` | Lets the server record sign-ins, scans and events (its SHA-256 is stored in the database) |
 | `SSC_SIEM_SECRET`, `SIEM_FEED_TOKEN` | SIEM feed: the server's database secret and the token your SIEM sends |
 | `IP_HASH_SALT` | Salt for IP hashing |
-| `ALLOWED_ORIGINS` | Site addresses allowed to call the API, e.g. `https://diallmeet-board.vercel.app,https://diallmeet-board-*.vercel.app` |
+| `ALLOWED_ORIGINS` | Exact site addresses allowed to call the API, e.g. `https://diallmeet-board.vercel.app`. A `*` may stand for one label, but avoid it on shared domains like vercel.app, where anyone can create a matching name |
 | `PUBLIC_API_ORIGIN` | This server's https address, for direct sign-in, passkey and upload calls |
 | `CLAMD_HOST`, `CLAMD_PORT`, `REQUIRE_FILE_SCAN` | Set by the Docker image (ClamAV on 127.0.0.1:3310, uploads refused without a scanner) |
 
