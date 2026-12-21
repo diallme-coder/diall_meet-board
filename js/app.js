@@ -306,16 +306,20 @@
 
   // ---------- Router ----------
   function route() {
+    // The address bar is untrusted input: role and section are taken only from our own lists, and the
+    // optional item id must look like an id. Nothing from the address reaches the page as raw text.
     const parts = location.hash.replace(/^#/, "").split("/");
-    let role = parts[0], section = parts[1] || "home";
-    state.sub = (role === "account" || role === "notifications" ? parts[1] : parts[2]) || "";
-    if (role === "account" || role === "notifications") { state.role = state.role || state.available[0]; section = role; }
+    const want = parts[0], wantSection = parts[1] || "home";
+    const rawSub = (want === "account" || want === "notifications" ? parts[1] : parts[2]) || "";
+    state.sub = /^[A-Za-z0-9_-]{1,64}$/.test(rawSub) ? encodeURIComponent(rawSub) : "";
+    let section;
+    if (want === "account" || want === "notifications") { state.role = state.role || state.available[0]; section = want === "account" ? "account" : "notifications"; }
     else {
-      if (state.available.indexOf(role) < 0) role = state.available[0];
+      const role = state.available.find(function (r) { return r === want; }) || state.available[0];
       state.role = role;
       const menu = menuFor(role);
       const hidden = { tutor: ["quizedit", "quizresults", "asgedit"], student: ["takequiz"] }[role] || [];
-      if (section !== "support" && hidden.indexOf(section) < 0 && !menu.some(function (m) { return m[0] === section; })) section = "home";
+      section = ["support"].concat(hidden, menu.map(function (m) { return m[0]; })).find(function (k) { return k === wantSection; }) || "home";
     }
     state.section = section;
     $("role-switch").value = state.role;
@@ -2476,7 +2480,7 @@
     if (!sel) return;
     const p = (settings().plans || []).find(function (x) { return x.id === sel.dataset.planCount; });
     const out = view.querySelector('[data-plan-price="' + sel.dataset.planCount + '"]');
-    if (p && out) { const v = planPrice(p, Number(sel.value)); out.innerHTML = esc(money(v, settings().currency)) + '<span class="hint"> / ' + esc(p.interval) + "</span>"; }
+    if (p && out) { const v = planPrice(p, Number(sel.value)); out.textContent = money(v, settings().currency) + " "; const per = document.createElement("span"); per.className = "hint"; per.textContent = "/ " + p.interval; out.appendChild(per); }
   });
   view.addEventListener("click", async function (e) {
     const b = e.target.closest("[data-action]");

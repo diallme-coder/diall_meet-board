@@ -23,7 +23,8 @@ checklist at the end is still required before release.
 | 9 | Horizontal scroll at 320px (grid children, inputs, hidden table header text) | 1.4.10 | Medium | `css/theme.css` (grid and input rules) | `min-width:0` on grid children, `max-width:100%` inputs, wrapping rows, `position:relative` on table wrappers |
 | 10 | No `prefers-reduced-motion` handling in the app shell | 2.3.3 (AAA, advisory) | Low | `css/theme.css` | Animations and transitions reduced to near zero when the user asks |
 | 11 | No footer / accessibility statement or way to report barriers | 1.3.1 (landmarks), best practice | Low | `app.html` 60 (after `</main>`) | `<footer>` with statement; contact uses Platform settings → support email, plus Help & support |
-| 12 | `assign_ticket` (support scope) changed data without an audit entry; audit rows did not record the outcome | Admin guardrail | High | `supabase/migrations/0008_support_payments_settings_ai.sql` 259 | Migration `0014_audit_outcome.sql` (applied): every audit row now records `outcome`, and ticket assignment is logged |
+| 12 | Page address (`#role/section/id`) flowed into the page markup; the id part was not checked (Semgrep DOM-XSS finding, also failing earlier CI runs) | Security (CWE-79) | High | `js/app.js` 309–318 (`route`), 2479 (plan price) | Role and section taken only from our own lists, id must match `[A-Za-z0-9_-]{1,64}`; plan price written with `textContent` |
+| 13 | `assign_ticket` (support scope) changed data without an audit entry; audit rows did not record the outcome | Admin guardrail | High | `supabase/migrations/0008_support_payments_settings_ai.sql` 259 | Migration `0014_audit_outcome.sql` (applied): every audit row now records `outcome`, and ticket assignment is logged |
 
 Checked and already correct: one `<h1>` per view with no skipped levels; header / nav / main landmarks; skip link
 (visible on focus); every data table has `<caption>`, `<thead>` and `scope`; icons have `aria-hidden="true"`;
