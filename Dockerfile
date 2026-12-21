@@ -1,6 +1,6 @@
 # SmartShare Classroom web server with a ClamAV virus scanner for uploads.
 # Needs about 1.5 GB of memory (ClamAV keeps its signatures in memory): use a Render Standard plan or larger.
-FROM node:22-bookworm-slim
+FROM node:25-bookworm-slim
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends clamav clamav-daemon clamav-freshclam ca-certificates tini \
