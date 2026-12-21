@@ -23,4 +23,6 @@ Nothing reaches the live site until a **Super Admin** signs off here. The work i
 3. Turn protections on in pilot, then for everyone (order in `README.md`).
 4. Apply the Vercel Firewall rules in Log mode, then Deny.
 
-Approved by (Super Admin): ____________________   Date: __________
+Approved by (Super Admin): Mahmoud Diallo, in chat   Date: 2026-12-21
+Go-live done: URLs switched to smartshare-classroom, live server ALLOWED_ORIGINS / PUBLIC_API_ORIGIN / NODE_VERSION set, merged to main.
+Still open from "Before approval": hand tests per role, EICAR upload test, passkey on production, penetration test, legal review of consent wording; the four security secrets and ANTHROPIC_API_KEY on the live server.
