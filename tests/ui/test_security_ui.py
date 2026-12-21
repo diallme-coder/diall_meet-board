@@ -95,6 +95,7 @@ async def open2(br, persona, errs, calls, width=1280, onboarding=None):
     ctx = await br.new_context(viewport={"width": width, "height": 900})
     session = {"access_token": jwt(PERSONAS[persona].get("aal", "aal1")), "refresh_token": "r", "expires_at": int(time.time()) + 3600, "user": None}
     await ctx.add_init_script("localStorage.setItem('ssc:auth', %s)" % json.dumps(json.dumps(session)))
+    if os.environ.get("THEME"): await ctx.add_init_script("localStorage.setItem('ssc.theme', %s)" % json.dumps(os.environ["THEME"]))
     pg = await ctx.new_page()
     pg.on("pageerror", lambda e: errs.append(persona + ": " + str(e)))
     pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
@@ -163,6 +164,28 @@ async def main():
         await pg.click("[data-action=sess-revoke][data-id='s-2']"); await pg.wait_for_timeout(400)
         check("revoke one device", any(c[0].endswith("revoke_my_sessions") and c[1].get("_id") == "s-2" for c in calls))
         await pg.screenshot(path=OUT + "s9_account.png", full_page=True)
+
+        # Account menu (sidebar card): keyboard, role switch, theme, Escape
+        await pg.goto(B + "app.html#super_admin/home"); await pg.wait_for_timeout(700)
+        check("account card shows who is signed in", "Mahmoud Diallo" in await pg.inner_text("#acct-btn"))
+        await pg.focus("#acct-btn"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(150)
+        check("account menu opens from the keyboard", await pg.is_visible("#acct-menu") and await pg.get_attribute("#acct-btn", "aria-expanded") == "true")
+        check("current role is focused and checked", await pg.evaluate("document.activeElement.dataset.role") == "super_admin" and await pg.get_attribute("#acct-menu [data-role=super_admin]", "aria-checked") == "true")
+        await pg.keyboard.press("End"); await pg.wait_for_timeout(50)
+        check("End moves to Sign out", "Sign out" in await pg.evaluate("document.activeElement.textContent"))
+        await pg.keyboard.press("Escape"); await pg.wait_for_timeout(100)
+        check("Escape closes and returns focus", not await pg.is_visible("#acct-menu") and await pg.evaluate("document.activeElement.id") == "acct-btn")
+        await pg.click("#acct-btn"); await pg.click("#acct-menu [data-theme-toggle]"); await pg.wait_for_timeout(100)
+        check("theme switches to light and is remembered", await pg.evaluate("document.documentElement.dataset.theme") == "light" and await pg.evaluate("localStorage.getItem('ssc.theme')") == "light")
+        await pg.screenshot(path=OUT + "s10_light_menu.png")
+        await pg.click("#acct-menu [data-theme-toggle]"); await pg.wait_for_timeout(100)
+        roles = await pg.eval_on_selector_all("#acct-menu [data-role]", "els => els.map(e => e.dataset.role)")
+        other = [r for r in roles if r != "super_admin"]
+        if other:
+            await pg.click("#acct-menu [data-role='%s']" % other[0]); await pg.wait_for_timeout(700)
+            check("switching role opens that dashboard", ("#" + other[0] + "/home") in pg.url, pg.url)
+        await pg.click("#acct-btn"); await pg.click("#acct-menu a[href='#account/sessions']"); await pg.wait_for_timeout(600)
+        check("menu links work", "account/sessions" in pg.url and not await pg.is_visible("#acct-menu"))
 
         # Navigation: palette, help, collapse
         await pg.goto(B + "app.html#super_admin/home"); await pg.wait_for_timeout(700)

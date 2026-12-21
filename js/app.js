@@ -174,7 +174,7 @@
     state.available = available;
     const sw = $("role-switch");
     sw.innerHTML = available.map(function (r) { return '<option value="' + r + '">' + esc(ROLE_INFO[r].label) + "</option>"; }).join("");
-    sw.hidden = available.length < 2;
+    sw.hidden = true; // roles are switched from the account menu
   }
   async function loadSettings() {
     try { state.settings = (await DB.select("platform_settings", "select=*"))[0] || {}; } catch (e) { state.settings = state.settings || {}; }
@@ -209,18 +209,60 @@
     $("menu-btn").setAttribute("aria-expanded", "false");
     render();
   }
+  // Simple line icons for the menu (24×24, drawn with the text colour).
+  const ICONS = {
+    home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.6 3.1 2.3 3.5 5.2"/>',
+    admins: '<path d="M12 3 20 6v6c0 4.5-3.4 7.9-8 9-4.6-1.1-8-4.5-8-9V6z"/><circle cx="12" cy="10" r="2.5"/><path d="M8 16.5c.9-1.6 2.3-2.5 4-2.5s3.1.9 4 2.5"/>',
+    approvals: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
+    support: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/>',
+    reports: '<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',
+    operations: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    subscriptions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    security: '<path d="M12 3 20 6v6c0 4.5-3.4 7.9-8 9-4.6-1.1-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2.5 12h3M18.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
+    audit: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    children: '<circle cx="8" cy="9" r="2.5"/><circle cx="16" cy="9" r="2.5"/><path d="M3.5 19c.6-2.8 2.3-4.5 4.5-4.5s3.9 1.7 4.5 4.5M11.5 19c.6-2.8 2.3-4.5 4.5-4.5s3.9 1.7 4.5 4.5"/>',
+    family: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M12 17.5s-3-1.8-3-3.6a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 1.8-3 3.6-3 3.6z"/>',
+    circles: '<circle cx="12" cy="7.5" r="3.5"/><circle cx="7" cy="16" r="3.5"/><circle cx="17" cy="16" r="3.5"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    messages: '<path d="M4 5h16v11H9l-5 4z"/>',
+    assignments: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
+    quizzes: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',
+    lessons: '<path d="M4 5.5C6 4.5 9 4.3 12 6c3-1.7 6-1.5 8-.5V19c-2-1-5-1.2-8 .5-3-1.7-6-1.5-8-.5z"/><path d="M12 6v13.5"/>',
+    homework: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 17v-6M9.5 13.5 12 11l2.5 2.5"/>',
+    host: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+    meetings: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+    recordings: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>',
+    announcements: '<path d="M4 10v4h3l7 4V6L7 10z"/><path d="M18 9a4 4 0 0 1 0 6"/>',
+    ai: '<path d="M12 3c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-.6 5.4-2.1 6-6z"/><path d="M18.5 15c.3 1.8 1 2.5 2.5 2.8-1.5.3-2.2 1-2.5 2.7-.3-1.7-1-2.4-2.5-2.7 1.5-.3 2.2-1 2.5-2.8z"/>',
+    find: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    gradebook: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/>',
+    grades: '<circle cx="12" cy="9" r="6"/><path d="m8.5 13.5-1.5 7.5 5-3 5 3-1.5-7.5"/>',
+    bank: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
+    progress: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    payments: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/>',
+    requests: '<path d="M3 13h5l1.5 3h5l1.5-3h5"/><path d="M5 13 7.5 5h9L19 13v6H5z"/>',
+    apply: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 11v6M9 14h6"/>',
+    notifications: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    account: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/>',
+    devices: '<rect x="3" y="4" width="14" height="10" rx="1.5"/><path d="M7 18h6M10 14v4"/><rect x="17" y="9" width="4" height="11" rx="1"/>',
+    site: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/>',
+    theme: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    signout: '<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>'
+  };
+  function icon(k) { return '<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[k] || '<circle cx="12" cy="12" r="3"/>') + "</svg>"; }
   function renderNav() {
     const r = state.role;
     $("side-role").innerHTML = '<div class="role-name">' + esc(ROLE_INFO[r].label) + '</div><div class="role-sub">' + esc(ROLE_INFO[r].sub) + "</div>";
-    $("side-nav").innerHTML = menuFor(r).map(function (m) {
-      const cur = { quizedit: "quizzes", quizresults: "quizzes", takequiz: "quizzes" }[state.section] || state.section;
-      return '<li><a href="#' + r + "/" + m[0] + '"' + (cur === m[0] ? ' aria-current="page"' : "") + ">" + esc(m[1]) + "</a></li>";
-    }).join("") +
+    const link = function (href, key, label, cur) { return '<li><a href="' + href + '"' + (cur ? ' aria-current="page"' : "") + ">" + icon(key) + "<span>" + label + "</span></a></li>"; };
+    const cur = { quizedit: "quizzes", quizresults: "quizzes", takequiz: "quizzes", asgedit: "assignments" }[state.section] || state.section;
+    $("side-nav").innerHTML = menuFor(r).map(function (m) { return link("#" + r + "/" + m[0], m[0], esc(m[1]), cur === m[0]); }).join("") +
       '<li class="sep" aria-hidden="true"></li>' +
-      (isStaff() && (r === "admin" || r === "super_admin") ? "" : '<li><a href="#' + r + '/support"' + (state.section === "support" ? ' aria-current="page"' : "") + ">Help &amp; support</a></li>") +
-      '<li><a href="#notifications"' + (state.section === "notifications" ? ' aria-current="page"' : "") + ">Notifications</a></li>" +
-      '<li><a href="#account"' + (state.section === "account" ? ' aria-current="page"' : "") + ">Account &amp; security</a></li>" +
-      '<li><a href="index.html">Public site</a></li>';
+      (isStaff() && (r === "admin" || r === "super_admin") ? "" : link("#" + r + "/support", "support", "Help &amp; support", state.section === "support")) +
+      link("#notifications", "notifications", "Notifications", state.section === "notifications");
+    hooks.afterNav.forEach(function (h) { try { h(state); } catch (e) { console.warn(e); } });
   }
   async function render() {
     if (state.cleanup) { const c = state.cleanup; state.cleanup = null; try { c(); } catch (e) {} }
@@ -3346,7 +3388,7 @@
   });
 
   // Other scripts (navigation, security, publishing) add sections, actions and forms here before the first render.
-  const hooks = { afterRender: [], actions: {} };
+  const hooks = { afterRender: [], afterNav: [], actions: {} };
   view.addEventListener("click", function (e) {
     const b = e.target.closest("[data-action]");
     if (b && hooks.actions[b.dataset.action]) hooks.actions[b.dataset.action](b, b.dataset);
@@ -3357,7 +3399,7 @@
   });
   window.SSCApp = {
     sections: sections, FORMS: FORMS, hooks: hooks, state: state, ROLE_INFO: ROLE_INFO, LEVELS: LEVELS,
-    menuFor: menuFor, has: has, isStaff: isStaff, isSuper: isSuper, canHost: canHost, isMinor: isMinor,
+    menuFor: menuFor, icon: icon, initials: initials, has: has, isStaff: isStaff, isSuper: isSuper, canHost: canHost, isMinor: isMinor,
     head: head, card: card, empty: empty, pill: pill, stat: stat, fmt: fmt, fmtDay: fmtDay, names: names, esc: esc,
     openModal: openModal, closeModal: closeModal, rerender: rerender, route: route, toast: toast, act: act,
     staffGuard: staffGuard, circles: circles, uuid: uuid, safeFileName: safeFileName, sectionLabel: sectionLabel,

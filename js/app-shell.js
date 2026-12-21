@@ -13,11 +13,13 @@
   const toggle = document.createElement("button");
   toggle.type = "button"; toggle.className = "side-collapse"; toggle.id = "side-collapse";
   toggle.setAttribute("aria-controls", "app-side");
-  side.insertBefore(toggle, side.firstChild);
+  toggle.setAttribute("aria-label", "Hide menu");
+  toggle.title = "Hide menu";
+  toggle.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15.5 10 13.5 12l2 2"/></svg>';
+  (side.querySelector(".side-head") || side).appendChild(toggle);
   function setHidden(h) {
     document.body.classList.toggle("side-hidden", h);
     toggle.setAttribute("aria-expanded", String(!h));
-    toggle.innerHTML = '<span aria-hidden="true">«</span> Hide menu';
     $("menu-btn").setAttribute("aria-expanded", String(!h));
     SSC.store("sideHidden", h ? "1" : "");
   }
@@ -178,5 +180,82 @@
     }
   });
 
-  window.SSCShell = { help: help, tour: tour, palette: openPalette };
+  // ---------------- account menu ----------------
+  // The card at the bottom of the menu shows who is signed in; it opens a menu to switch between the
+  // person's roles and reach their profile, security, devices, notifications, theme and sign-out.
+  const acctBtn = $("acct-btn"), acctMenu = $("acct-menu");
+  const ROLE_SUB = { student: "Lessons, work and quizzes", parent: "Your children and approvals", tutor: "Teaching tools", admin: "Platform administration", super_admin: "Full platform management", applicant: "Application in review", none: "No role yet" };
+  function email() { return (APP.state.me && APP.state.me.email) || ""; }
+  function fillCard() {
+    const st = APP.state, name = (st.profile && st.profile.full_name) || email() || "Your account";
+    $("acct-avatar").textContent = APP.initials(name);
+    $("acct-name").textContent = name;
+    $("acct-sub").textContent = email() || (APP.ROLE_INFO[st.role] || {}).label || "";
+    // The visible name and email are the button's label; "account menu" is added for screen readers.
+  }
+  APP.hooks.afterNav.push(fillCard);
+  function theme() { return document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark"; }
+  function menuHtml() {
+    const st = APP.state, name = (st.profile && st.profile.full_name) || email();
+    const roles = (st.available || []).filter(function (r) { return APP.ROLE_INFO[r]; });
+    const item = function (href, key, label, extra) { return '<a role="menuitem" tabindex="-1" class="am-item" href="' + href + '">' + APP.icon(key) + "<span>" + label + "</span>" + (extra || "") + "</a>"; };
+    return '<div class="am-group am-roles" role="group" aria-label="Switch dashboard">' + roles.map(function (r) {
+        const on = r === st.role;
+        return '<button type="button" role="menuitemradio" tabindex="-1" aria-checked="' + on + '" class="am-role" data-role="' + esc(r) + '">' +
+          '<span class="avatar am-av" aria-hidden="true">' + esc(APP.initials(name)) + '</span><span class="am-who"><span class="am-t">' + esc(APP.ROLE_INFO[r].label) + '</span><span class="am-s">' + esc(ROLE_SUB[r] || "") + "</span></span>" +
+          '<span class="am-radio" aria-hidden="true"></span></button>';
+      }).join("") + "</div>" +
+      '<div class="am-group" role="group" aria-label="Account">' +
+      item("#account", "profile", "My profile", email() ? ' <span class="am-meta">' + esc(email().split("@")[0]) + "</span>" : "") +
+      item("#account/mfa", "settings", "Account &amp; security") +
+      item("#account/sessions", "devices", "Signed-in devices") +
+      item("#notifications", "notifications", "Notifications") +
+      '<button type="button" role="menuitemcheckbox" tabindex="-1" class="am-item" data-theme-toggle aria-checked="' + (theme() === "dark") + '">' + APP.icon("theme") + '<span>Dark theme</span><span class="am-switch" aria-hidden="true"></span></button>' +
+      item("index.html", "site", "Public site") + "</div>" +
+      '<div class="am-group" role="group" aria-label="Session"><button type="button" role="menuitem" tabindex="-1" class="am-item" data-signout>' + APP.icon("signout") + "<span>Sign out</span></button></div>";
+  }
+  function menuItems() { return Array.from(acctMenu.querySelectorAll('[role^="menuitem"]')); }
+  function openMenu(focusLast) {
+    acctMenu.innerHTML = menuHtml();
+    acctMenu.hidden = false;
+    acctBtn.setAttribute("aria-expanded", "true");
+    const list = menuItems(), cur = acctMenu.querySelector('[aria-checked="true"].am-role');
+    (focusLast ? list[list.length - 1] : cur || list[0]).focus();
+  }
+  function closeMenu(refocus) {
+    if (acctMenu.hidden) return;
+    acctMenu.hidden = true;
+    acctBtn.setAttribute("aria-expanded", "false");
+    if (refocus) acctBtn.focus();
+  }
+  acctBtn.addEventListener("click", function () { if (acctMenu.hidden) openMenu(); else closeMenu(true); });
+  acctBtn.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); openMenu(e.key === "ArrowUp"); }
+  });
+  acctMenu.addEventListener("keydown", function (e) {
+    const list = menuItems(), i = list.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+    else if (e.key === "Home") { e.preventDefault(); list[0].focus(); }
+    else if (e.key === "End") { e.preventDefault(); list[list.length - 1].focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); closeMenu(true); }
+    else if (e.key === "Tab") closeMenu(false);
+  });
+  acctMenu.addEventListener("click", function (e) {
+    const t = e.target.closest('[role^="menuitem"]'); if (!t) return;
+    if (t.dataset.role) { closeMenu(true); if (t.dataset.role !== APP.state.role) location.hash = "#" + t.dataset.role + "/home"; return; }
+    if (t.hasAttribute("data-theme-toggle")) {
+      const next = theme() === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      try { localStorage.setItem("ssc.theme", next); } catch (err) {}
+      t.setAttribute("aria-checked", String(next === "dark"));
+      return; // stays open so the change can be seen
+    }
+    if (t.hasAttribute("data-signout")) { closeMenu(false); $("sign-out").click(); return; }
+    closeMenu(false);
+    side.classList.remove("open");
+  });
+  document.addEventListener("click", function (e) { if (!acctMenu.hidden && !e.target.closest("#side-foot")) closeMenu(false); });
+
+  window.SSCShell = { help: help, tour: tour, palette: openPalette, openAccountMenu: openMenu };
 })();
