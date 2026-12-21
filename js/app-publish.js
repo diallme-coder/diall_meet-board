@@ -148,7 +148,7 @@
   };
   Object.assign(APP.hooks.actions, {
     "asg-unattach": async function (b, d) {
-      if (!confirm("Remove this file from the assignment?")) return;
+      if (!await APP.ask("Remove this file from the assignment?")) return;
       await APP.act(async function () { const p = await DB.rpc("remove_assignment_file", { _id: d.id }); await ST.remove("materials", p).catch(function () {}); }, "Removed") && APP.rerender();
     },
     "asg-review": async function () {
@@ -225,7 +225,7 @@
     "ann-review": async function (b, d) {
       try { if (await annReview(d.id)) { APP.toast("Announcement published or scheduled"); APP.rerender(); } } catch (e) { APP.toast(e.message); }
     },
-    "ann-delete": async function (b, d) { if (confirm("Delete this announcement? People who already got it keep their notification.") && await APP.act(function () { return DB.rpc("delete_announcement", { _id: d.id }); }, "Deleted")) APP.rerender(); }
+    "ann-delete": async function (b, d) { if (await APP.ask("Delete this announcement? People who already got it keep their notification.") && await APP.act(function () { return DB.rpc("delete_announcement", { _id: d.id }); }, "Deleted")) APP.rerender(); }
   });
   // Students and parents see published announcements on their Study Circles page.
   ["student.circles", "parent.circles"].forEach(function (k) {

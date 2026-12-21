@@ -95,6 +95,7 @@ async def open2(br, persona, errs, calls, width=1280, onboarding=None):
     ctx = await br.new_context(viewport={"width": width, "height": 900})
     session = {"access_token": jwt(PERSONAS[persona].get("aal", "aal1")), "refresh_token": "r", "expires_at": int(time.time()) + 3600, "user": None}
     await ctx.add_init_script("localStorage.setItem('ssc:auth', %s)" % json.dumps(json.dumps(session)))
+    await ctx.add_init_script(AUTO_CONFIRM)
     if os.environ.get("THEME"): await ctx.add_init_script("localStorage.setItem('ssc.theme', %s)" % json.dumps(os.environ["THEME"]))
     pg = await ctx.new_page()
     pg.on("pageerror", lambda e: errs.append(persona + ": " + str(e)))
@@ -186,6 +187,34 @@ async def main():
             check("switching role opens that dashboard", ("#" + other[0] + "/home") in pg.url, pg.url)
         await pg.click("#acct-btn"); await pg.click("#acct-menu a[href='#account/sessions']"); await pg.wait_for_timeout(600)
         check("menu links work", "account/sessions" in pg.url and not await pg.is_visible("#acct-menu"))
+
+        # Accessible confirmation dialog: focus, Escape, focus return, and confirm
+        await pg.goto(B + "app.html#super_admin/security/lockouts"); await pg.wait_for_timeout(600)
+        await pg.evaluate("window.__manualConfirm = true")
+        await pg.focus("[data-action=sec-unlock]"); await pg.keyboard.press("Enter"); await pg.wait_for_timeout(200)
+        dlg = pg.locator("dialog.confirm-dialog[open]")
+        check("confirmation dialog opens with a name and message", await dlg.count() == 1 and await dlg.get_attribute("role") == "alertdialog" and await dlg.get_attribute("aria-labelledby") == "cf-title")
+        check("focus moves into the dialog", await pg.evaluate("!!document.activeElement.closest('dialog.confirm-dialog')"))
+        await pg.keyboard.press("Tab"); await pg.keyboard.press("Tab")
+        check("Tab stays inside the dialog", await pg.evaluate("!!document.activeElement.closest('dialog.confirm-dialog')"))
+        await pg.keyboard.press("Escape"); await pg.wait_for_timeout(150)
+        check("Escape cancels and focus returns to the button", await dlg.count() == 0 and await pg.evaluate("document.activeElement.dataset.action") == "sec-unlock" and not any(c[0].endswith("security_unlock") for c in calls))
+        await pg.keyboard.press("Enter"); await pg.wait_for_timeout(150); await pg.click("dialog.confirm-dialog [data-cf=yes]"); await pg.wait_for_timeout(400)
+        check("confirming runs the action", any(c[0].endswith("security_unlock") for c in calls))
+        danger_focus = await pg.evaluate("""(async () => { const p = SSCApp.ask('Delete this item? This cannot be undone.'); await new Promise(r => setTimeout(r, 50));
+            const f = document.activeElement.dataset.cf, lbl = [...document.querySelectorAll('dialog.confirm-dialog[open] [data-cf=yes]')].pop().textContent;
+            [...document.querySelectorAll('dialog.confirm-dialog[open] [data-cf=no]')].pop().click(); return [f, lbl, await p]; })()""")
+        check("destructive actions start on Go back and name the action", danger_focus == ["no", "Delete", False], danger_focus)
+        await pg.evaluate("window.__manualConfirm = false")
+        # Form errors: aria-invalid, linked message, announced summary
+        await pg.goto(B + "app.html#super_admin/admins"); await pg.wait_for_timeout(600)
+        await pg.click("form[data-form=promote] button[type=submit]"); await pg.wait_for_timeout(200)
+        inv = await pg.get_attribute("#pr-email", "aria-invalid"); desc = await pg.get_attribute("#pr-email", "aria-describedby") or ""
+        check("empty required field is marked invalid with a linked message", inv == "true" and "pr-email-err" in desc and "Enter" in await pg.inner_text("#pr-email-err"))
+        check("error summary is announced and focused", await pg.evaluate("document.activeElement.classList.contains('form-errors') && document.activeElement.getAttribute('role') === 'alert'"))
+        await pg.fill("#pr-email", "someone@example.com"); await pg.wait_for_timeout(100)
+        check("fixing the field clears its error", await pg.get_attribute("#pr-email", "aria-invalid") is None)
+        check("footer states WCAG 2.1 AA with a contact", "WCAG) 2.1 Level AA" in await pg.inner_text("footer.app-foot") and await pg.locator("#a11y-contact a").count() >= 1)
 
         # Navigation: palette, help, collapse
         await pg.goto(B + "app.html#super_admin/home"); await pg.wait_for_timeout(700)

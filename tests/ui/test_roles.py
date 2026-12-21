@@ -228,10 +228,13 @@ def handler_for(persona, calls):
         await route.fulfill(status=200, content_type="application/json", body=json.dumps(data))
     return handle
 
+AUTO_CONFIRM = """setInterval(function () { if (window.__manualConfirm) return; var b = document.querySelector('dialog.confirm-dialog[open] [data-cf=yes]'); if (b) b.click(); }, 30);"""
+
 async def open_as(br, persona, errs, calls, width=1280):
     ctx = await br.new_context(viewport={"width": width, "height": 900})
     session = {"access_token": jwt(PERSONAS[persona].get("aal", "aal1")), "refresh_token": "r", "expires_at": int(time.time()) + 3600, "user": None}
     await ctx.add_init_script("localStorage.setItem('ssc:auth', %s)" % json.dumps(json.dumps(session)))
+    await ctx.add_init_script(AUTO_CONFIRM)  # press "confirm" in the app's confirmation dialog, like accepting window.confirm
     pg = await ctx.new_page()
     pg.on("pageerror", lambda e: errs.append(persona + ": " + str(e)))
     pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))

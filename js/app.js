@@ -118,13 +118,128 @@
   function q(v) { return encodeURIComponent(v); }
 
   // ---------- Modal ----------
+  // Dialogs: focus moves in on open, Escape closes (native <dialog>), the rest of the page is inert while
+  // open, and focus returns to the control that opened it (WCAG 2.4.3).
+  let modalOpener = null;
   function openModal(html) {
+    if (!$("modal").open) modalOpener = document.activeElement;
     $("modal-body").innerHTML = html;
-    $("modal").showModal();
-    const f = $("modal-body").querySelector("input, textarea, select, button");
+    const title = $("modal-body").querySelector("#modal-title") || $("modal-body").querySelector("h1, h2, h3");
+    if (title && !title.id) title.id = "modal-title";
+    if (!title) $("modal").setAttribute("aria-label", "Dialog"); else $("modal").removeAttribute("aria-label");
+    enhanceForms($("modal-body"));
+    if (!$("modal").open) $("modal").showModal();
+    const f = $("modal-body").querySelector("input:not([type=hidden]), textarea, select, button");
     if (f) f.focus();
   }
-  function closeModal() { $("modal").close(); }
+  function closeModal() { if ($("modal").open) $("modal").close(); }
+  $("modal").addEventListener("close", function () {
+    const o = modalOpener; modalOpener = null;
+    if (o && document.contains(o) && typeof o.focus === "function") o.focus();
+  });
+
+  // Accessible confirmation before destructive or high-impact actions (replaces window.confirm).
+  // Resolves true only when the person presses the confirm button. Escape or "Go back" resolve false.
+  function ask(message, opts) {
+    opts = opts || {};
+    const m = String(message);
+    const danger = opts.danger !== undefined ? opts.danger : /^(Delete|Remove|Suspend|Cancel|Withdraw|Sign out|Close this|Release|Give|Leave)/i.test(m);
+    const label = opts.confirmLabel || (/^Delete/i.test(m) ? "Delete" : /^Remove/i.test(m) ? "Remove" : /^Suspend/i.test(m) ? "Suspend" : /^Cancel/i.test(m) ? "Yes, cancel it"
+      : /^Withdraw/i.test(m) ? "Withdraw" : /^Sign out/i.test(m) ? "Sign out" : /^Give/i.test(m) ? "Give access" : /^Release/i.test(m) ? "Release results" : /^Close this/i.test(m) ? "Close it"
+      : /^Unlock/i.test(m) ? "Unlock" : /^Leave/i.test(m) ? "Leave" : "Continue");
+    return new Promise(function (resolve) {
+      const opener = document.activeElement;
+      const d = document.createElement("dialog");
+      d.className = "confirm-dialog";
+      d.setAttribute("role", "alertdialog");
+      d.setAttribute("aria-labelledby", "cf-title");
+      d.setAttribute("aria-describedby", "cf-msg");
+      d.innerHTML = '<div class="dialog-body"><h2 id="cf-title" class="h3">' + esc(opts.title || (danger ? "Please confirm" : "Are you sure?")) + '</h2><p id="cf-msg">' + esc(m) + "</p>" +
+        '<div class="dialog-actions"><button class="btn btn-outline" type="button" data-cf="no">Go back</button><button class="btn ' + (danger ? "btn-danger" : "btn-primary") + '" type="button" data-cf="yes">' + esc(label) + "</button></div></div>";
+      document.body.appendChild(d);
+      const done = function (v) { if (d.open) d.close(); d.remove(); if (opener && document.contains(opener)) opener.focus(); resolve(v); };
+      d.addEventListener("cancel", function (e) { e.preventDefault(); done(false); });
+      d.addEventListener("click", function (e) { const b = e.target.closest("[data-cf]"); if (b) done(b.dataset.cf === "yes"); });
+      d.addEventListener("keydown", function (e) { // keep Tab inside the two buttons
+        if (e.key !== "Tab") return;
+        const bs = d.querySelectorAll("button"), first = bs[0], last = bs[bs.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      });
+      d.showModal();
+      d.querySelector(danger ? '[data-cf="no"]' : '[data-cf="yes"]').focus(); // the safe choice has focus for risky actions
+    });
+  }
+
+  // Forms: helper text is linked to its field, and problems are shown next to each field (aria-invalid,
+  // aria-describedby) and in a summary at the top that screen readers announce (role="alert").
+  let fieldSeq = 0;
+  function fieldLabel(el) {
+    const l = el.labels && el.labels[0];
+    return ((l && l.textContent) || el.getAttribute("aria-label") || el.name || "This field").replace(/\s*\(optional\)\s*$/i, "").trim();
+  }
+  function describe(el, id, on) {
+    const ids = (el.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean).filter(function (x) { return x !== id; });
+    if (on) ids.push(id);
+    if (ids.length) el.setAttribute("aria-describedby", ids.join(" ")); else el.removeAttribute("aria-describedby");
+  }
+  function enhanceForms(root) {
+    root.querySelectorAll("form").forEach(function (form) {
+      form.noValidate = true; // our own messages replace the browser's pop-ups
+      form.querySelectorAll(".field").forEach(function (fld) {
+        const ctl = fld.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea"), hint = fld.querySelector(".hint");
+        if (!ctl || !hint) return;
+        if (!ctl.id) ctl.id = "fld-" + (++fieldSeq);
+        if (!hint.id) hint.id = ctl.id + "-hint";
+        describe(ctl, hint.id, true);
+      });
+    });
+  }
+  function messageFor(el) {
+    const v = el.validity, name = fieldLabel(el);
+    if (v.valueMissing) return (el.tagName === "SELECT" || el.type === "radio" || el.type === "checkbox" || el.type === "file" ? "Choose " : "Enter ") + name.charAt(0).toLowerCase() + name.slice(1) + ".";
+    if (v.typeMismatch && el.type === "email") return "Enter an email address like name@example.com.";
+    if (v.typeMismatch && el.type === "url") return "Enter a web address starting with https://.";
+    if (v.tooShort) return name + " must be at least " + el.minLength + " characters.";
+    if (v.tooLong) return name + " must be " + el.maxLength + " characters or fewer.";
+    if (v.rangeUnderflow) return name + " must be " + el.min + " or more.";
+    if (v.rangeOverflow) return name + " must be " + el.max + " or less.";
+    if (v.badInput || v.stepMismatch) return "Enter a valid value for " + name.charAt(0).toLowerCase() + name.slice(1) + ".";
+    return el.validationMessage || "Check " + name + ".";
+  }
+  function clearErrors(form) {
+    form.querySelectorAll(".field-error").forEach(function (e) { const c = form.querySelector('[aria-describedby~="' + e.id + '"]'); if (c) describe(c, e.id, false); e.remove(); });
+    form.querySelectorAll('[aria-invalid="true"]').forEach(function (c) { c.removeAttribute("aria-invalid"); });
+    const sum = form.querySelector(".form-errors"); if (sum) sum.remove();
+  }
+  function showErrors(form, problems, general) {
+    clearErrors(form);
+    const items = problems.map(function (el) {
+      if (!el.id) el.id = "fld-" + (++fieldSeq);
+      const msg = messageFor(el), id = el.id + "-err";
+      const p = document.createElement("p");
+      p.className = "field-error"; p.id = id;
+      p.innerHTML = '<span aria-hidden="true">⚠ </span>' + esc(msg); // icon plus words: status isn't shown by colour alone
+      const anchor = el.closest(".field") ? (el.closest(".field").querySelector(".hint") || el) : el;
+      anchor.insertAdjacentElement("afterend", p);
+      el.setAttribute("aria-invalid", "true");
+      describe(el, id, true);
+      return '<li><a href="#' + esc(el.id) + '">' + esc(msg) + "</a></li>";
+    });
+    const sum = document.createElement("div");
+    sum.className = "form-errors"; sum.setAttribute("role", "alert"); sum.tabIndex = -1;
+    sum.innerHTML = "<p><strong>" + (general ? esc(general) : (problems.length === 1 ? "There is 1 problem to fix:" : "There are " + problems.length + " problems to fix:")) + "</strong></p>" + (items.length ? "<ul>" + items.join("") + "</ul>" : "");
+    form.insertBefore(sum, form.firstElementChild && form.firstElementChild.matches("h2, h1") ? form.firstElementChild.nextSibling : form.firstChild);
+    sum.addEventListener("click", function (e) { const a = e.target.closest("a[href^='#']"); if (!a) return; e.preventDefault(); const t = document.getElementById(a.getAttribute("href").slice(1)); if (t) t.focus(); });
+    sum.focus();
+  }
+  function onFieldInput(e) {
+    const el = e.target;
+    if (el.getAttribute && el.getAttribute("aria-invalid") === "true" && el.checkValidity()) {
+      el.removeAttribute("aria-invalid");
+      const err = document.getElementById(el.id + "-err"); if (err) { describe(el, err.id, false); err.remove(); }
+    }
+  }
   $("modal").addEventListener("click", async function (e) {
     if (e.target.closest("[data-close]")) { closeModal(); return; }
     const b = e.target.closest("[data-cal]");
@@ -132,11 +247,11 @@
     const id = b.dataset.id, a = b.dataset.cal;
     const run = async function (fn, msg) { b.disabled = true; if (await act(fn, msg)) { closeModal(); rerender(); } else b.disabled = false; };
     if (a === "approve") run(function () { return DB.rpc("lesson_action", { _lesson: id, _action: "approve" }); }, "Lesson approved");
-    else if (a === "cancel") { if (confirm("Cancel this lesson? Everyone involved is told.")) run(function () { return DB.rpc("lesson_action", { _lesson: id, _action: "cancel" }); }, "Lesson cancelled"); }
+    else if (a === "cancel") { if (await ask("Cancel this lesson? Everyone involved is told.")) run(function () { return DB.rpc("lesson_action", { _lesson: id, _action: "cancel" }); }, "Lesson cancelled"); }
     else if (a === "accept" || a === "decline") run(function () { return DB.rpc("respond_reschedule", { _lesson: id, _accept: a === "accept" }); }, a === "accept" ? "New time accepted" : "Kept the old time");
     else if (a === "propose") openModal(proposeForm(id));
     else if (a === "complete") { const ev = state.calEvents["lesson:" + id]; openModal(completeForm(id, ev && ev.title)); }
-    else if (a === "cancel-session") { if (confirm("Cancel this Study Circle session?")) run(function () { return DB.rpc("cancel_circle_session", { _session: id }); }, "Session cancelled"); }
+    else if (a === "cancel-session") { if (await ask("Cancel this Study Circle session?")) run(function () { return DB.rpc("cancel_circle_session", { _session: id }); }, "Session cancelled"); }
   });
 
   // ---------- Boot ----------
@@ -262,6 +377,11 @@
       '<li class="sep" aria-hidden="true"></li>' +
       (isStaff() && (r === "admin" || r === "super_admin") ? "" : link("#" + r + "/support", "support", "Help &amp; support", state.section === "support")) +
       link("#notifications", "notifications", "Notifications", state.section === "notifications");
+    // Accessibility contact in the footer: the support email from Platform settings, plus the in-app form.
+    const sup = state.settings && state.settings.support_email;
+    const supHref = "#" + r + "/support";
+    $("a11y-contact").innerHTML = (sup ? 'email <a href="mailto:' + esc(sup) + '?subject=' + encodeURIComponent("Accessibility problem") + '">' + esc(sup) + "</a> or " : "") +
+      '<a href="' + supHref + '">use Help &amp; support</a>';
     hooks.afterNav.forEach(function (h) { try { h(state); } catch (e) { console.warn(e); } });
   }
   async function render() {
@@ -281,6 +401,7 @@
     } catch (err) {
       view.innerHTML = crumbs() + '<div class="card"><h1 class="h3">Couldn\'t load this page</h1><p>' + esc(err.message) + "</p></div>";
     }
+    enhanceForms(view);
     hooks.afterRender.forEach(function (h) { try { h(view, state); } catch (e) { console.warn(e); } });
     const h = view.querySelector("h1");
     if (h) h.focus();
@@ -1199,7 +1320,7 @@
   const usersView = staffGuard(async function () {
     return head("Users", isSuper() ? "Manage every account and role." : "Manage students, parents and professionals (tutors). Admin accounts are managed by super admins.",
         '<button class="btn btn-outline" type="button" data-action="export-users">Export CSV</button>') + privacyNote +
-      '<form data-form="user-search" class="row mb-20" role="search"><label class="sr-only" for="us-q">Search users</label><input class="input" id="us-q" name="q" type="search" placeholder="Search by name or email" value="' + esc(state.userQuery || "") + '"><button class="btn btn-primary" type="submit">Search</button></form>' +
+      '<form data-form="user-search" class="row mb-20" role="search"><label for="us-q">Search users</label><input class="input" id="us-q" name="q" type="search" placeholder="Search by name or email" value="' + esc(state.userQuery || "") + '"><button class="btn btn-primary" type="submit">Search</button></form>' +
       '<div id="users-table">' + (await usersTable()) + "</div>";
   });
   async function usersTable() {
@@ -1459,7 +1580,7 @@
         '<div class="field"><label for="pw-new">New password</label><input class="input" id="pw-new" name="password" type="password" autocomplete="new-password" minlength="10" required></div>' +
         '<div class="field"><label for="pw-confirm">Confirm</label><input class="input" id="pw-confirm" name="confirm" type="password" autocomplete="new-password" required></div>' +
         '<div class="full"><button class="btn btn-primary" type="submit">Change password</button> <span class="hint">At least 10 characters with letters and numbers.</span></div></form>') +
-      card("Email", '<form data-form="email" class="row"><label class="sr-only" for="em-new">New email</label><input class="input" id="em-new" name="email" type="email" placeholder="New email address" required><button class="btn btn-primary" type="submit">Change email</button></form><p class="hint mb-0">We\'ll send confirmation links before the change takes effect.</p>') +
+      card("Email", '<form data-form="email" class="row"><label for="em-new">New email</label><input class="input" id="em-new" name="email" type="email" placeholder="New email address" required><button class="btn btn-primary" type="submit">Change email</button></form><p class="hint mb-0">We\'ll send confirmation links before the change takes effect.</p>') +
       card("Sessions", '<p>Signed in on a shared or lost device? Sign out everywhere.</p><button class="btn btn-danger" type="button" data-action="signout-all">Sign out of all devices</button>') +
       "</div>";
   };
@@ -1474,7 +1595,7 @@
     switch (d.action) {
       case "request-tutor": openModal(requestForm(d.id, d.name)); break;
       case "cancel-request":
-        if (confirm("Cancel this request?") && await act(function () { return DB.rpc("cancel_request", { _request: d.id }); }, "Request cancelled")) rerender();
+        if (await ask("Cancel this request?") && await act(function () { return DB.rpc("cancel_request", { _request: d.id }); }, "Request cancelled")) rerender();
         break;
       case "respond":
         if (await act(function () { return DB.rpc("respond_to_request", { _request: d.id, _accept: d.accept === "1" }); }, d.accept === "1" ? "Request accepted. Schedule the lesson next." : "Request declined")) rerender();
@@ -1487,7 +1608,7 @@
           '<p class="hint">A private meeting is created for you and the student. For students under 18, a parent approves the time first.</p><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Schedule</button></div></form>');
         break;
       case "lesson-status":
-        if (d.status === "cancelled" && !confirm("Cancel this lesson? The student and their parents are told.")) return;
+        if (d.status === "cancelled" && !await ask("Cancel this lesson? The student and their parents are told.")) return;
         if (await act(function () { return DB.rpc("set_lesson_status", { _lesson: d.id, _status: d.status }); }, "Lesson updated")) rerender();
         break;
       case "lesson-report": openModal(completeForm(d.id, d.title)); break;
@@ -1503,7 +1624,7 @@
       case "report-print": window.print(); break;
       case "submit-assignment": openModal(submitForm(d)); break;
       case "delete-assignment":
-        if (confirm("Delete this assignment? Submitted homework stays with the student.") && await act(function () { return DB.remove("assignments", "id=eq." + q(d.id)); }, "Assignment deleted")) rerender();
+        if (await ask("Delete this assignment? Submitted homework stays with the student.") && await act(function () { return DB.remove("assignments", "id=eq." + q(d.id)); }, "Assignment deleted")) rerender();
         break;
       case "circle-session":
         openModal('<form data-form="circle-session"><h2 id="modal-title">Schedule a session</h2><input type="hidden" name="circle" value="' + esc(d.id) + '">' +
@@ -1527,11 +1648,11 @@
         });
         break;
       case "delete-homework":
-        if (!confirm("Delete this homework and its file?")) return;
+        if (!await ask("Delete this homework and its file?")) return;
         if (await act(async function () { await ST.remove("homework", d.path); await DB.remove("homework", "id=eq." + q(d.id)); }, "Deleted")) rerender();
         break;
       case "delete-recording":
-        if (!confirm("Delete this recording for everyone?")) return;
+        if (!await ask("Delete this recording for everyone?")) return;
         if (await act(async function () { await ST.remove("recordings", d.path); await DB.remove("recordings", "id=eq." + q(d.id)); }, "Recording deleted")) rerender();
         break;
       case "invite":
@@ -1543,17 +1664,17 @@
         break;
       }
       case "delete-meeting":
-        if (confirm("Delete this meeting? Its recordings are deleted too.") && await act(function () { return DB.remove("meetings", "id=eq." + q(d.id)); }, "Meeting deleted")) rerender();
+        if (await ask("Delete this meeting? Its recordings are deleted too.") && await act(function () { return DB.remove("meetings", "id=eq." + q(d.id)); }, "Meeting deleted")) rerender();
         break;
       case "add-role":
         if (await act(function () { return DB.rpc("add_self_role", { _role: d.role }); }, "Role added")) { await loadIdentity(); location.hash = "#" + d.role + "/home"; route(); }
         break;
       case "user-status":
-        if (d.status === "suspended" && !confirm("Suspend " + d.name + "? They lose access to everything until reactivated.")) return;
+        if (d.status === "suspended" && !await ask("Suspend " + d.name + "? They lose access to everything until reactivated.")) return;
         if (await act(function () { return DB.rpc("set_user_status", { _target: d.id, _status: d.status }); }, d.status === "suspended" ? "Account suspended" : "Account reactivated")) refreshUsers();
         break;
       case "revoke-staff":
-        if (!confirm("Remove " + ROLE_INFO[d.role].label + " access from " + d.name + "?")) return;
+        if (!await ask("Remove " + ROLE_INFO[d.role].label + " access from " + d.name + "?")) return;
         if (await act(function () { return DB.rpc("set_user_role", { _target: d.id, _role: d.role, _enabled: false }); }, "Access removed")) rerender();
         break;
       case "review":
@@ -1566,7 +1687,7 @@
         openModal('<form data-form="mfa-verify"><h2 id="modal-title">Verify it\'s you</h2><div class="field"><label for="mv">6-digit code from Microsoft Authenticator</label><input class="input otp" id="mv" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" required></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Verify</button></div></form>');
         break;
       case "mfa-disable":
-        if (isStaff() && !confirm("Administrators must use two-factor. Turning it off blocks your admin tools. Continue?")) return;
+        if (isStaff() && !await ask("Administrators must use two-factor. Turning it off blocks your admin tools. Continue?")) return;
         if (A.aal() !== "aal2") { toast("Verify with your current code first."); b.dataset.action = "mfa-verify"; b.click(); b.dataset.action = "mfa-disable"; return; }
         if (await act(function () { return A.unenroll(d.id); }, "Two-factor turned off")) rerender();
         break;
@@ -1574,7 +1695,7 @@
         state.childId = d.id; SSC.store("child", d.id);
         break;
       case "unlink":
-        if (!confirm("Remove the link with " + d.name + "?")) return;
+        if (!await ask("Remove the link with " + d.name + "?")) return;
         if (await act(function () { return DB.rpc("unlink_family", { _other: d.id }); }, "Link removed")) { await loadIdentity(); rerender(); }
         break;
       case "link-respond":
@@ -1583,13 +1704,13 @@
       case "new-circle": openModal(circleForm(null)); break;
       case "circle-edit": openModal(circleForm({ id: d.id, name: d.name, subject: d.subject, description: d.description })); break;
       case "circle-delete":
-        if (confirm("Delete this Study Circle for everyone in it?") && await act(function () { return DB.rpc("delete_circle", { _circle: d.id }); }, "Circle deleted")) rerender();
+        if (await ask("Delete this Study Circle for everyone in it?") && await act(function () { return DB.rpc("delete_circle", { _circle: d.id }); }, "Circle deleted")) rerender();
         break;
       case "circle-respond":
         if (await act(function () { return DB.rpc("respond_circle_invite", { _circle: d.circle, _student: d.student, _accept: d.accept === "1" }); }, d.accept === "1" ? "Approved" : "Declined")) rerender();
         break;
       case "circle-remove":
-        if (confirm("Remove " + d.name + " from this circle?") && await act(function () { return DB.rpc("remove_circle_member", { _circle: d.circle, _student: d.student }); }, "Removed")) rerender();
+        if (await ask("Remove " + d.name + " from this circle?") && await act(function () { return DB.rpc("remove_circle_member", { _circle: d.circle, _student: d.student }); }, "Removed")) rerender();
         break;
       case "circle-add-child":
         openModal('<form data-form="circle-add-child"><h2 id="modal-title">Add a child</h2><input type="hidden" name="circle" value="' + esc(d.circle) + '"><div class="field"><label for="ac-child">Child</label><select class="input" id="ac-child" name="child">' +
@@ -1602,7 +1723,7 @@
         if (await act(disablePush, "Browser notifications are off for this browser")) rerender();
         break;
       case "signout-all":
-        if (!confirm("Sign out of every device, including this one?")) return;
+        if (!await ask("Sign out of every device, including this one?")) return;
         await A.signOut("global"); location.replace("auth.html");
         break;
     }
@@ -1613,7 +1734,7 @@
     const t = e.target.closest("[data-role-toggle]");
     if (!t) return;
     const role = t.dataset.roleToggle, on = t.checked;
-    if ((role === "admin" || role === "super_admin") && on && !confirm("Give " + ROLE_INFO[role].label + " access to this user?")) { t.checked = false; return; }
+    if ((role === "admin" || role === "super_admin") && on && !await ask("Give " + ROLE_INFO[role].label + " access to this user?")) { t.checked = false; return; }
     t.disabled = true;
     const ok = await act(function () { return DB.rpc("set_user_role", { _target: t.dataset.id, _role: role, _enabled: on }); }, (on ? "Added " : "Removed ") + ROLE_INFO[role].label);
     if (!ok) t.checked = !on;
@@ -1660,15 +1781,24 @@
     const form = e.target.closest("form[data-form]");
     if (!form) return;
     e.preventDefault();
+    const invalid = Array.from(form.elements).filter(function (el) { return el.willValidate && !el.checkValidity(); });
+    if (invalid.length) { showErrors(form, invalid); return; }
+    clearErrors(form);
     const f = Object.fromEntries(new FormData(form).entries());
     const btn = form.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
     try { await FORMS[form.dataset.form](f, form); }
-    catch (err) { toast(err.message || "Something went wrong."); }
+    catch (err) {
+      // Server or rule errors are announced at the top of the form (and stay visible), not only in a pop-up.
+      if (document.contains(form)) showErrors(form, [], err.message || "Something went wrong.");
+      else toast(err.message || "Something went wrong.");
+    }
     finally { if (btn) btn.disabled = false; }
   }
   view.addEventListener("submit", onSubmit);
   $("modal-body").addEventListener("submit", onSubmit);
+  view.addEventListener("input", onFieldInput); view.addEventListener("change", onFieldInput);
+  $("modal-body").addEventListener("input", onFieldInput); $("modal-body").addEventListener("change", onFieldInput);
 
   const subjectsList = function (s) { return String(s || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 15); };
   const FORMS = {
@@ -1820,7 +1950,7 @@
       const rows = await DB.rpc("admin_list_users", { _search: f.email.trim() });
       const u = rows.find(function (x) { return x.email.toLowerCase() === f.email.trim().toLowerCase(); });
       if (!u) throw new Error("No account uses that email.");
-      if (!confirm("Give " + ROLE_INFO[f.role].label + " access to " + (u.full_name || u.email) + "?")) return;
+      if (!await ask("Give " + ROLE_INFO[f.role].label + " access to " + (u.full_name || u.email) + "?")) return;
       await DB.rpc("set_user_role", { _target: u.id, _role: f.role, _enabled: true });
       toast("Access granted"); rerender();
     },
@@ -2190,10 +2320,10 @@
     const d = b.dataset;
     if (d.action === "ticket-open") { try { await openTicket(d.id, d.staff === "1"); } catch (err) { toast(err.message); } }
     else if (d.action === "invoice-paid") {
-      if (confirm("Tell the professional you've paid this invoice? Only do this after you've paid them.") && await act(function () { return DB.rpc("report_invoice_paid", { _invoice: d.id }); }, "The professional has been told")) rerender();
+      if (await ask("Tell the professional you've paid this invoice? Only do this after you've paid them.") && await act(function () { return DB.rpc("report_invoice_paid", { _invoice: d.id }); }, "The professional has been told")) rerender();
     } else if (d.action === "invoice") {
       const msg = { paid: "Marked as paid", not_received: "Sent back as not received", void: "Invoice cancelled" }[d.do];
-      if (d.do === "void" && !confirm("Cancel this invoice?")) return;
+      if (d.do === "void" && !await ask("Cancel this invoice?")) return;
       if (await act(function () { return DB.rpc("invoice_action", { _invoice: d.id, _action: d.do }); }, msg)) rerender();
     } else if (d.action === "reports-csv") reportsCsv();
   });
@@ -2353,7 +2483,7 @@
     if (!b) return;
     const d = b.dataset;
     if (d.action === "consent-withdraw") {
-      if (!confirm("Withdraw permission for " + d.name + "? Their lessons, Study Circles and homework helper pause until you give permission again.")) return;
+      if (!await ask("Withdraw permission for " + d.name + "? Their lessons, Study Circles and homework helper pause until you give permission again.")) return;
       if (await act(function () { return DB.rpc("withdraw_consent", { _student: d.id }); }, "Permission withdrawn")) { await reloadPrivacy(); rerender(); }
     } else if (d.action === "request-plan") {
       const sel = view.querySelector('[data-plan-count="' + d.plan + '"]');
@@ -3101,7 +3231,7 @@
     const t = state.attempt; if (!t) return;
     if (!auto) {
       const missing = t.questions.length - answeredCount();
-      if (!confirm(missing ? missing + " question" + (missing > 1 ? "s are" : " is") + " unanswered. Submit anyway?" : "Submit your answers? You can't change them afterwards.")) return;
+      if (!await ask(missing ? missing + " question" + (missing > 1 ? "s are" : " is") + " unanswered. Submit anyway?" : "Submit your answers? You can't change them afterwards.")) return;
     }
     const r = await DB.rpc("submit_quiz", { _attempt: t.attempt_id, _answers: state.attemptAnswers });
     if (state.cleanup) { const c = state.cleanup; state.cleanup = null; try { c(); } catch (e) {} }
@@ -3156,15 +3286,15 @@
       case "qz-edit": run(function () { return openEditor(null, d.id); }); break;
       case "qz-copy": run(function () { return openEditor(null, d.id, true); }); break;
       case "qz-results": state.qzResults = d.id; location.hash = "#tutor/quizresults"; if (state.section === "quizresults") rerender(); break;
-      case "qz-back": if (state.section === "quizedit" && !confirm("Leave the editor? Unsaved changes are lost. Use Save draft to keep them.")) return; state.qz = null; location.hash = "#tutor/quizzes"; break;
+      case "qz-back": if (state.section === "quizedit" && !await ask("Leave the editor? Unsaved changes are lost. Use Save draft to keep them.")) return; state.qz = null; location.hash = "#tutor/quizzes"; break;
       case "qz-release":
-        if (confirm("Release results? Students and their parents can see scores" + " now, and parents get a notification.") && await act(function () { return DB.rpc("release_results", { _quiz: d.id }); }, "Results released")) rerender();
+        if (await ask("Release results? Students and their parents can see scores" + " now, and parents get a notification.") && await act(function () { return DB.rpc("release_results", { _quiz: d.id }); }, "Results released")) rerender();
         break;
-      case "qz-close": if (confirm("Close this quiz? Students can't start new attempts.") && await act(function () { return DB.rpc("close_quiz", { _quiz: d.id }); }, "Quiz closed")) rerender(); break;
+      case "qz-close": if (await ask("Close this quiz? Students can't start new attempts.") && await act(function () { return DB.rpc("close_quiz", { _quiz: d.id }); }, "Quiz closed")) rerender(); break;
       case "qz-unpublish": if (await act(function () { return DB.rpc("unpublish_quiz", { _quiz: d.id }); }, "Back to draft")) rerender(); break;
-      case "qz-delete": if (confirm("Delete “" + d.name + "”?") && await act(function () { return DB.rpc("delete_quiz", { _quiz: d.id }); }, "Quiz deleted")) rerender(); break;
+      case "qz-delete": if (await ask("Delete “" + d.name + "”?") && await act(function () { return DB.rpc("delete_quiz", { _quiz: d.id }); }, "Quiz deleted")) rerender(); break;
       case "qz-add": syncEditor(); state.qz.questions.push(blankQuestion(d.kind)); redrawEditor(); { const cards = view.querySelectorAll(".q-card"); const last = cards[cards.length - 1]; if (last) last.querySelector("textarea").focus(); } break;
-      case "qz-remove": syncEditor(); if (state.qz.questions[Number(d.i)].prompt && !confirm("Remove this question?")) return; state.qz.questions.splice(Number(d.i), 1); redrawEditor(); break;
+      case "qz-remove": syncEditor(); if (state.qz.questions[Number(d.i)].prompt && !await ask("Remove this question?")) return; state.qz.questions.splice(Number(d.i), 1); redrawEditor(); break;
       case "qz-move": { syncEditor(); const i = Number(d.i), j = i + Number(d.dir), qs = state.qz.questions; if (j < 0 || j >= qs.length) return; const t = qs[i]; qs[i] = qs[j]; qs[j] = t; redrawEditor(); break; }
       case "qz-opt-add": syncEditor(); state.qz.questions[Number(d.i)].options.push(""); redrawEditor(); break;
       case "qz-opt-remove": { syncEditor(); const x = state.qz.questions[Number(d.i)], k = Number(d.k); x.options.splice(k, 1); if (x.correct_index === k) x.correct_index = -1; else if (x.correct_index > k) x.correct_index--; redrawEditor(); break; }
@@ -3188,7 +3318,7 @@
         startReview(r, "pasted text"); state.qzPanel = null; state.qzPaste = "";
         redrawEditor(); scrollToId("qz-import");
       }); break;
-      case "imp-cancel": if (state.qzImport && state.qzImport.items && !confirm("Cancel this import? The questions found won't be added.")) return; syncEditor(); state.qzImport = null; redrawEditor(); break;
+      case "imp-cancel": if (state.qzImport && state.qzImport.items && !await ask("Cancel this import? The questions found won't be added.")) return; syncEditor(); state.qzImport = null; redrawEditor(); break;
       case "imp-add": run(async function () { addImported(); }); break;
       case "imp-ai-read": run(function () { return aiReadImport(b); }); break;
       case "rv-opt-add": syncEditor(); state.qzImport.items[Number(d.i)].options.push(""); recheckImport(); redrawEditor(); { const c = view.querySelector('.rv-card[data-r="' + d.i + '"]'); if (c) { const ins = c.querySelectorAll("[data-ropt]"); ins[ins.length - 1].focus(); } } break;
@@ -3235,7 +3365,7 @@
         const id = await saveQuiz();
         // Final check (answer key, reviewed AI questions, recipients, deadline), quiz or exam, then publish.
         if (window.SSCPublish) { if (!(await window.SSCPublish.reviewQuiz(id, qz))) return; }
-        else if (!confirm(qz.publish_mode === "later" ? "Schedule this quiz for " + fmt(qz.publish_at) + "?" : "Publish now? Students are notified and you can't edit questions after someone starts.")) return;
+        else if (!await ask(qz.publish_mode === "later" ? "Schedule this quiz for " + fmt(qz.publish_at) + "?" : "Publish now? Students are notified and you can't edit questions after someone starts.")) return;
         await DB.rpc("publish_quiz", { _quiz: id, _publish_at: qz.publish_mode === "later" ? qz.publish_at : null });
         state.qz = null; toast(qz.publish_mode === "later" ? "Quiz scheduled" : "Quiz published"); location.hash = "#tutor/quizzes";
       }); break;
@@ -3256,7 +3386,7 @@
         break;
       }
       case "bank-new": openModal(bankForm()); break;
-      case "bank-delete": if (confirm("Delete this question from your bank?") && await act(function () { return DB.remove("question_bank", "id=eq." + q(d.id)); }, "Deleted")) rerender(); break;
+      case "bank-delete": if (await ask("Delete this question from your bank?") && await act(function () { return DB.remove("question_bank", "id=eq." + q(d.id)); }, "Deleted")) rerender(); break;
       case "bank-use": {
         const picked = Array.from(view.querySelectorAll("[data-bank-use]:checked")).map(function (el) { return state.bankRows[Number(el.dataset.bankUse)]; });
         if (!picked.length) { toast("Select questions first."); return; }
@@ -3401,7 +3531,7 @@
     sections: sections, FORMS: FORMS, hooks: hooks, state: state, ROLE_INFO: ROLE_INFO, LEVELS: LEVELS,
     menuFor: menuFor, icon: icon, initials: initials, has: has, isStaff: isStaff, isSuper: isSuper, canHost: canHost, isMinor: isMinor,
     head: head, card: card, empty: empty, pill: pill, stat: stat, fmt: fmt, fmtDay: fmtDay, names: names, esc: esc,
-    openModal: openModal, closeModal: closeModal, rerender: rerender, route: route, toast: toast, act: act,
+    openModal: openModal, closeModal: closeModal, ask: ask, enhanceForms: enhanceForms, rerender: rerender, route: route, toast: toast, act: act,
     staffGuard: staffGuard, circles: circles, uuid: uuid, safeFileName: safeFileName, sectionLabel: sectionLabel,
     reloadSecurity: async function () { state.sec = await DB.rpc("my_security_state", {}).catch(function () { return {}; }) || {}; }
   };

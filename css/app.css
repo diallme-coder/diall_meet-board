@@ -413,7 +413,7 @@ body.is-dragging, body.is-dragging * { user-select: none; cursor: grabbing !impo
 .search-btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, .25); background: rgba(255, 255, 255, .08); color: var(--white); font: inherit; font-size: .9rem; cursor: pointer; }
 .search-btn:hover { background: rgba(255, 255, 255, .16); }
 .search-btn kbd { font: inherit; font-size: .75rem; padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, .3); background: transparent; color: #dbe5f3; }
-@media (max-width: 760px) { .search-btn .search-label, .search-btn kbd { display: none; } }
+@media (max-width: 760px) { .search-btn kbd { display: none; } .search-btn .search-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 kbd { font-family: inherit; font-size: .8rem; padding: 1px 6px; border: 1px solid var(--gray-200); border-radius: 4px; background: var(--gray-50); }
 .palette { width: min(600px, calc(100vw - 32px)); margin: 12vh auto auto; padding: 0; border: 0; border-radius: var(--radius); box-shadow: var(--shadow); }
 .palette::backdrop { background: rgba(7, 21, 38, .45); }

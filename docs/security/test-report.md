@@ -23,3 +23,11 @@ The database job in GitHub Actions passes by skipping until a `SUPABASE_DB_URL` 
 
 ## Known limits (see README.md › Unresolved)
 Direct Supabase sign-in bypasses lockouts; audit log is tamper-evident not tamper-proof; peer-to-peer meetings enforce screen-share limits in the browser only; WAF rules prepared, not applied; independent penetration test still required.
+
+## Accessibility (WCAG 2.1 AA) — December 21, 2026
+* axe-core on every admin and Super Admin page, dark and light, 1280px and 320px: 0 violations, 0 script errors.
+* Interface tests: 69/69 pass, including the confirmation dialog (focus, Tab trap, Escape, focus return), form
+  error handling (aria-invalid, linked messages, announced summary) and the footer statement.
+* Role tests pass; server tests 30/30 pass.
+* Findings, fixes and the manual checklist: `docs/accessibility.md`. The manual screen-reader and 400% zoom
+  checks have NOT been done yet.

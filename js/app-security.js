@@ -57,7 +57,7 @@
       if (await APP.act(function () { return DB.rpc("revoke_my_sessions", { _id: d.id, _others: false }); }, "That device is signed out")) APP.rerender();
     },
     "sess-others": async function () {
-      if (!confirm("Sign out every other device? This device stays signed in.")) return;
+      if (!await APP.ask("Sign out every other device? This device stays signed in.")) return;
       if (await APP.act(function () { return DB.rpc("revoke_my_sessions", { _id: null, _others: true }); }, "Other devices are signed out")) APP.rerender();
     },
     "pk-add": function () {
@@ -65,7 +65,7 @@
         '<p class="hint">Your browser will ask for your fingerprint, face, PIN or security key.</p><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Continue</button></div></form>');
     },
     "pk-remove": async function (b, d) {
-      if (!confirm("Remove the passkey “" + d.name + "”?")) return;
+      if (!await APP.ask("Remove the passkey “" + d.name + "”?")) return;
       if (await APP.act(function () { return DB.rpc("remove_my_passkey", { _id: d.id }); }, "Passkey removed")) { await APP.reloadSecurity(); APP.rerender(); }
     }
   });
@@ -218,7 +218,7 @@
           ["off", "pilot", "on"].map(function (o) { return '<label><input type="radio" name="f_' + k + '" value="' + o + '"' + (v === o ? " checked" : "") + "> " + ({ off: "Off", pilot: "Pilot users", on: "Everyone" })[o] + "</label>"; }).join("") + "</fieldset>";
       }).join("")) +
       card("Pilot users", '<ul class="plain-list" id="pilot-list">' + (s.pilot || []).map(function (p) { return '<li data-pilot="' + esc(p.id) + '">' + esc(p.name || "User") + ' <button class="link-btn" type="button" data-action="pilot-remove">Remove</button></li>'; }).join("") + "</ul>" +
-        '<div class="row"><label class="sr-only" for="pilot-email">Email of a pilot user</label><input class="input" id="pilot-email" type="email" placeholder="Email of a pilot user"><button class="btn btn-outline" type="button" data-action="pilot-add">Add</button></div>') +
+        '<div class="row"><label for="pilot-email">Email of a pilot user</label><input class="input" id="pilot-email" type="email" placeholder="Email of a pilot user"><button class="btn btn-outline" type="button" data-action="pilot-add">Add</button></div>') +
       card("Sign-in limits", '<div class="form-grid">' + num("lockout_threshold", "Wrong passwords before a lock", 3, 20, "Per account, within the window.") + num("lockout_minutes", "Lock length (minutes)", 5, 1440, "Sign-in is paused this long.") +
         num("ip_threshold", "Failures from one network before blocking it", 10, 500, "Across all accounts.") + num("window_minutes", "Window (minutes)", 5, 120, "Failures are counted over this time.") +
         num("stepup_minutes", "Passkey check lasts (minutes)", 2, 60, "After this, privileged actions ask again.") + num("retention_days", "Keep security events (days)", 30, 730, "Older events are deleted automatically.") + "</div>") +
@@ -261,7 +261,7 @@
         '<div class="field"><label for="in-s">Severity</label><select class="input" id="in-s" name="severity"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="critical">Critical</option></select></div>' +
         '<div class="field"><label for="in-n">What happened?</label><textarea class="input" id="in-n" name="note" rows="4" maxlength="4000"></textarea></div><div class="dialog-actions"><button class="btn btn-outline" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Open incident</button></div></form>');
     },
-    "sec-unlock": async function (b, d) { if (confirm("Unlock this account now?") && await APP.act(function () { return DB.rpc("security_unlock", { _email_hash: d.key }); }, "Unlocked")) APP.rerender(); },
+    "sec-unlock": async function (b, d) { if (await APP.ask("Unlock this account now?") && await APP.act(function () { return DB.rpc("security_unlock", { _email_hash: d.key }); }, "Unlocked")) APP.rerender(); },
     "sec-reload": function () { APP.rerender(); },
     "sec-csv": function () {
       const rows = st.secEvents || [];

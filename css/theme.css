@@ -246,3 +246,46 @@ html[data-theme="light"] .app-body {
 .app-body .toggle-row input:checked::after { background: var(--bg); }
 .app-body .choice:has(input:checked) { border-color: var(--fg-2); background: var(--surface-2); }
 @media print { .app-body { --bg: #fff; --surface: #fff; --fg: #000; --fg-2: #222; --muted: #444; --line: #ccc; } .app-side, .app-top { display: none !important; } }
+
+/* ---------- reflow at 320px / 400% zoom (WCAG 1.4.10) ---------- */
+/* Grid and flex children may shrink below their content width, and long words, emails and codes wrap. */
+.app-body .stack > *, .app-body .grid > *, .app-body .form-grid > *, .app-body .card, .app-body .item > div { min-width: 0; }
+.app-body #view { overflow-wrap: anywhere; }
+.app-body .input, .app-body select.input { max-width: 100%; min-width: 0; }
+.app-body .row { flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .app-body .input.child-pick, .app-body select.input.input-inline, .app-body .input.input-inline { min-width: 0; width: 100%; }
+  .app-body .card { padding: 16px; }
+  .app-body .crumbs { gap: 8px; }
+  .app-body .dialog-actions .btn { flex: 1 1 auto; }
+}
+/* Tables keep their own horizontal scroll box (allowed for data tables); the page itself never scrolls sideways. */
+.app-body .table-wrap { position: relative; overflow-x: auto; max-width: 100%; }
+.app-body .table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- forms: errors next to fields and in a summary (WCAG 3.3.1, 3.3.3, 4.1.3) ---------- */
+.app-body .field-error { margin: 6px 0 0; color: var(--bad-fg); font-size: .88rem; font-weight: 600; }
+.app-body [aria-invalid="true"] { border-color: var(--bad-fg) !important; border-width: 2px; }
+.app-body .form-errors { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; border: 2px solid var(--bad-fg); background: var(--bad-bg); color: var(--fg); grid-column: 1 / -1; flex-basis: 100%; }
+.app-body .form-errors p { margin: 0; }
+.app-body .form-errors ul { margin: 6px 0 0; padding-left: 18px; }
+.app-body .form-errors a { color: var(--fg); font-weight: 600; }
+.app-body .row > label { align-self: center; color: var(--fg-2); font-weight: 600; }
+
+/* ---------- confirmation dialog ---------- */
+.app-body .confirm-dialog { width: min(440px, calc(100vw - 24px)); }
+.app-body .confirm-dialog p { color: var(--fg-2); }
+
+/* ---------- footer accessibility statement ---------- */
+.app-body .app-foot { margin-top: auto; padding: 18px 32px 28px; border-top: 1px solid var(--line); color: var(--muted); font-size: .86rem; max-width: 1240px; }
+.app-body .app-foot p { margin: 0; max-width: 80ch; }
+.app-body .app-foot strong { color: var(--fg-2); }
+.app-body .app-foot a { color: var(--accent); }
+@media (max-width: 899px) { .app-body .app-foot { padding: 16px; } }
+
+/* ---------- skip link and reduced motion (WCAG 2.4.1, 2.3.3) ---------- */
+.app-body .skip-link { background: var(--primary-bg); color: var(--primary-fg); z-index: 1000; }
+.app-body .skip-link:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .app-body *, .app-body *::before, .app-body *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

@@ -51,6 +51,7 @@
   const searchBtn = document.createElement("button");
   searchBtn.type = "button"; searchBtn.className = "search-btn"; searchBtn.id = "search-btn";
   searchBtn.setAttribute("aria-haspopup", "dialog");
+  searchBtn.setAttribute("aria-keyshortcuts", "Control+K"); // name comes from the visible word "Search" (kept for screen readers on small screens)
   searchBtn.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="search-label">Search</span><kbd aria-hidden="true">Ctrl K</kbd>';
   document.querySelector(".app-top-right").insertBefore(searchBtn, document.querySelector(".app-top-right").firstChild);
   const pal = document.createElement("dialog");
@@ -256,6 +257,17 @@
     side.classList.remove("open");
   });
   document.addEventListener("click", function (e) { if (!acctMenu.hidden && !e.target.closest("#side-foot")) closeMenu(false); });
+
+  // Wide data tables scroll inside their own box: make each box reachable and named for keyboard users (WCAG 2.1.1).
+  APP.hooks.afterRender.push(function (view) {
+    view.querySelectorAll(".table-wrap").forEach(function (w, i) {
+      if (w.hasAttribute("tabindex")) return;
+      const cap = w.querySelector("caption");
+      w.setAttribute("tabindex", "0");
+      w.setAttribute("role", "region");
+      w.setAttribute("aria-label", (cap && cap.textContent.trim()) || "Table " + (i + 1));
+    });
+  });
 
   window.SSCShell = { help: help, tour: tour, palette: openPalette, openAccountMenu: openMenu };
 })();
