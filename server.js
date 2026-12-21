@@ -604,6 +604,7 @@ function aiQuiz(req, res) {
 
 // ---------- HTTP ----------
 const R = require("./lib/routes")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, headers: SECURITY_HEADERS, aiState: () => aiStatus });
+const T = require("./lib/translate")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, AI_KEY, AI_MODEL, aiState: () => aiStatus });
 const PUBLIC_API_ORIGIN = (process.env.PUBLIC_API_ORIGIN || "").replace(/\/$/, "");
 
 // Browsers call some routes straight on this server: uploads (too large for the Vercel rewrite) and
@@ -627,7 +628,7 @@ const server = http.createServer((req, res) => {
   if (p === "/healthz") return json(res, 200, { ok: true, rooms: rooms.size });
   if (p.startsWith("/api/")) {
     const c = sec.ctx(req);
-    if (p !== "/api/signal/send" && p !== "/api/signal/stream" && p !== "/api/security/csp") {
+    if (p !== "/api/signal/send" && p !== "/api/signal/stream" && p !== "/api/security/csp" && p !== "/api/translate/caption") {
       const wait = sec.take("api", c.ip_hash || "x");
       if (wait) {
         sec.report("rate_limited", "low", c, { route: p.slice(0, 60), details: { limit: "api" } });
@@ -679,6 +680,10 @@ const server = http.createServer((req, res) => {
   if (p === "/api/livekit/permit" && req.method === "POST") return livekitPermit(req, res);
   if (p === "/api/ai/tutor" && req.method === "POST") return aiTutor(req, res);
   if (p === "/api/ai/quiz" && req.method === "POST") return aiQuiz(req, res);
+  if (p === "/api/translate/caption" && req.method === "POST") return T.caption(req, res);
+  if (p === "/api/translate/document" && req.method === "POST") return T.documentText(req, res);
+  if (p === "/api/translate/tutor" && req.method === "POST") return T.tutor(req, res);
+  if (p === "/api/translate/status" && req.method === "GET") return T.status(req, res);
   if (p === "/api/signal/stream" && req.method === "GET") return openStream(req, res, url.searchParams);
   if (p === "/api/signal/send" && req.method === "POST") return relay(req, res);
   if (p.startsWith("/api/")) {

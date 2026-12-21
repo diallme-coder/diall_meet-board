@@ -15,8 +15,11 @@
 (function () {
   "use strict";
 
-  const APP_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-start", "doc-end", "doc-remove", "speak-request"];
-  const RELAY_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-remove"]; // never files
+  const APP_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-start", "doc-end", "doc-remove", "speak-request", "xlang", "caption"];
+  const RELAY_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-remove", "xlang", "caption"]; // never files
+  // Add-ons (Live Translation) listen for their own message types and for people joining or leaving.
+  const addons = { message: [], peer: [], left: [], joined: [] };
+  function emit(kind, a, b) { addons[kind].forEach(function (fn) { try { fn(a, b); } catch (e) { console.warn(e); } }); }
   let iceServers = []; // filled from /api/config in online mode
   const CHUNK = 16 * 1024;
   const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -633,6 +636,7 @@
             pc: null, pending: [], dc: null, queue: [], incoming: null, camStream: new MediaStream(), screenStream: new MediaStream(), tile: null,
             observer: false, fixedRole: false, canSpeak: false };
       peers.set(id, p);
+      setTimeout(function () { if (peers.get(id) === p) emit("peer", p); }, 800);
     }
     if (info) applyState(p, info);
     if (!p.tile && joined) p.tile = makeTile(p.id, false);
@@ -762,6 +766,7 @@
     if (p.pc) { try { p.pc.close(); } catch (e) {} }
     if (p.tile) p.tile.remove();
     peers.delete(id);
+    emit("left", p);
     if (presenterId === id) { presenterId = null; pickPresenter(); }
     renderPeople();
     systemChat(p.name + " left");
@@ -844,6 +849,11 @@
         break;
       }
       case "doc-remove": removeDoc(m.id, m.from); break;
+      case "xlang": case "caption": {
+        const p = peers.get(m.from);
+        if (p) emit("message", m, p);
+        break;
+      }
       case "speak-request": {
         const p = peers.get(m.from);
         if (!p || !p.observer || !access.host) return;
@@ -1025,7 +1035,7 @@
   // =====================================================================
   // Side panel
   // =====================================================================
-  const TABS = ["chat", "people", "files", "info"];
+  const TABS = ["chat", "people", "files", "translate", "info"];
   function openPanel(name) {
     $("side").hidden = false;
     TABS.forEach(function (t) {
@@ -1040,6 +1050,14 @@
   function togglePanel(name) { if (panelOpen(name)) $("side").hidden = true; else openPanel(name); }
   function paintUnread() { $("unread").hidden = unread === 0; $("unread").textContent = String(unread); }
 
+  // Escape closes the side panel and returns focus to the toolbar button for it.
+  $("side").addEventListener("keydown", function (e) {
+    if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+    const open = TABS.find(function (t) { return !$("panel-" + t).hidden; });
+    $("side").hidden = true;
+    const btn = $(open === "translate" ? "ctl-translate" : open === "files" ? "ctl-files" : "ctl-chat");
+    if (btn) { if (btn.hasAttribute("aria-pressed") && open === "translate") btn.setAttribute("aria-pressed", "false"); btn.focus(); }
+  });
   // Arrow-key navigation between tabs (WAI-ARIA tabs pattern).
   document.querySelector(".side-tabs").addEventListener("keydown", function (e) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
@@ -1263,6 +1281,7 @@
       });
     } else openP2P();
     announce("You joined meeting " + code);
+    emit("joined");
     $("ctl-mic").focus();
     presence("join");
     clearInterval(presenceTimer);
@@ -1444,6 +1463,29 @@
     } catch (err) { SSC.toast(err.message); }
     renderPeople();
   });
+
+  // A narrow interface for add-ons. Identity of a message's sender always comes from the connection.
+  window.SSCMeet = {
+    on: function (kind, fn) { if (addons[kind]) addons[kind].push(fn); },
+    sendAll: function (msg) { if (joined && msg && APP_TYPES.indexOf(msg.type) >= 0) sendAll(msg); },
+    sendTo: function (id, msg) { const p = peers.get(id); if (joined && p && msg && APP_TYPES.indexOf(msg.type) >= 0) sendTo(p, msg); },
+    peers: function () { return Array.from(peers.values()).map(function (p) { return { id: p.id, name: p.name, role: p.role, observer: !!p.observer }; }); },
+    peerName: function (id) { const p = peers.get(id); return p ? p.name : "Someone"; },
+    me: function () { return { id: myId, name: me.name, role: me.observer ? "Parent (observer)" : me.role, observer: me.observer, mic: me.mic, canSpeak: me.canSpeak }; },
+    room: function () { return code; },
+    joined: function () { return joined; },
+    access: function () { return access; },
+    micTrack: function () { return local.audio || null; },
+    docs: function () { return docs.map(function (d) { return { id: d.id, name: d.name, mime: d.mime, buffer: d.buffer || null, url: d.url }; }); },
+    // Volume of other people's original voices (0 to 1), for "mute original audio while listening to translations".
+    setOriginalVolume: function (v) {
+      document.querySelectorAll('#room .tile video:not(.mirror), #room audio').forEach(function (el) { el.volume = Math.max(0, Math.min(1, v)); });
+    },
+    systemChat: function (t) { systemChat(String(t).slice(0, 300)); },
+    togglePanel: function (name) { if (TABS.indexOf(name) >= 0) togglePanel(name); },
+    openPanel: function (name) { if (TABS.indexOf(name) >= 0) openPanel(name); },
+    announce: function (t) { announce(String(t).slice(0, 300)); }
+  };
 
   refreshLocalUI();
   modeReady.then(checkAccess);

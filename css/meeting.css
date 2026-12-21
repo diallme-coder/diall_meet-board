@@ -193,3 +193,70 @@ body.is-observer #board { pointer-events: none; } body.is-observer .board-toolba
 .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; vertical-align: -2px; margin-right: 6px; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-right-color: currentColor; opacity: .6; } }
+
+/* ---------- Live Translation ---------- */
+.stage { position: relative; }
+.side-tabs [role="tab"] { padding: 12px 2px; font-size: .82rem; }
+.xl-notice { background: #e6f4ff; color: #0b3a66; border-radius: 12px; padding: 6px 12px; font-size: .84rem; font-weight: 600; max-width: 60ch; }
+.xl-captions {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(92%, 900px); z-index: 5;
+  pointer-events: none; display: flex; flex-direction: column; gap: 6px;
+}
+.xl-captions[hidden] { display: none; }
+.xl-lines { display: flex; flex-direction: column; gap: 6px; }
+.xl-row { background: rgba(8, 14, 28, .88); color: #fff; border-radius: 10px; padding: 8px 14px; pointer-events: auto; }
+.xl-who { font-size: .78em; font-weight: 700; color: #9fd3ff; margin-bottom: 2px; }
+.xl-line { margin: 0; line-height: 1.4; }
+.xl-line + .xl-line { margin-top: 2px; }
+.xl-text { display: block; }
+.xl-interim .xl-text { color: #d6dfee; font-style: italic; }
+.xl-note { display: block; font-size: .75em; color: #ffd98a; font-weight: 600; }
+.xl-unavailable .xl-note::before { content: "⚠ "; }
+.xl-orig { display: block; font-size: .78em; color: #c7d2e4; }
+.xl-captions[data-size="s"] { font-size: .9rem; }
+.xl-captions[data-size="m"] { font-size: 1.1rem; }
+.xl-captions[data-size="l"] { font-size: 1.4rem; }
+.xl-captions[data-size="xl"] { font-size: 1.8rem; }
+@media (max-width: 620px) { .xl-captions { width: 96%; bottom: 8px; } .xl-captions[data-size="xl"] { font-size: 1.4rem; } }
+
+.panel-translate .xl-field { display: flex; flex-direction: column; gap: 4px; margin: 10px 0; }
+.panel-translate .xl-field label { font-weight: 600; font-size: .9rem; }
+.panel-translate .xl-field .hint { margin: 0; }
+.panel-translate .input { width: 100%; max-width: 100%; }
+.xl-modes { border: 1px solid var(--gray-200); border-radius: 10px; padding: 8px 12px; margin: 10px 0; }
+.xl-modes legend { font-weight: 600; font-size: .9rem; padding: 0 4px; }
+.xl-radio, .xl-check { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; font-size: .9rem; cursor: pointer; }
+.xl-radio input, .xl-check input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.xl-section { border-top: 1px solid var(--gray-200); margin-top: 14px; padding-top: 10px; }
+.h-sub { font-size: .95rem; margin: 0 0 6px; }
+.xl-section .btn { margin: 4px 6px 4px 0; }
+.xl-avail { margin-top: 12px; font-size: .86rem; }
+.xl-avail summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+.xl-table { border-collapse: collapse; width: 100%; font-size: .8rem; }
+.xl-table th, .xl-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--gray-100); vertical-align: top; }
+.xl-history, .xl-words, .xl-items { list-style: none; margin: 0; padding: 0; }
+.xl-hist { padding: 8px 0; border-bottom: 1px solid var(--gray-100); }
+.xl-hist-who { display: block; font-size: .78rem; font-weight: 700; color: var(--gray-500); }
+.xl-hist-text { display: block; overflow-wrap: anywhere; }
+.xl-hist-acts { display: flex; flex-wrap: wrap; gap: 2px; }
+.xl-hist-acts .btn { margin: 2px 4px 0 0; }
+.xl-words li, .xl-items li { padding: 6px 0; border-bottom: 1px solid var(--gray-100); overflow-wrap: anywhere; }
+.xl-doc-result { white-space: pre-wrap; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 8px; padding: 10px; max-height: 260px; overflow-y: auto; margin: 8px 0; overflow-wrap: anywhere; }
+.xl-tutor-out, .xl-practice { margin-top: 8px; }
+.xl-demo-flag { font-weight: 600; }
+.confirm-dialog { border: 0; border-radius: 14px; padding: 20px; max-width: min(440px, calc(100vw - 24px)); box-shadow: var(--shadow); }
+.confirm-dialog::backdrop { background: rgba(8, 14, 28, .5); }
+.confirm-dialog .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.side-tablist { display: flex; flex: 1; min-width: 0; }
+/* Phones: the toolbar is a tidy grid pinned to the bottom, the room grows instead of overlapping,
+   and the side panel opens full-screen (close with × or Escape). */
+@media (max-width: 620px) {
+  .room { height: auto; min-height: calc(100vh - 64px); }
+  .room-body { min-height: 60vh; }
+  .controls { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 8px; position: sticky; bottom: 0; z-index: 30; }
+  .ctl { min-width: 0; min-height: 52px; padding: 6px 2px; font-size: .66rem; }
+  .ctl span { overflow-wrap: anywhere; text-align: center; }
+  .side { position: fixed; top: 0; left: 0; right: 0; bottom: 128px; width: 100%; z-index: 40; }
+  .controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; }
+  .room { padding-bottom: 128px; }
+}

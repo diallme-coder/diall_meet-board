@@ -289,3 +289,10 @@ html[data-theme="light"] .app-body {
 @media (prefers-reduced-motion: reduce) {
   .app-body *, .app-body *::before, .app-body *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- Live Translation settings ---------- */
+.app-body .choice-group { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 12px 0 0; min-width: 0; }
+.app-body .choice-group legend { font-weight: 600; padding: 0 4px; color: var(--fg); }
+.app-body .checks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px 14px; }
+.app-body .checks-grid .check-row { display: flex; gap: 8px; align-items: center; border: 0; padding: 4px 0; }
+.app-body .checks-grid input { width: 18px; height: 18px; }

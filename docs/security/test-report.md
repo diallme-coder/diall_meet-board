@@ -31,3 +31,10 @@ Direct Supabase sign-in bypasses lockouts; audit log is tamper-evident not tampe
 * Role tests pass; server tests 30/30 pass.
 * Findings, fixes and the manual checklist: `docs/accessibility.md`. The manual screen-reader and 400% zoom
   checks have NOT been done yet.
+
+## Live Translation — December 21, 2026
+* Server 14/14, database 35/35 (rolled back), browser three-person meeting 38/38, settings 6/6. Details and what is
+  not yet measured: `docs/live-translation.md`.
+* Supabase security advisor: no new anonymous-callable functions and no tables without access rules.
+* Found and fixed while testing: the browser's speech-language check crashed the test browser when called on page
+  load; it now runs only when someone opens Translate.

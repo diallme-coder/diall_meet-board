@@ -87,6 +87,7 @@
           <span class="conn conn-ok" id="conn-status" role="status">Online</span>
         </div>
         <div class="observer-banner" id="observer-banner" role="status" hidden></div>
+        <div class="xl-notice" id="xl-notice" role="status" hidden></div>
         <div class="view-switch" role="group" aria-label="Main stage view">
           <button type="button" class="view-btn" data-view="grid" aria-pressed="true">Gallery</button>
           <button type="button" class="view-btn" data-view="screen" aria-pressed="false" disabled>Screen</button>
@@ -141,15 +142,21 @@
           </div>
 
           <div class="tiles" id="tiles" aria-label="Participants video"></div>
+          <div class="xl-captions" id="xl-captions" role="region" aria-label="Live subtitles" hidden>
+            <div class="xl-lines" id="xl-lines"></div>
+          </div>
         </div>
 
         <!-- Side panel -->
         <aside class="side" id="side" hidden aria-label="Meeting panel">
-          <div class="side-tabs" role="tablist" aria-label="Panels">
+          <div class="side-tabs">
+            <div class="side-tablist" role="tablist" aria-label="Panels">
             <button role="tab" type="button" id="tab-chat" aria-controls="panel-chat" aria-selected="true">Chat</button>
             <button role="tab" type="button" id="tab-people" aria-controls="panel-people" aria-selected="false" tabindex="-1">People <span id="people-count">1</span></button>
             <button role="tab" type="button" id="tab-files" aria-controls="panel-files" aria-selected="false" tabindex="-1">Files</button>
+            <button role="tab" type="button" id="tab-translate" aria-controls="panel-translate" aria-selected="false" tabindex="-1">Translate</button>
             <button role="tab" type="button" id="tab-info" aria-controls="panel-info" aria-selected="false" tabindex="-1">Info</button>
+            </div>
             <button type="button" class="side-close" id="side-close" aria-label="Close panel">&times;</button>
           </div>
 
@@ -176,6 +183,10 @@
             <ul class="files" id="file-list"></ul>
           </div>
 
+          <div role="tabpanel" id="panel-translate" aria-labelledby="tab-translate" class="panel panel-translate" hidden>
+            <p class="hint">Loading translation settings…</p>
+          </div>
+
           <div role="tabpanel" id="panel-info" aria-labelledby="tab-info" class="panel" hidden>
             <h2 class="h-panel">What works in this meeting</h2>
             <ul class="status-list">
@@ -188,7 +199,7 @@
               <li><span class="badge badge-live">Works now</span> If a network blocks the direct connection, chat and the whiteboard pass through the meeting server (never stored)</li>
               <li><span class="badge badge-backend">Setup</span> Video on strict networks (phone data, school or office Wi-Fi) needs a relay (TURN) service, configured on the server</li>
               <li><span class="badge badge-backend">Needs backend</span> Recording and cloud storage</li>
-              <li><span class="badge badge-backend">Needs backend</span> Live captions and transcripts</li>
+              <li><span class="badge badge-live">Works now</span> Live translated subtitles and translated audio (open Translate). Needs a supported browser and a signed-in account</li>
               <li><span class="badge badge-backend">Needs backend</span> Waiting room and host controls</li>
             </ul>
           </div>
@@ -201,6 +212,7 @@
         <button class="ctl" type="button" id="ctl-share" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-screen"/></svg><span>Share screen</span></button>
         <button class="ctl" type="button" id="ctl-board" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-board"/></svg><span>Whiteboard</span></button>
         <button class="ctl" type="button" id="ctl-files"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Files</span></button>
+        <button class="ctl" type="button" id="ctl-translate" aria-controls="side" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.6 2.8 3.9 5.8 3.9 9s-1.3 6.2-3.9 9c-2.6-2.8-3.9-5.8-3.9-9S9.4 5.8 12 3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Translate</span></button>
         <button class="ctl" type="button" id="ctl-chat"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span><span class="unread" id="unread" hidden>0</span></button>
         <button class="ctl" type="button" id="ctl-hand" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-hand"/></svg><span>Raise hand</span></button>
         <button class="ctl ctl-backend" type="button" id="ctl-record" aria-disabled="true" aria-describedby="record-desc"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-rec"/></svg><span>Record</span></button>
@@ -244,5 +256,7 @@
   <script src="js/supa.js"></script>
   <script src="js/whiteboard.js"></script>
   <script src="js/meeting.js"></script>
+  <script src="js/quiz-import.js"></script>
+  <script src="js/translate.js"></script>
 </body>
 </html>
