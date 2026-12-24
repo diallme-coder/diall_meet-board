@@ -1484,7 +1484,24 @@
     systemChat: function (t) { systemChat(String(t).slice(0, 300)); },
     togglePanel: function (name) { if (TABS.indexOf(name) >= 0) togglePanel(name); },
     openPanel: function (name) { if (TABS.indexOf(name) >= 0) openPanel(name); },
-    announce: function (t) { announce(String(t).slice(0, 300)); }
+    announce: function (t) { announce(String(t).slice(0, 300)); },
+    isHost: function () { return !!access.host; },
+    // Teaching Studio: the host shares a prepared file (PDF, image or text) exactly like "Share a file".
+    shareFile: function (name, mime, buffer) {
+      if (!joined || !access.host || blocked("files", "File sharing")) return false;
+      if (!ALLOWED_MIME[mime] || !(buffer instanceof ArrayBuffer) || buffer.byteLength > MAX_FILE_BYTES) { SSC.toast("Only PDF, image and text files up to 10 MB can be shared in a meeting."); return false; }
+      const doc = addDoc({ id: newDocId(), name: String(name || "file").slice(0, 120), mime: mime, size: buffer.byteLength, buffer: buffer, by: myId, byName: me.name });
+      peers.forEach(function (p) { if (LK.room || (p.dc && p.dc.readyState === "open")) queueDoc(p, doc); });
+      openDoc(doc.id); announce("You shared " + doc.name);
+      return true;
+    },
+    // The host loads a saved board: it replaces the shared whiteboard for everyone.
+    loadBoard: function (strokes) {
+      if (!joined || !access.host || !Array.isArray(strokes)) return false;
+      board.clear(); sendAll({ type: "board-clear" });
+      strokes.filter(Whiteboard.validStroke).slice(0, 5000).forEach(function (s) { const c = Object.assign({}, s, { by: myId }); board.addRemote(c); sendAll({ type: "stroke", stroke: c }); });
+      setView("board"); return true;
+    }
   };
 
   refreshLocalUI();

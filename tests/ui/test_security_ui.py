@@ -98,7 +98,7 @@ async def open2(br, persona, errs, calls, width=1280, onboarding=None):
     await ctx.add_init_script(AUTO_CONFIRM)
     if os.environ.get("THEME"): await ctx.add_init_script("localStorage.setItem('ssc.theme', %s)" % json.dumps(os.environ["THEME"]))
     pg = await ctx.new_page()
-    pg.on("pageerror", lambda e: errs.append(persona + ": " + str(e)))
+    pg.on("pageerror", lambda e: errs.append(persona + ": " + str(e) + " " + str(e.stack)[:400]))
     pg.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
     inner = handler_for(persona, calls)
     async def prof_wrap(route):

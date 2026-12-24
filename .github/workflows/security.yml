@@ -47,6 +47,8 @@ jobs:
         run: cd tests/ui && AXE_PATH=/tmp/axe/node_modules/axe-core/axe.min.js QA_OUT=/tmp/ python test_translation.py
       - name: Live Translation settings
         run: cd tests/ui && QA_OUT=/tmp/ python test_translation_settings.py
+      - name: Teaching Studio (tutor, student, parent)
+        run: cd tests/ui && AXE_PATH=/tmp/axe/node_modules/axe-core/axe.min.js QA_OUT=/tmp/ python test_studio.py
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: ui-screenshots, path: /tmp/*.png, if-no-files-found: ignore }

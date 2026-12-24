@@ -836,7 +836,7 @@
     ["Which planet is closest to the sun?", "Multiple choice", "Venus", "Earth", "Mercury", "Mars", "C", "2", ""]];
 
   const api = { LIMITS: LIMITS, EMPH: EMPH, readFile: async function (f) { return trim(await readFile(f)); }, parseText: function (t) { return trim(parseText(t)); }, parseTable: function (r) { return trim(parseTable(r)); },
-    check: check, resolveAnswer: resolveAnswer, docxText: docxText, pdfText: pdfText, xlsxRows: xlsxRows, csvRows: csvRows, docxXmlToText: docxXmlToText, kindOf: kindOf, TEMPLATE: TEMPLATE };
+    check: check, resolveAnswer: resolveAnswer, docxText: docxText, pdfText: pdfText, unzip: unzip, xlsxRows: xlsxRows, csvRows: csvRows, docxXmlToText: docxXmlToText, kindOf: kindOf, TEMPLATE: TEMPLATE };
   if (typeof module === "object" && module.exports) module.exports = api;
   else { root.SSCImport = api; root.SSCDocText = { docx: function (b) { return docxText(b, false); } }; }
 })(typeof window !== "undefined" ? window : globalThis);
