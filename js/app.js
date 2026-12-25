@@ -31,8 +31,8 @@
     student_kid: [["home", "My day"], ["lessons", "My lessons"], ["learn", "Lesson materials"], ["circles", "My groups"], ["assignments", "My work"], ["quizzes", "My quizzes"], ["grades", "My grades"], ["homework", "Homework"], ["ai", "Homework helper"], ["progress", "My progress"], ["family", "My parents"]],
     parent: [["home", "Overview"], ["calendar", "Calendar"], ["children", "My children"], ["circles", "Study Circles"], ["learn", "Lesson materials"], ["messages", "Messages"], ["progress", "Progress"], ["grades", "Grades"], ["payments", "Payments"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
     tutor: [["home", "Overview"], ["calendar", "Calendar"], ["studio", "Teaching Studio"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["quizzes", "Quiz center"], ["bank", "Question bank"], ["gradebook", "Gradebook"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["messages", "Circle messages"], ["payments", "Invoices & payments"], ["announcements", "Announcements"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
-    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["security", "Security Center"], ["audit", "Audit log"]],
-    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["subscriptions", "Plans & subscriptions"], ["security", "Security Center"], ["settings", "Platform settings"], ["audit", "Audit log"]],
+    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["billing", "Billing support"], ["security", "Security Center"], ["audit", "Audit log"]],
+    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["billing", "Billing & pricing"], ["subscriptions", "Plans & subscriptions"], ["security", "Security Center"], ["settings", "Platform settings"], ["audit", "Audit log"]],
     applicant: [["home", "Application status"]],
     none: [["home", "Overview"], ["apply", "Become a professional"]]
   };
@@ -86,7 +86,7 @@
     }
     // Admins see only the tools in their assigned scopes (when scopes are switched on).
     if (role === "admin" && state.sec && state.sec.scopes_enforced) {
-      const need = { users: "users", approvals: "users", support: "support", reports: "reports", operations: "reports", security: "security", audit: "security" };
+      const need = { users: "users", approvals: "users", support: "support", billing: "support", reports: "reports", operations: "reports", security: "security", audit: "security" };
       return MENUS.admin.filter(function (m) { return !need[m[0]] || (state.sec.admin_scopes || []).indexOf(need[m[0]]) >= 0; });
     }
     return MENUS[role];
@@ -338,6 +338,7 @@
     reports: '<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',
     operations: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
     subscriptions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    billing: '<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/>',
     security: '<path d="M12 3 20 6v6c0 4.5-3.4 7.9-8 9-4.6-1.1-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2.5 12h3M18.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
     audit: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
@@ -2095,10 +2096,10 @@
     const due = rows.filter(function (i) { return i.status === "due"; });
     const total = due.reduce(function (a, i) { return a + i.amount_cents; }, 0);
     return head("Payments", state.role === "parent" ? "Invoices from your children's professionals." : "Invoices from your professionals.") +
-      '<div class="notice notice-info mb-20">💳 <span>Pay your professional directly, in the way you agree with them (for example cash or bank transfer). Then press “I\'ve paid” and they confirm it. Card payments inside SmartShare aren\'t available yet.</span></div>' +
+      '<div class="notice notice-info mb-20">💳 <span>Pay your professional\'s invoices directly, in the way you agree with them (for example cash or bank transfer). Then press “I\'ve paid” and they confirm it.' + (state.role === "parent" ? " Your SmartShare family plan is paid separately, below." : "") + "</span></div>" +
       '<div class="grid grid-2 mb-20">' + stat(money(total, s.currency), "To pay") + stat(due.length, "Invoices waiting") + "</div>" +
       '<div class="stack">' + card("Invoices", rows.length ? rows.map(function (i) { return invoiceItem(i, false); }).join("") : empty("No invoices yet.")) +
-      planSection(sub[0]) + "</div>";
+      (state.role === "parent" && window.SSCBilling ? await window.SSCBilling.parentSection() : planSection(sub[0])) + "</div>";
   }
   sections["parent.payments"] = payerPayments;
   sections["student.payments"] = payerPayments;
@@ -2234,16 +2235,16 @@
   // ---------------- Plans & subscriptions (super admin) ----------------
   sections["super_admin.subscriptions"] = staffGuard(async function () {
     const s = settings();
-    const subs = await DB.rpc("admin_subscriptions", {});
-    const planName = {}; (s.plans || []).forEach(function (p) { planName[p.id] = p.name; });
-    return head("Plans & subscriptions", "Give people a plan by hand. Online card payments need a payment provider, which isn't set up yet.") + '<div class="stack">' +
+    const [subs, fam] = await Promise.all([DB.rpc("admin_subscriptions", {}), DB.select("billing_plans", "select=id,name,monthly_cents&monthly_cents=gt.0&order=sort").catch(function () { return []; })]);
+    const planName = {}; (s.plans || []).concat(fam).forEach(function (p) { planName[p.id] = p.name; });
+    return head("Plans & subscriptions", "Give people a plan by hand (for example paid by bank transfer). Family plans paid by card are managed by Stripe: see Billing & pricing.") + '<div class="stack">' +
       '<div class="grid grid-3">' + (s.plans || []).map(function (p) {
         return '<section class="card plan"><h2 class="h3">' + esc(p.name) + '</h2><div class="plan-price">' + esc(p.price_cents ? money(p.price_cents, s.currency) : "Free") + (p.price_cents ? '<span class="hint"> / ' + esc(p.interval) + "</span>" : "") + "</div>" +
           '<ul class="plain-list">' + (p.features || []).map(function (f) { return "<li>" + esc(f) + "</li>"; }).join("") + "</ul></section>";
       }).join("") + "</div>" +
       card("Set someone's plan", '<form data-form="subscription" class="form-grid">' +
         '<div class="field"><label for="sb-email">User\'s email</label><input class="input" id="sb-email" name="email" type="email" required></div>' +
-        '<div class="field"><label for="sb-plan">Plan</label><select class="input" id="sb-plan" name="plan"><option value="">No plan (remove)</option>' + (s.plans || []).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field"><label for="sb-plan">Plan</label><select class="input" id="sb-plan" name="plan"><option value="">No plan (remove)</option>' + (s.plans || []).concat(fam).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + "</option>"; }).join("") + "</select></div>" +
         '<div class="field"><label for="sb-status">Status</label><select class="input" id="sb-status" name="status"><option value="active">Active</option><option value="trial">Trial</option><option value="cancelled">Cancelled</option></select></div>' +
         '<div class="field"><label for="sb-seats">Children covered (family plans)</label><input class="input" id="sb-seats" name="seats" type="number" min="1" max="20"></div>' +
         '<div class="field"><label for="sb-renew">Renews on (optional)</label><input class="input" id="sb-renew" name="renews_on" type="date"></div>' +

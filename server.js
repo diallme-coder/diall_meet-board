@@ -31,6 +31,7 @@
  *   IP_HASH_SALT       Salt for hashing IP addresses (IPs are never stored in clear).
  *   ALLOWED_ORIGINS    Comma-separated site origins allowed to call the API from a browser.
  *   PUBLIC_API_ORIGIN  This server's public https origin, for direct file uploads from the site.
+ *   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET  Family plan card payments (lib/billing.js). PUBLIC_SITE_URL: site address for Stripe return links.
  *   CLAMD_HOST / CLAMD_PORT  ClamAV daemon for scanning uploads (the Docker image runs one on 127.0.0.1:3310).
  *   REQUIRE_FILE_SCAN  1 = refuse uploads when no scanner is configured.
  *
@@ -484,6 +485,7 @@ function aiTutor(req, res) {
       const msg = reason === "limit" ? "You've used today's " + (gate.limit || "") + " AI questions. Try again tomorrow, or ask your professional."
         : reason === "parent" ? "Your parent has turned off the AI tutor for your account."
         : reason === "off" ? "The AI tutor is turned off on this platform right now."
+        : reason === "plan" ? "Your family plan doesn't include the AI Tutor. A parent can turn it on with Family Premium in Payments."
         : "Sign in to use the AI tutor.";
       return json(res, reason === "signin" ? 401 : 403, { error: msg, reason: reason || "denied" });
     }
@@ -618,6 +620,7 @@ function aiQuiz(req, res) {
 const R = require("./lib/routes")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, headers: SECURITY_HEADERS, aiState: () => aiStatus });
 const STUDIO = require("./lib/studio")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, AI_KEY, AI_MODEL });
 const TEACH = require("./lib/teach")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, AI_KEY, AI_MODEL });
+const BILLING = require("./lib/billing")({ json, readBody });
 const T = require("./lib/translate")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, AI_KEY, AI_MODEL, aiState: () => aiStatus });
 const PUBLIC_API_ORIGIN = (process.env.PUBLIC_API_ORIGIN || "").replace(/\/$/, "");
 
@@ -651,7 +654,7 @@ const server = http.createServer((req, res) => {
       }
     }
     // Called straight from the site (not through the Vercel rewrite), so they need CORS.
-    if (p === "/api/files/upload" || p.startsWith("/api/auth/") || p.startsWith("/api/passkeys/")) {
+    if (p === "/api/files/upload" || p.startsWith("/api/auth/") || p.startsWith("/api/passkeys/") || (p.startsWith("/api/billing/") && p !== "/api/billing/webhook")) {
       const ok = cors(req, res);
       if (req.method === "OPTIONS") { res.writeHead(ok ? 204 : 403); return res.end(); }
     }
@@ -701,6 +704,14 @@ const server = http.createServer((req, res) => {
   if (p === "/api/studio/ai-lesson" && req.method === "POST") return STUDIO.aiLesson(req, res);
   if (p === "/api/studio/translate" && req.method === "POST") return STUDIO.translate(req, res);
   if (p === "/api/teach/ai" && req.method === "POST") return TEACH.ai(req, res);
+  if (p === "/api/billing/config" && req.method === "GET") return BILLING.config(req, res);
+  if (p === "/api/billing/checkout" && req.method === "POST") return BILLING.checkout(req, res);
+  if (p === "/api/billing/change" && req.method === "POST") return BILLING.change(req, res);
+  if (p === "/api/billing/change/cancel" && req.method === "POST") return BILLING.cancelChange(req, res);
+  if (p === "/api/billing/cancel" && req.method === "POST") return BILLING.cancel(req, res);
+  if (p === "/api/billing/portal" && req.method === "POST") return BILLING.portal(req, res);
+  if (p === "/api/billing/admin/sync" && req.method === "POST") return BILLING.adminSync(req, res);
+  if (p === "/api/billing/webhook" && req.method === "POST") return BILLING.webhook(req, res);
   if (p === "/api/signal/stream" && req.method === "GET") return openStream(req, res, url.searchParams);
   if (p === "/api/signal/send" && req.method === "POST") return relay(req, res);
   if (p.startsWith("/api/")) {

@@ -131,3 +131,11 @@ test("meeting identity: tickets are single-use", async () => {
   await assert.rejects(openStream(room, "d4d4d4d4d4d4d4d4", t.ticket), /403/);
   s.close();
 });
+
+test("family billing stays off until Stripe is set up on the server", async () => {
+  assert.deepEqual(await (await fetch(BASE + "/api/billing/config")).json(), { enabled: false });
+  const r = await post("/api/billing/checkout", { plan: "family_basic", interval: "month" }, tok("parent"));
+  assert.equal(r.status, 503);
+  assert.equal((await r.json()).reason, "not_configured");
+  assert.equal((await fetch(BASE + "/api/billing/webhook", { method: "POST", body: "{}" })).status, 503, "webhooks are refused, not half-processed");
+});

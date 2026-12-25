@@ -515,6 +515,7 @@
     const next = encodeURIComponent("meeting.html?room=" + code);
     let text = "", html = "";
     if (access.status === "signin") html = 'This is a private meeting. <a href="auth.html?next=' + next + '">Sign in</a> with an invited account to join.';
+    else if (access.status === "denied" && watching && access.reason === "plan") html = 'Watch Live is part of the Family Basic and Family Premium plans, for the children your plan covers. <a href="app.html#parent/payments">See plans</a>';
     else if (access.status === "denied" && watching) text = "Watch Live is only for verified parents of a student in this lesson or Study Circle.";
     else if (access.status === "signin" && watching) html = 'Sign in with your parent account to watch. <a href="auth.html?next=' + next + '">Sign in</a>';
     else if (access.status === "waiting") html = '<span class="spinner" aria-hidden="true"></span> Waiting for the host to let you in. Keep this page open; it updates by itself.';

@@ -2,8 +2,10 @@ import os as _os
 OUT = _os.environ.get("QA_OUT", "/tmp/") 
 import os
 """Dashboard check for the five roles with a fake session and mocked Supabase responses."""
-import asyncio, base64, json, time
+import asyncio, base64, json, time, sys
 from playwright.async_api import async_playwright
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures"))
+from billing import overview as billing_overview, PLANS as BILLING_PLANS
 
 B = "http://localhost:8080/"
 SUPA = "https://jictreknoeqqfnzwzpvy.supabase.co"
@@ -173,6 +175,8 @@ def handler_for(persona, calls):
             data = [{"attempt_id": "a0", "quiz_id": "q0", "title": "Warm-up", "subject": "Math", "tutor": "Grace Okafor", "attempt_no": 1, "submitted_at": "2026-12-10T10:00:00Z", "percent": 85, "passed": True, "pass_percent": 60},
                     {"attempt_id": "a5", "quiz_id": "q5", "title": "Cells", "subject": "Science", "tutor": "Ken Sato", "attempt_no": 1, "submitted_at": "2026-12-15T10:00:00Z", "percent": 58, "passed": False, "pass_percent": 60},
                     {"attempt_id": "a6", "quiz_id": "q6", "title": "Fractions 2", "subject": "Math", "tutor": "Grace Okafor", "attempt_no": 1, "submitted_at": "2026-12-18T10:00:00Z", "percent": 92, "passed": True, "pass_percent": 60}]
+        elif path == "/rest/v1/rpc/billing_overview":
+            data = billing_overview(P.get("billing", "free"))
         elif path == "/rest/v1/rpc/family_privacy":
             if persona == "parent":
                 data = [{"id": ME, "full_name": P["name"], "relation": "self", "age_band": "adult", "grade_level": None, "needs_consent": False, "consented": False, "consented_at": None, "consent_version": None, "allow_ai": True, "allow_chat": True},
@@ -383,12 +387,10 @@ async def stage6(br, errs):
     await pg.select_option("#cl-level", "middle"); await pg.click("form[data-form=child-level] button"); await pg.wait_for_timeout(400)
     print("  child level sent:", [c[1] for c in calls if c[0].endswith("set_grade_level")])
     await pg.goto(B + "app.html#parent/payments"); await pg.wait_for_timeout(700)
-    print("  family plan price default:", await pg.inner_text("[data-plan-price=family]"))
-    await pg.select_option("[data-plan-count=family]", "4"); await pg.wait_for_timeout(100)
-    print("  4 children price:", await pg.inner_text("[data-plan-price=family]"))
+    print("  family plans:", await pg.locator("#bill-plans .plan-card").count(), "| status:", (await pg.inner_text(".bill-status")).replace("\n", " ")[:80])
     await pg.screenshot(path=OUT + "s6_family_plans.png", full_page=True)
-    await pg.click("[data-action=request-plan][data-plan=family]"); await pg.wait_for_timeout(500)
-    print("  family request sent:", [c[1] for c in calls if c[0].endswith("request_plan")])
+    await pg.click("[data-action=bill-choose][data-plan=family_basic]"); await pg.wait_for_timeout(500)
+    print("  family request sent (no card payments in this test):", [c[1] for c in calls if c[0].endswith("billing_request")])
     await pg.context.close()
 
     calls = []; pg = await open_as(br, "super", errs, calls)
