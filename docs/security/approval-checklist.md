@@ -26,3 +26,6 @@ Nothing reaches the live site until a **Super Admin** signs off here. The work i
 Approved by (Super Admin): Mahmoud Diallo, in chat   Date: 2026-12-21
 Go-live done: URLs switched to smartshare-classroom, live server ALLOWED_ORIGINS / PUBLIC_API_ORIGIN / NODE_VERSION set, merged to main.
 Still open from "Before approval": hand tests per role, EICAR upload test, passkey on production, penetration test, legal review of consent wording; the four security secrets and ANTHROPIC_API_KEY on the live server.
+
+Teaching Studio and Live PDF Teaching: approved by (Super Admin) Mahmoud Diallo, in chat, 2026-12-25 ("Make it live").
+Go-live done: URLs switched back to smartshare-classroom, merged to main, deployed to Vercel production and the live Render server.

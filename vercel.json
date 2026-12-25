@@ -7,7 +7,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://smartshare-secure.onrender.com/api/:path*"
+      "destination": "https://smartshare-classroom.onrender.com/api/:path*"
     }
   ],
   "headers": [
@@ -16,7 +16,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://jictreknoeqqfnzwzpvy.supabase.co https://smartshare-secure.onrender.com wss://*.livekit.cloud https://*.livekit.cloud; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /api/security/csp"
+          "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://jictreknoeqqfnzwzpvy.supabase.co https://smartshare-classroom.onrender.com wss://*.livekit.cloud https://*.livekit.cloud; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-uri /api/security/csp"
         },
         {
           "key": "X-Content-Type-Options",
