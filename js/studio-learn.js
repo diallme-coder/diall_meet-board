@@ -10,6 +10,7 @@
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const LANG = { en: "English", fr: "Français", es: "Español", ar: "العربية", pt: "Português", zh: "中文", de: "Deutsch", it: "Italiano", ru: "Русский", hi: "हिन्दी" };
   const subId = function () { const s = decodeURIComponent(st.sub || ""); return UUID.test(s) ? s : null; };
+  const notesSub = function () { const s = decodeURIComponent(st.sub || ""); return /^n-/.test(s) && UUID.test(s.slice(2)) ? s.slice(2) : null; };
   async function load(res) {
     const url = await ST.signedUrl("materials", res.path, 120);
     const r = await fetch(url, { credentials: "omit" });
@@ -40,11 +41,18 @@
     }).join("") + "</ul>";
   }
   async function section(parent) {
-    const id = subId();
+    const id = subId(), nid = notesSub();
     if (id) return '<div id="learn-view" data-id="' + esc(id) + '"><p class="hint" role="status">Loading the lesson…</p></div>';
-    const rows = await DB.rpc("studio_my_lessons", {});
+    if (nid) return '<div id="notes-view" data-id="' + esc(nid) + '"><p class="hint" role="status">Loading the notes…</p></div>';
+    const [rows, notes] = await Promise.all([DB.rpc("studio_my_lessons", {}), DB.rpc("teach_my_notes", {}).catch(function () { return []; })]);
     const mine = parent ? rows.filter(function (r) { return r.child_id; }) : rows.filter(function (r) { return !r.child_id; });
-    return APP.head("Lesson materials", parent ? "Lessons your children's tutors have shared with them, and how they're doing." : "Lessons your tutors have shared with you.") + listHtml(mine, parent);
+    const myNotes = parent ? notes.filter(function (r) { return r.child_id; }) : notes.filter(function (r) { return !r.child_id; });
+    return APP.head("Lesson materials", parent ? "Lessons your children's tutors have shared with them, and how they're doing." : "Lessons your tutors have shared with you.") + listHtml(mine, parent) +
+      (myNotes.length ? '<h2 class="h4 mt-20">Teaching notes</h2><ul class="learn-list">' + myNotes.map(function (n) {
+        return '<li class="learn-item"><a class="learn-link" href="#' + st.role + "/learn/n-" + esc(n.id) + '"><span class="learn-title" dir="auto">📝 ' + esc(n.title) + "</span>" +
+          '<span class="learn-meta">' + esc([n.file_name, n.tutor ? "from " + n.tutor : "", n.circle].filter(Boolean).join(" · ")) + "</span></a>" +
+          '<span class="learn-state">' + (parent && n.child ? '<span class="child-chip">' + esc(n.child) + "</span> " : "") + '<span class="hint">' + esc(n.pages) + " annotated pages · " + esc(n.boards) + " blackboards · " + esc(fmt(n.shared_at)) + "</span></span></li>";
+      }).join("") + "</ul>" : "");
   }
   S["student.learn"] = function () { return section(false); };
   S["parent.learn"] = function () { return section(true); };
@@ -52,12 +60,23 @@
   // ---------------------------------------------------------------- viewer
   APP.hooks.afterRender.push(function (view, s) {
     if (s.section !== "learn" || (s.role !== "student" && s.role !== "parent")) return;
+    const nv = view.querySelector("#notes-view");
+    if (nv) { notesViewer(nv, nv.dataset.id).catch(function (e) { nv.innerHTML = APP.head("Teaching notes") + '<div class="notice notice-error" role="alert"><div>' + esc(e.message || "These notes aren't available.") + '</div></div><p><a href="#' + s.role + '/learn">← All lesson materials</a></p>'; }); return; }
     const box = view.querySelector("#learn-view"); if (!box) return;
     viewer(box, box.dataset.id, s.role === "parent").catch(function (e) {
       box.innerHTML = APP.head("Lesson materials") + '<div class="notice notice-error" role="alert"><div><strong>This lesson isn\'t available.</strong> ' + esc(e.message || "") +
         '</div></div><p><a href="#' + s.role + '/learn">← All lesson materials</a></p>';
     });
   });
+  // Shared teaching notes: the PDF with the tutor's annotations, and the blackboards, read-only.
+  async function notesViewer(box, id) {
+    const n = (await DB.select("teach_notes", "select=id,title,file_path,file_name,pages,boards,contributors,shared_at&id=eq." + id))[0];
+    if (!n) throw new Error("These notes aren't shared with you, or they were removed.");
+    box.innerHTML = '<p><a href="#' + st.role + '/learn">← All lesson materials</a></p><h1 class="h3" id="nv-h" tabindex="-1" dir="auto"></h1><p class="hint">' + esc(n.file_name ? n.file_name + " · " : "") + "Shared " + esc(fmt(n.shared_at)) + '</p><div class="nv-board"></div>';
+    box.querySelector("#nv-h").textContent = n.title; box.querySelector("#nv-h").focus();
+    window.TeachBoard.create(box.querySelector(".nv-board"), { loadPdf: n.file_path ? function () { return load({ path: n.file_path }); } : null, notes: n, canWrite: false,
+      labelFor: function (by) { return (n.contributors || {})[by] || null; } });
+  }
   async function viewer(box, id, parent) {
     const [pubs, res, info] = await Promise.all([
       DB.select("studio_publications", "select=id,title,subject,grade,language,objectives,summary,content,translations,available_until,tutor_id&id=eq." + id),

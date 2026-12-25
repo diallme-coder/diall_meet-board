@@ -86,8 +86,8 @@
   }
 
   // ---------------------------------------------------------------- shell
-  function shell(cur, body) {
-    let collapsed = false; try { collapsed = localStorage.getItem("ssc.studio.nav") === "closed"; } catch (e) {}
+  function shell(cur, body, wide) {
+    let collapsed = !!wide; try { collapsed = collapsed || localStorage.getItem("ssc.studio.nav") === "closed"; } catch (e) {}
     const label = (NAV.find(function (n) { return n[0] === cur; }) || ["", "Teaching Studio"])[1];
     return '<div class="studio' + (collapsed ? " nav-closed" : "") + '">' +
       '<div class="view-head studio-head"><div><h1 tabindex="-1">Teaching Studio</h1><p>Create, prepare, preview and publish lessons for your Study Circles.</p></div>' +
@@ -116,16 +116,17 @@
   // "w-<id>" (board), "r-<id>" (progress of one publication). Unknown values fall back to My lessons.
   function parseSub() {
     const sub = decodeURIComponent(st.sub || "");
-    const m = /^([epwr])-(.+)$/.exec(sub);
-    if (m && UUID.test(m[2])) return { view: { e: "editor", p: "slides", w: "boardedit", r: "report" }[m[1]], id: m[2] };
+    const m = /^([epwrxn])-(.+)$/.exec(sub);
+    if (m && UUID.test(m[2])) return { view: { e: "editor", p: "slides", w: "boardedit", r: "report", x: "pdfwork", n: "notesedit" }[m[1]], id: m[2] };
     if (NAV.some(function (n) { return n[0] === sub; })) return { view: sub || "lessons", id: null };
     return { view: "lessons", id: null };
   }
   S["tutor.studio"] = async function () {
     if (!st.me) return "";
     const r = parseSub();
-    const cur = { editor: "", slides: "present", boardedit: "board", report: "progress" }[r.view];
-    return shell(cur !== undefined ? cur : (r.view === "lessons" ? "" : r.view), '<p class="hint" role="status">Loading…</p>');
+    const cur = { editor: "", slides: "present", boardedit: "board", report: "progress", pdfwork: "", notesedit: "" }[r.view];
+    // The PDF workspace needs the room: the section menu starts folded there.
+    return shell(cur !== undefined ? cur : (r.view === "lessons" ? "" : r.view), '<p class="hint" role="status">Loading…</p>', r.view === "pdfwork" || r.view === "notesedit");
   };
   const VIEWS = {};
   APP.hooks.afterRender.push(function (view, s) {
@@ -183,16 +184,19 @@
     const intro = ls.length ? "" : '<div class="studio-welcome">' + stepper(0) +
       "<p>Lessons you make here stay private until you publish them. You can write one yourself, start from a template, or have the AI assistant draft one for you to check.</p>" +
       '<div class="row"><a class="btn btn-primary" href="#tutor/studio/new">➕ Create your first lesson</a><a class="btn btn-outline" href="#tutor/studio/ai">🤖 Prepare one with AI</a></div></div>';
-    main.innerHTML = '<h2 class="h3">' + (draftsOnly ? "Drafts" : "My lessons") + "</h2>" +
+    main.innerHTML = '<div class="ls-head"><h2 class="h3">' + (draftsOnly ? "Drafts" : "My lessons") + "</h2>" +
+      (draftsOnly ? "" : '<button class="btn btn-primary btn-sm" type="button" data-ls="openpdf">📄 Open PDF</button>') + "</div>" +
       (draftsOnly ? '<p class="hint">Lessons that haven\'t been published to any circle. Only you can see them.</p>' : "") + intro +
       (ls.length ? '<div class="studio-filters" role="search"><label class="sr-only" for="ls-q">Search lessons</label><input class="input" id="ls-q" type="search" placeholder="Search by title or subject" autocomplete="off">' +
         '<label class="sr-only" for="ls-f">Show</label><select class="input" id="ls-f">' + opts([["active", "All lessons"], ["drafts", "Drafts"], ["published", "Published"], ["archived", "Archived"]], filter) + "</select></div>" : "") +
-      '<div id="ls-rows" aria-live="polite">' + rows() + "</div>";
+      '<div id="ls-rows" aria-live="polite">' + rows() + "</div>" + (draftsOnly ? "" : '<div class="mt-20" id="ls-notes"></div>');
+    if (!draftsOnly && SA.notesList) SA.notesList(main.querySelector("#ls-notes")).catch(function () {});
     const out = main.querySelector("#ls-rows");
     main.addEventListener("input", function (e) { if (e.target.id === "ls-q") { term = e.target.value.trim().toLowerCase(); out.innerHTML = rows(); } });
     main.addEventListener("change", function (e) { if (e.target.id === "ls-f") { filter = e.target.value; out.innerHTML = rows(); } });
     main.addEventListener("click", async function (e) {
       const b = e.target.closest("[data-ls]"); if (!b) return;
+      if (b.dataset.ls === "openpdf") { if (SA.openPdfPicker) SA.openPdfPicker(); return; }
       const id = b.dataset.id, l = ls.find(function (x) { return x.id === id; });
       if (b.dataset.ls === "dup") { await APP.act(async function () { const nid = await DB.rpc("studio_duplicate_lesson", { _id: id }); go("e-" + nid); }, "Copy made."); return; }
       if (b.dataset.ls === "archive" || b.dataset.ls === "restore") {
@@ -334,6 +338,7 @@
           ((r.tags || []).length ? '<span class="lib-tags">' + r.tags.map(function (t) { return '<span class="tag">' + esc(t) + "</span>"; }).join("") + "</span>" : "") +
           '<span class="lib-actions">' + (pickMode ? '<button class="btn btn-primary btn-sm" type="button" data-lib="pick" data-id="' + esc(r.id) + '" aria-label="Use ' + esc(r.name) + '">Use</button> ' : "") +
           '<button class="btn btn-outline btn-sm" type="button" data-lib="view" data-id="' + esc(r.id) + '" aria-label="Preview ' + esc(r.name) + '">Preview</button> ' +
+          (!pickMode && r.kind === "pdf" ? '<a class="btn btn-primary btn-sm" href="#tutor/studio/x-' + esc(r.id) + '" aria-label="Open ' + esc(r.name) + ' to teach and annotate">Open PDF</a> ' : "") +
           (pickMode ? "" : '<button class="btn btn-ghost btn-sm" type="button" data-lib="edit" data-id="' + esc(r.id) + '" aria-label="Edit details of ' + esc(r.name) + '">Details</button> ' +
           '<button class="btn btn-ghost btn-sm text-danger" type="button" data-lib="del" data-id="' + esc(r.id) + '" aria-label="Delete ' + esc(r.name) + '">Delete</button>') + "</span></li>";
       }).join("") + "</ul>";

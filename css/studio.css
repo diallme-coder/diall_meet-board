@@ -11,7 +11,8 @@
 .studio-nav a:hover { background: var(--surface-2); color: var(--fg); }
 .studio-nav a[aria-current="page"] { background: var(--accent-bg); color: var(--accent-strong); }
 .studio-nav-toggle { width: 100%; justify-content: flex-start; }
-.studio.nav-closed .studio-nav ul, .studio.nav-closed .snt-label { display: none; }
+.studio.nav-closed .studio-nav ul { display: none; }
+.studio.nav-closed .snt-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .studio.nav-closed .studio-nav { padding: 4px; }
 .studio-main { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
 .studio-main > h2:first-child, .studio-main > .stepper + h2 { margin-top: 0; }

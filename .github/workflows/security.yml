@@ -49,6 +49,8 @@ jobs:
         run: cd tests/ui && QA_OUT=/tmp/ python test_translation_settings.py
       - name: Teaching Studio (tutor, student, parent)
         run: cd tests/ui && AXE_PATH=/tmp/axe/node_modules/axe-core/axe.min.js QA_OUT=/tmp/ python test_studio.py
+      - name: Live PDF teaching and blackboard (tutor, students, parent in one meeting)
+        run: cd tests/ui && AXE_PATH=/tmp/axe/node_modules/axe-core/axe.min.js QA_OUT=/tmp/ python test_live_pdf.py
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: ui-screenshots, path: /tmp/*.png, if-no-files-found: ignore }
@@ -78,6 +80,7 @@ jobs:
         with:
           languages: javascript-typescript
           queries: security-extended
+          config-file: ./.github/codeql/codeql-config.yml
       - uses: github/codeql-action/analyze@v3
 
   semgrep:
@@ -86,7 +89,7 @@ jobs:
     container: semgrep/semgrep
     steps:
       - uses: actions/checkout@v4
-      - run: semgrep scan --config p/owasp-top-ten --config p/javascript --config p/nodejsscan --config p/secrets --severity ERROR --error --exclude tests --exclude js/livekit-client.umd.js
+      - run: semgrep scan --config p/owasp-top-ten --config p/javascript --config p/nodejsscan --config p/secrets --severity ERROR --error --exclude tests --exclude js/livekit-client.umd.js --exclude js/pdfjs
 
   secrets:
     name: Secret detection (gitleaks)

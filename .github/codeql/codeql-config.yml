@@ -1,0 +1,5 @@
+name: SmartShare CodeQL config
+# Third-party files kept in the repository unchanged (checked by their published checksums):
+paths-ignore:
+  - js/pdfjs
+  - js/livekit-client.umd.js

@@ -125,7 +125,9 @@ function hasRelay(list) { return list.some((s) => s.urls.some((u) => /^turns?:/.
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".md": "text/plain; charset=utf-8",
-  ".woff": "font/woff", ".woff2": "font/woff2"
+  ".woff": "font/woff", ".woff2": "font/woff2",
+  // PDF.js (js/pdfjs): the viewer, its worker and the standard PDF fonts
+  ".mjs": "text/javascript; charset=utf-8", ".pfb": "application/octet-stream", ".ttf": "font/ttf"
 };
 const PUBLIC_DIRS = ["css", "js", "assets"];
 // LiveKit Cloud may move a call to a regional host, so allow its subdomains.
@@ -150,7 +152,8 @@ function serveStatic(req, res, urlPath) {
   if (rel === "") rel = "index.html";
   const top = rel.split("/")[0];
   const depth = rel.split("/").length;
-  const allowed = (/^[a-z]+\.html$/.test(rel)) || rel === "sw.js" || (PUBLIC_DIRS.includes(top) && (depth === 2 || (rel.startsWith("assets/fonts/") && depth === 3)));
+  const allowed = (/^[a-z]+\.html$/.test(rel)) || rel === "sw.js" || (PUBLIC_DIRS.includes(top) && (depth === 2 || (rel.startsWith("assets/fonts/") && depth === 3) ||
+    (rel.startsWith("js/pdfjs/") && (depth === 3 || (rel.startsWith("js/pdfjs/standard_fonts/") && depth === 4)))));
   const file = path.join(ROOT, rel);
   if (!allowed || !file.startsWith(ROOT + path.sep) || !TYPES[path.extname(file)]) return notFound(res);
   fs.readFile(file, (err, data) => {
@@ -218,6 +221,13 @@ async function checkMeetingAccess(req, room, watch) {
     meeting: { recording: result.recording || "off", waitingRoom: !!result.waiting_room, screenShare: result.screen_share || "everyone", consented: !!result.consented } };
 }
 
+// The signed-in user's id, from the access token the database has just accepted for this request.
+function tokenUser(req) {
+  const m = /^Bearer [A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]+$/.exec(req.headers.authorization || "");
+  if (!m) return null;
+  try { const sub = JSON.parse(Buffer.from(m[1], "base64url").toString("utf8")).sub; return /^[0-9a-f-]{36}$/.test(sub) ? sub : null; } catch (e) { return null; }
+}
+
 async function issueTicket(req, res) {
   readBody(req, async (err, body) => {
     const room = body && body.room;
@@ -225,7 +235,7 @@ async function issueTicket(req, res) {
     const a = await checkMeetingAccess(req, room, body.watch === true);
     if (!a.ok) return json(res, a.code, a.body);
     const ticket = crypto.randomBytes(24).toString("hex");
-    tickets.set(ticket, { room, exp: Date.now() + TICKET_TTL });
+    tickets.set(ticket, { room, exp: Date.now() + TICKET_TTL, auth: { host: !!a.host, observer: !!a.observer, uid: tokenUser(req) } });
     json(res, 200, { status: a.status, ticket, title: a.title, host: a.host, observer: a.observer, perms: a.perms, meeting: a.meeting, livekit: !!LIVEKIT });
   });
 }
@@ -257,7 +267,7 @@ function livekitToken(req, res) {
     const role = a.observer ? "Parent (observer)" : cleanText(body.role, 30) || "Guest";
     const token = livekitJwt({
       sub: id, name,
-      metadata: JSON.stringify({ role, observer: a.observer, host: a.host }),
+      metadata: JSON.stringify({ role, observer: a.observer, host: a.host, uid: tokenUser(req) }),
       video: { room, roomJoin: true, canSubscribe: true, canPublish: sources.length > 0, canPublishData: true, canPublishSources: sources, canUpdateOwnMetadata: false }
     }, LIVEKIT_TOKEN_TTL); // only needed to join; LiveKit refreshes it for the session
     json(res, 200, { url: LIVEKIT, token, title: a.title, host: a.host, observer: a.observer, perms: a.perms, meeting: a.meeting });
@@ -327,7 +337,8 @@ function openStream(req, res, q) {
     "X-Accel-Buffering": "no"
   }, SECURITY_HEADERS));
   res.write("retry: 3000\n\n");
-  members.set(id, { res, secret, tokens: 200, refill: Date.now() });
+  // auth: what the database said about this person (host, observer, user id). Peers can't change it.
+  members.set(id, { res, secret, tokens: 200, refill: Date.now(), auth: t.auth || { host: false, observer: false, uid: null } });
   sse(res, { secret, peers: members.size - 1 }, "ready");
 
   const ping = setInterval(() => res.write(": ping\n\n"), 20000);
@@ -379,6 +390,7 @@ function relay(req, res) {
     if (msg.to !== undefined && !ID_RE.test(msg.to)) return json(res, 400, { error: "Bad recipient" });
     if (msg.type === "relay" && (!msg.to || !msg.payload || typeof msg.payload !== "object")) return json(res, 400, { error: "Bad relay" });
     msg.from = id; // never trust the sender's own claim
+    msg.auth = me.auth; // nor their claim to be the host
     deliver(room, id, msg);
     json(res, 200, { ok: true });
   });
@@ -605,6 +617,7 @@ function aiQuiz(req, res) {
 // ---------- HTTP ----------
 const R = require("./lib/routes")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, headers: SECURITY_HEADERS, aiState: () => aiStatus });
 const STUDIO = require("./lib/studio")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, AI_KEY, AI_MODEL });
+const TEACH = require("./lib/teach")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, AI_KEY, AI_MODEL });
 const T = require("./lib/translate")({ SUPABASE_URL, SUPABASE_KEY, json, readBody, AI_KEY, AI_MODEL, aiState: () => aiStatus });
 const PUBLIC_API_ORIGIN = (process.env.PUBLIC_API_ORIGIN || "").replace(/\/$/, "");
 
@@ -687,6 +700,7 @@ const server = http.createServer((req, res) => {
   if (p === "/api/translate/status" && req.method === "GET") return T.status(req, res);
   if (p === "/api/studio/ai-lesson" && req.method === "POST") return STUDIO.aiLesson(req, res);
   if (p === "/api/studio/translate" && req.method === "POST") return STUDIO.translate(req, res);
+  if (p === "/api/teach/ai" && req.method === "POST") return TEACH.ai(req, res);
   if (p === "/api/signal/stream" && req.method === "GET") return openStream(req, res, url.searchParams);
   if (p === "/api/signal/send" && req.method === "POST") return relay(req, res);
   if (p.startsWith("/api/")) {

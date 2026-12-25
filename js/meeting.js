@@ -15,8 +15,8 @@
 (function () {
   "use strict";
 
-  const APP_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-start", "doc-end", "doc-remove", "speak-request", "xlang", "caption"];
-  const RELAY_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-remove", "xlang", "caption"]; // never files
+  const APP_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-start", "doc-end", "doc-remove", "speak-request", "xlang", "caption", "lpdf"];
+  const RELAY_TYPES = ["state", "chat", "stroke", "board-remove", "board-clear", "doc-remove", "xlang", "caption", "lpdf"]; // never files
   // Add-ons (Live Translation) listen for their own message types and for people joining or leaving.
   const addons = { message: [], peer: [], left: [], joined: [] };
   function emit(kind, a, b) { addons[kind].forEach(function (fn) { try { fn(a, b); } catch (e) { console.warn(e); } }); }
@@ -220,7 +220,7 @@
     },
     info: function (part) {
       let meta = {}; try { meta = JSON.parse(part.metadata || "{}"); } catch (e) {}
-      return { name: part.name || "Guest", role: meta.role || "Guest", observer: !!meta.observer };
+      return { name: part.name || "Guest", role: meta.role || "Guest", observer: !!meta.observer, auth: verified(meta) };
     },
     peer: function (part) {
       const inf = LK.info(part);
@@ -228,6 +228,7 @@
       p.name = cleanName(inf.name);
       if (inf.observer) { p.observer = true; p.fixedRole = true; p.role = "Parent (observer)"; }
       p.conn = "connected"; p.route = "server"; p.lk = true;
+      p.auth = inf.auth; // LiveKit metadata is set by our server and can't be changed by the participant
       return p;
     },
     connect: async function () {
@@ -781,11 +782,18 @@
   }
   function broadcastState() { if (joined) sendAll({ type: "state", state: stateMsg() }); }
 
+  // What the meeting server says about a person (from the database): host, observer, user id.
+  // It arrives only with introductions from the server, never from another participant.
+  function verified(a) {
+    if (!a || typeof a !== "object") return null;
+    return { host: a.host === true, observer: a.observer === true, uid: typeof a.uid === "string" && /^[0-9a-f-]{36}$/.test(a.uid) ? a.uid : null };
+  }
   function onMessage(m) {
     if (!joined) return;
     switch (m.type) {
       case "hello": {
         const p = ensurePeer(m.from, m.state);
+        p.auth = verified(m.auth);
         renderPeople();
         updateTile(p);
         systemChat(p.name + " joined");
@@ -797,6 +805,7 @@
       }
       case "welcome": {
         const p = ensurePeer(m.from, m.state);
+        p.auth = verified(m.auth);
         renderPeople();
         updateTile(p);
         break;
@@ -849,7 +858,7 @@
         break;
       }
       case "doc-remove": removeDoc(m.id, m.from); break;
-      case "xlang": case "caption": {
+      case "xlang": case "caption": case "lpdf": {
         const p = peers.get(m.from);
         if (p) emit("message", m, p);
         break;
@@ -1026,6 +1035,7 @@
     $("pane-screen").hidden = view !== "screen";
     $("pane-board").hidden = view !== "board";
     $("pane-doc").hidden = view !== "doc";
+    document.querySelectorAll(".focus-pane[data-view]").forEach(function (el) { el.hidden = el.dataset.view !== view; });
     document.querySelectorAll(".view-btn").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.dataset.view === view));
     });
@@ -1035,7 +1045,8 @@
   // =====================================================================
   // Side panel
   // =====================================================================
-  const TABS = ["chat", "people", "files", "translate", "info"];
+  const TABS = ["chat", "people", "files", "translate", "ai", "info"];
+  const shownTabs = function () { return TABS.filter(function (t) { return $("tab-" + t) && !$("tab-" + t).hidden; }); };
   function openPanel(name) {
     $("side").hidden = false;
     TABS.forEach(function (t) {
@@ -1061,8 +1072,9 @@
   // Arrow-key navigation between tabs (WAI-ARIA tabs pattern).
   document.querySelector(".side-tabs").addEventListener("keydown", function (e) {
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-    const i = TABS.findIndex(function (t) { return $("tab-" + t).getAttribute("aria-selected") === "true"; });
-    const next = TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+    const T = shownTabs();
+    const i = T.findIndex(function (t) { return $("tab-" + t).getAttribute("aria-selected") === "true"; });
+    const next = T[(i + (e.key === "ArrowRight" ? 1 : T.length - 1)) % T.length];
     openPanel(next);
     $("tab-" + next).focus();
   });
@@ -1469,7 +1481,7 @@
     on: function (kind, fn) { if (addons[kind]) addons[kind].push(fn); },
     sendAll: function (msg) { if (joined && msg && APP_TYPES.indexOf(msg.type) >= 0) sendAll(msg); },
     sendTo: function (id, msg) { const p = peers.get(id); if (joined && p && msg && APP_TYPES.indexOf(msg.type) >= 0) sendTo(p, msg); },
-    peers: function () { return Array.from(peers.values()).map(function (p) { return { id: p.id, name: p.name, role: p.role, observer: !!p.observer }; }); },
+    peers: function () { return Array.from(peers.values()).map(function (p) { return { id: p.id, name: p.name, role: p.role, observer: !!p.observer, auth: p.auth || null }; }); },
     peerName: function (id) { const p = peers.get(id); return p ? p.name : "Someone"; },
     me: function () { return { id: myId, name: me.name, role: me.observer ? "Parent (observer)" : me.role, observer: me.observer, mic: me.mic, canSpeak: me.canSpeak }; },
     room: function () { return code; },
@@ -1486,6 +1498,13 @@
     openPanel: function (name) { if (TABS.indexOf(name) >= 0) openPanel(name); },
     announce: function (t) { announce(String(t).slice(0, 300)); },
     isHost: function () { return !!access.host; },
+    // Server-checked identity of a participant (null in same-browser test mode).
+    auth: function (p) { return (p && p.auth) || null; },
+    myUid: function () { return (window.SSCAuth && SSCAuth.user && SSCAuth.user.id) || null; },
+    myName: function () { return me.name; },
+    isObserver: function () { return !!me.observer; },
+    setView: function (v) { setView(v); },
+    view: function () { return currentView; },
     // Teaching Studio: the host shares a prepared file (PDF, image or text) exactly like "Share a file".
     shareFile: function (name, mime, buffer) {
       if (!joined || !access.host || blocked("files", "File sharing")) return false;

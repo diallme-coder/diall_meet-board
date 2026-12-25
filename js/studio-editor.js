@@ -127,7 +127,8 @@
     const r = b.resource_id && this.files[b.resource_id];
     return (r ? '<span class="ed-file" dir="auto">' + esc(r.name) + ' <span class="hint">(' + esc(C.KINDS[r.kind] || r.kind) + ")</span></span>" : '<span class="hint">No file chosen.</span>') +
       ' <button class="btn btn-outline btn-sm" type="button" data-ed="pick" data-kinds="' + esc(kinds.join(",")) + '" data-bid="' + esc(b.id) + '">' + (r ? "Change" : "Choose from library") + "</button>" +
-      (r ? ' <button class="btn btn-ghost btn-sm" type="button" data-ed="peek" data-bid="' + esc(b.id) + '">Preview</button>' : "");
+      (r ? ' <button class="btn btn-ghost btn-sm" type="button" data-ed="peek" data-bid="' + esc(b.id) + '">Preview</button>' : "") +
+      (r && r.kind === "pdf" ? ' <a class="btn btn-ghost btn-sm" href="#tutor/studio/x-' + esc(r.id) + '">Open PDF to teach</a>' : "");
   };
   P.bodyHtml = function (b, lbl) {
     const id = esc(b.id), f = function (k) { return 'data-bid="' + id + '" data-k="' + k + '"'; };

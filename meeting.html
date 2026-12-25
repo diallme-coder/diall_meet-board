@@ -9,6 +9,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/meeting.css">
+  <link rel="stylesheet" href="css/teach.css">
 </head>
 <body class="meeting-body">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -155,6 +156,7 @@
             <button role="tab" type="button" id="tab-people" aria-controls="panel-people" aria-selected="false" tabindex="-1">People <span id="people-count">1</span></button>
             <button role="tab" type="button" id="tab-files" aria-controls="panel-files" aria-selected="false" tabindex="-1">Files</button>
             <button role="tab" type="button" id="tab-translate" aria-controls="panel-translate" aria-selected="false" tabindex="-1">Translate</button>
+            <button role="tab" type="button" id="tab-ai" aria-controls="panel-ai" aria-selected="false" tabindex="-1" hidden>AI Tutor</button>
             <button role="tab" type="button" id="tab-info" aria-controls="panel-info" aria-selected="false" tabindex="-1">Info</button>
             </div>
             <button type="button" class="side-close" id="side-close" aria-label="Close panel">&times;</button>
@@ -186,6 +188,8 @@
           <div role="tabpanel" id="panel-translate" aria-labelledby="tab-translate" class="panel panel-translate" hidden>
             <p class="hint">Loading translation settings…</p>
           </div>
+
+          <div role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" class="panel panel-ai" hidden><div class="lp-ai"></div></div>
 
           <div role="tabpanel" id="panel-info" aria-labelledby="tab-info" class="panel" hidden>
             <h2 class="h-panel">What works in this meeting</h2>
@@ -259,5 +263,7 @@
   <script src="js/quiz-import.js"></script>
   <script src="js/translate.js"></script>
   <script src="js/meeting-studio.js"></script>
+  <script src="js/teach-board.js"></script>
+  <script src="js/meeting-teach.js"></script>
 </body>
 </html>
