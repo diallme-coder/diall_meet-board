@@ -1,0 +1,306 @@
+{
+  "id": "k-math",
+  "title": "Kindergarten Mathematics: Numbers, Shapes and Patterns",
+  "level": "kindergarten",
+  "grade": "k",
+  "subject": "Mathematics",
+  "difficulty": "beginner",
+  "language": "en",
+  "description": "Ten playful lessons that build number sense to 20, early addition and subtraction within 5, shapes, patterns, measuring and sorting. Designed to be read aloud, with hands-on activities using objects found at home or in class.",
+  "resources": [
+    ["Illustrative Mathematics K–5 (free curriculum)", "https://illustrativemathematics.org/math-curriculum/k-5-math/"],
+    ["Khan Academy: Kindergarten math", "https://www.khanacademy.org/math/cc-kindergarten-math"],
+    ["OER Commons: open educational resources", "https://www.oercommons.org/"]
+  ],
+  "lessons": [
+    {
+      "n": 1, "t": "Counting from 1 to 10", "dur": 25, "diff": "beginner",
+      "obj": ["Say the number names from 1 to 10 in order", "Count up to 10 objects, touching each one once", "Know that the last number said tells how many"],
+      "sum": "Children count aloud to 10 and count real objects one by one.",
+      "learn": [
+        "Numbers tell us <b>how many</b>. When we count, we say the number names in the same order every time: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.",
+        "When we count things, we touch or point to <b>each thing once</b>. We say one number for each thing. We don't skip any, and we don't count anything twice.",
+        "The <b>last number we say</b> tells us how many there are. If we count 🍎 🍎 🍎 and say “1, 2, 3”, there are 3 apples.",
+        "It helps to move each object to one side after we count it. Then we know which ones are done."
+      ],
+      "ex": [
+        {"t": "Counting blocks", "s": ["Put 4 blocks in a row.", "Touch the first block and say “1”.", "Touch the next block and say “2”, then “3”, then “4”.", "The last number was 4."], "a": "There are 4 blocks."},
+        {"t": "Counting stars", "s": ["Look at ⭐ ⭐ ⭐ ⭐ ⭐ ⭐.", "Point to each star once: 1, 2, 3, 4, 5, 6.", "The last number was 6."], "a": "There are 6 stars."}
+      ],
+      "gp": {"i": "Count together. Point to each picture as you say the number.", "q": ["How many? 🐟 🐟 🐟", "How many? 🌸 🌸 🌸 🌸 🌸", "Count out loud from 1 to 10 while clapping once for each number.", "Put 7 crayons on the table and count them."], "a": ["3", "5", "Ten claps, one for each number", "7 crayons, counted one at a time"]},
+      "act": {"t": "Counting treasure hunt", "m": "A small bag or bowl; toys, buttons or pasta", "s": ["The tutor calls out a number from 1 to 10.", "The child finds that many objects around the room and puts them in the bag.", "Together, take them out one at a time and count them to check.", "Swap roles: the child calls a number and the tutor collects."]},
+      "hw": {"q": ["Count the spoons in your kitchen drawer (up to 10). Tell a grown-up how many.", "Count your fingers on one hand, then on both hands.", "Count the steps as you walk from your bed to the door.", "Draw 8 circles. Count them to check.", "Count out loud from 1 to 10 before bedtime."], "a": ["Any number up to 10, counted one by one", "5 on one hand, 10 on both hands", "Any count; check each step gets one number", "8 circles", "1, 2, 3, 4, 5, 6, 7, 8, 9, 10"]},
+      "quiz": [
+        {"q": "How many apples? 🍎 🍎 🍎", "o": ["2", "3", "4"], "c": 1, "e": "Touch each apple once: 1, 2, 3. There are 3 apples."},
+        {"q": "What number comes after 5?", "o": ["4", "6", "7"], "c": 1, "e": "We count 4, 5, 6. The number after 5 is 6."},
+        {"q": "How many balls? ⚽ ⚽ ⚽ ⚽ ⚽ ⚽ ⚽", "o": ["6", "7", "8"], "c": 1, "e": "Count each ball once: 1, 2, 3, 4, 5, 6, 7. There are 7."},
+        {"q": "When we count, we touch each thing only once.", "tf": true, "c": 0, "e": "True. If we touch something twice, we count it twice and get the wrong number."},
+        {"q": "What number comes before 10?", "o": ["8", "9", "11"], "c": 1, "e": "We count 8, 9, 10. The number just before 10 is 9."}
+      ],
+      "notes": ["Read every question aloud; kindergarteners are not expected to read the words.", "Watch for children who say numbers faster than they point. Slow down and move objects as they are counted.", "Some children recite to 10 but can't yet count objects. Practise with 3 to 5 objects first."],
+      "parent": "Today your child practised counting to 10 and counting real objects one at a time. At home, count everyday things together: stairs, socks, spoons. Ask “How many?” after each count, and let your child touch each item.",
+      "res": [["Khan Academy: Counting (kindergarten)", "https://www.khanacademy.org/math/cc-kindergarten-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 2, "t": "Numbers from 11 to 20", "dur": 30, "diff": "beginner",
+      "obj": ["Count from 1 to 20", "See that the numbers 11 to 19 are ten and some more", "Count a group of up to 20 objects"],
+      "sum": "Children count to 20 and learn that teen numbers are a group of ten plus some ones.",
+      "learn": [
+        "After 10, we keep counting: 11, 12, 13, 14, 15, 16, 17, 18, 19, 20.",
+        "Numbers from 11 to 19 are <b>ten and some more</b>. 12 is ten and 2 more. 15 is ten and 5 more.",
+        "We can show this with our fingers: show all 10 fingers, then a friend shows some more fingers.",
+        "20 is two groups of ten: ten and ten.",
+        "Tip: put objects in a row of 10 first. Then count the extra ones: “10, 11, 12…”"
+      ],
+      "ex": [
+        {"t": "Ten and three", "s": ["Make a row of 10 counters.", "Put 3 more counters below the row.", "Say “10” for the full row, then count on: 11, 12, 13."], "a": "There are 13 counters: ten and 3 more."},
+        {"t": "Counting crayons to 17", "s": ["Line up 10 crayons and say “that's 10”.", "Add 7 more, counting on: 11, 12, 13, 14, 15, 16, 17."], "a": "There are 17 crayons: ten and 7 more."}
+      ],
+      "gp": {"i": "Use a row of 10 and count on.", "q": ["Ten and 1 more is…", "Ten and 4 more is…", "Count from 10 to 20 out loud.", "Show 16 with counters: a row of 10 and how many more?"], "a": ["11", "14", "10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20", "6 more"]},
+      "act": {"t": "Ten-frame race", "m": "Two ten-frames drawn on paper (2 rows of 5 boxes each), counters or coins, a die", "s": ["Take turns rolling the die and putting that many counters on the ten-frames.", "Fill the first frame (10) before starting the second.", "After each turn, say how many: “ten and 3 more, 13!”", "The first to reach 20 wins."]},
+      "hw": {"q": ["Count from 1 to 20 for a grown-up.", "Make a row of 10 pasta pieces and 2 more. How many in all?", "Show 18 using a row of 10 and some more objects.", "Find 15 small things in your home and count them.", "Which is ten and 9 more: 19 or 20?"], "a": ["1 to 20 in order", "12", "A row of 10 and 8 more", "15 objects counted one at a time", "19"]},
+      "quiz": [
+        {"q": "Ten and 2 more makes…", "o": ["11", "12", "20"], "c": 1, "e": "Start at 10 and count on 2: 11, 12."},
+        {"q": "What number comes after 14?", "o": ["13", "15", "16"], "c": 1, "e": "We count 13, 14, 15. After 14 comes 15."},
+        {"q": "17 is ten and how many more?", "o": ["1", "7", "17"], "c": 1, "e": "17 is a group of ten and 7 more ones."},
+        {"q": "20 is two groups of ten.", "tf": true, "c": 0, "e": "True. Ten and ten makes 20."},
+        {"q": "What number comes just before 20?", "o": ["18", "19", "21"], "c": 1, "e": "We count 18, 19, 20. The number before 20 is 19."}
+      ],
+      "notes": ["“Teen” number names don't match their order (we say “thirteen” but write 1 then 3). Expect confusion between 13/31 and 15/50; that's normal.", "Use ten-frames or egg cartons to make “ten and some more” visible.", "Counting on from 10 is a big step. Let children count all the objects first if they need to."],
+      "parent": "Your child learned the numbers 11 to 20 and that they are “ten and some more”. Try making a row of 10 toys and adding a few more. Ask: “Ten and how many more? How many in all?”",
+      "res": [["Khan Academy: Kindergarten math", "https://www.khanacademy.org/math/cc-kindergarten-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 3, "t": "More, Fewer and the Same", "dur": 25, "diff": "beginner",
+      "obj": ["Compare two groups by matching", "Use the words more, fewer and the same", "Compare two numbers up to 10"],
+      "sum": "Children compare groups of objects and numbers using more, fewer and the same.",
+      "learn": [
+        "We can compare two groups to find which has <b>more</b>, which has <b>fewer</b>, or if they have <b>the same</b> number.",
+        "One way is <b>matching</b>: put one thing from each group side by side. The group with things left over has more.",
+        "Another way is <b>counting</b>: count each group. The bigger number means more.",
+        "When we count numbers, later numbers are bigger. 7 comes after 4, so 7 is more than 4."
+      ],
+      "ex": [
+        {"t": "Cats and dogs", "s": ["🐱 🐱 🐱 🐱 and 🐶 🐶.", "Match one cat with one dog, two times.", "Two cats have no dog partner."], "a": "There are more cats than dogs. There are fewer dogs than cats."},
+        {"t": "Comparing numbers", "s": ["Which is more, 6 or 9?", "Count: 1, 2, 3, 4, 5, 6, 7, 8, 9. We say 9 after 6."], "a": "9 is more than 6."}
+      ],
+      "gp": {"i": "Match or count to compare.", "q": ["🍌 🍌 🍌 or 🍇 🍇 🍇 🍇 🍇: which has more?", "🚗 🚗 or 🚌 🚌: more, fewer or the same?", "Which is fewer: 3 or 8?", "Which is more: 10 or 5?"], "a": ["Grapes (5 is more than 3)", "The same (2 and 2)", "3", "10"]},
+      "act": {"t": "Snack match-up", "m": "Two kinds of small snacks or toys (for example raisins and crackers)", "s": ["The tutor makes two small piles of different sizes.", "The child lines them up in pairs, one from each pile.", "The child says which pile has more, fewer, or if they are the same.", "Then count each pile to check the answer."]},
+      "hw": {"q": ["Are there more chairs or tables in your kitchen?", "Put 5 spoons and 3 forks on the table. Which has fewer?", "Draw 4 suns and 4 moons. Are they the same?", "Which is more, 2 or 7?", "Find a group of toys that has the same number as your fingers on one hand."], "a": ["Usually more chairs; count to check", "Forks (3 is fewer than 5)", "Yes, the same (4 and 4)", "7", "A group of 5 toys"]},
+      "quiz": [
+        {"q": "Which group has more? 🐞 🐞 or 🐝 🐝 🐝 🐝", "o": ["The ladybugs", "The bees", "They are the same"], "c": 1, "e": "Bees: 4. Ladybugs: 2. 4 is more than 2."},
+        {"q": "Which number is fewer: 6 or 2?", "o": ["6", "2"], "c": 1, "e": "2 comes before 6 when we count, so 2 is fewer."},
+        {"q": "⭐ ⭐ ⭐ and 🌙 🌙 🌙. Which is true?", "o": ["More stars", "More moons", "The same"], "c": 2, "e": "Each star matches a moon with none left over. They are the same: 3 and 3."},
+        {"q": "8 is more than 5.", "tf": true, "c": 0, "e": "True. We say 8 after 5 when we count."},
+        {"q": "Which is more: 10 or 9?", "o": ["10", "9"], "c": 0, "e": "10 comes after 9, so 10 is more."}
+      ],
+      "notes": ["Big objects can trick children: 3 elephants may “look like more” than 5 mice. Always match or count.", "Introduce “fewer” alongside “less”; both are fine in everyday speech.", "Encourage children to explain how they know (“I matched them” or “I counted”)."],
+      "parent": "Your child compared groups using the words more, fewer and the same. At mealtimes, ask: “Who has more peas? How do you know?” Lining things up side by side is a great way to check.",
+      "res": [["Khan Academy: Kindergarten math", "https://www.khanacademy.org/math/cc-kindergarten-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 4, "t": "Flat Shapes", "dur": 25, "diff": "beginner",
+      "obj": ["Name circles, squares, triangles and rectangles", "Describe shapes by their sides and corners", "Find flat shapes in the world around us"],
+      "sum": "Children name and describe circles, squares, triangles and rectangles.",
+      "learn": [
+        "Flat shapes are shapes we can draw on paper. Four important flat shapes are the <b>circle</b>, <b>square</b>, <b>triangle</b> and <b>rectangle</b>.",
+        "A <b>circle</b> is round. It has no straight sides and no corners.",
+        "A <b>triangle</b> has 3 straight sides and 3 corners.",
+        "A <b>square</b> has 4 straight sides that are all the same length, and 4 corners.",
+        "A <b>rectangle</b> has 4 straight sides and 4 corners. Two sides are long and two are short (a square is a special rectangle).",
+        "A shape is still the same shape if it is big, small, or turned around."
+      ],
+      "ex": [
+        {"t": "Is it a triangle?", "s": ["Look at a slice of pizza.", "Count its straight sides: 1, 2, 3 (the crust is a little curved, but it is close).", "Count the corners: 1, 2, 3."], "a": "A pizza slice looks like a triangle."},
+        {"t": "Door shape", "s": ["Look at a door.", "Count the sides: 4. Two are long and two are short.", "Count the corners: 4."], "a": "A door is a rectangle."}
+      ],
+      "gp": {"i": "Count the sides and corners to name each shape.", "q": ["A shape with 3 sides is a…", "A round shape with no corners is a…", "A shape with 4 sides that are all the same length is a…", "A book cover is usually a…"], "a": ["Triangle", "Circle", "Square", "Rectangle"]},
+      "act": {"t": "Shape hunt", "m": "Paper and a crayon", "s": ["Draw a circle, square, triangle and rectangle at the top of the paper.", "Walk around the room or home looking for each shape (clock, window, sign, plate).", "Make a tally mark under each shape you find.", "Count which shape you found the most."]},
+      "hw": {"q": ["Find 2 circles in your home.", "Draw a triangle and count its corners.", "Is a window more like a square or a rectangle? Look carefully.", "Make a square using 4 straws, sticks or pencils.", "Draw a picture of a house using at least 3 different shapes."], "a": ["For example: plate, clock, lid", "3 corners", "Depends on the window; check whether all sides are the same length", "4 equal sticks with 4 corners", "Any house using shapes, such as a square body and triangle roof"]},
+      "quiz": [
+        {"q": "How many sides does a triangle have?", "o": ["2", "3", "4"], "c": 1, "e": "A triangle has 3 straight sides and 3 corners."},
+        {"q": "Which shape has no corners?", "o": ["Square", "Circle", "Rectangle"], "c": 1, "e": "A circle is round with no straight sides and no corners."},
+        {"q": "A square has 4 sides that are all the same length.", "tf": true, "c": 0, "e": "True. All four sides of a square match."},
+        {"q": "A big triangle and a small triangle are both triangles.", "tf": true, "c": 0, "e": "True. Size doesn't change the shape's name."},
+        {"q": "How many corners does a rectangle have?", "o": ["3", "4", "5"], "c": 1, "e": "A rectangle has 4 corners."}
+      ],
+      "notes": ["Show triangles in many orientations (pointing down, sideways) and many shapes (long and thin) so children don't think only “upright” triangles count.", "It's fine to say “corners”; “vertices” can be introduced later.", "Children may call a square a “diamond” when it is turned. Turn it back to show it's the same shape."],
+      "parent": "Your child learned to name circles, squares, triangles and rectangles by counting sides and corners. Go on a shape hunt at home or outside: road signs, windows and plates are great examples.",
+      "res": [["Khan Academy: Kindergarten math (geometry)", "https://www.khanacademy.org/math/cc-kindergarten-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 5, "t": "Solid Shapes", "dur": 25, "diff": "beginner",
+      "obj": ["Name cubes, spheres, cylinders and cones", "Tell flat shapes from solid shapes", "Describe whether a solid shape can roll, stack or slide"],
+      "sum": "Children explore solid shapes and how they roll, stack or slide.",
+      "learn": [
+        "Solid shapes are shapes we can hold. They are not flat.",
+        "A <b>sphere</b> is round like a ball. It rolls in every direction.",
+        "A <b>cube</b> is like a dice or a block. All its faces are squares. It stacks and slides but does not roll.",
+        "A <b>cylinder</b> is like a can. It has two flat circle ends and can roll on its side or stand and stack.",
+        "A <b>cone</b> is like an ice cream cone or a party hat. It has one circle at the bottom and a point at the top.",
+        "The flat parts of a solid shape are called <b>faces</b>."
+      ],
+      "ex": [
+        {"t": "Will it roll?", "s": ["Take a ball (sphere) and a block (cube).", "Push each one gently.", "The ball rolls away; the block slides."], "a": "A sphere rolls; a cube slides and stacks."},
+        {"t": "Naming a can", "s": ["Look at a soup can.", "It has a flat circle on top and on the bottom.", "Its side is curved, so it can roll."], "a": "A can is a cylinder."}
+      ],
+      "gp": {"i": "Name the solid shape.", "q": ["A basketball is a…", "A dice is a…", "A paper towel tube is a…", "A party hat is a…"], "a": ["Sphere", "Cube", "Cylinder", "Cone"]},
+      "act": {"t": "Roll, stack or slide test", "m": "A ball, a block, a can or tube, a cone (or rolled paper cone), a book as a ramp", "s": ["Make a ramp by leaning a book on something.", "Test each object: does it roll, slide, or stack?", "Sort the objects into “rolls” and “doesn't roll”.", "Talk about which shapes have curved surfaces."]},
+      "hw": {"q": ["Find something shaped like a sphere at home.", "Find something shaped like a cube.", "Find a cylinder in the kitchen.", "Which can you stack: cubes or spheres?", "What flat shape is at the bottom of a cone?"], "a": ["For example a ball or an orange", "For example a dice, box or block", "For example a can or cup", "Cubes", "A circle"]},
+      "quiz": [
+        {"q": "Which shape is like a ball?", "o": ["Cube", "Sphere", "Cone"], "c": 1, "e": "A ball is round all over. That is a sphere."},
+        {"q": "Which shape can stack easily?", "o": ["Sphere", "Cube"], "c": 1, "e": "A cube has flat square faces, so it stacks."},
+        {"q": "A can of soup is shaped like a…", "o": ["Cylinder", "Cone", "Sphere"], "c": 0, "e": "A can has two flat circle ends and a curved side. It is a cylinder."},
+        {"q": "A square is a solid shape.", "tf": true, "c": 1, "e": "False. A square is flat. A cube is the solid shape made of squares."},
+        {"q": "Which shape has a point at the top?", "o": ["Cone", "Cube", "Cylinder"], "c": 0, "e": "A cone has a circle at the bottom and a point at the top."}
+      ],
+      "notes": ["Real objects work far better than pictures for solid shapes.", "Children often call a sphere a “circle”. Gently model: “It's round like a circle, but we can hold it. It's a sphere.”", "Connect to Lesson 4: the faces of solid shapes are flat shapes."],
+      "parent": "Your child explored solid shapes: spheres, cubes, cylinders and cones. Ask your child to find these shapes in the kitchen or toy box, and test which ones roll.",
+      "res": [["Khan Academy: Kindergarten math (geometry)", "https://www.khanacademy.org/math/cc-kindergarten-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 6, "t": "Patterns", "dur": 25, "diff": "beginner",
+      "obj": ["Recognise a repeating pattern", "Say what comes next in a pattern", "Make your own AB and ABC patterns"],
+      "sum": "Children find, continue and create repeating patterns.",
+      "learn": [
+        "A <b>pattern</b> is something that repeats again and again in the same order.",
+        "🔴 🔵 🔴 🔵 🔴 🔵 is a pattern: red, blue, red, blue. We call it an <b>AB pattern</b> because two things take turns.",
+        "🍎 🍌 🍇 🍎 🍌 🍇 is an <b>ABC pattern</b>: three things repeat.",
+        "The part that repeats is called the <b>core</b>. To find what comes next, find the core and keep going.",
+        "Patterns can be colours, shapes, sounds (clap, stamp) or movements."
+      ],
+      "ex": [
+        {"t": "What comes next?", "s": ["Look at ⭐ 🌙 ⭐ 🌙 ⭐ …", "The core is ⭐ 🌙. It repeats.", "After ⭐ comes 🌙."], "a": "🌙 comes next."},
+        {"t": "A sound pattern", "s": ["Clap, clap, stamp, clap, clap, stamp…", "The core is clap, clap, stamp (an AAB pattern).", "After stamp, the core starts again."], "a": "Next is clap."}
+      ],
+      "gp": {"i": "Find the core, then say what comes next.", "q": ["🔺 🟦 🔺 🟦 🔺 …", "🐶 🐱 🐭 🐶 🐱 …", "1, 2, 1, 2, 1, …", "Jump, sit, jump, sit, jump, …"], "a": ["🟦", "🐭", "2", "Sit"]},
+      "act": {"t": "Pattern necklace", "m": "String or yarn and two or three kinds of pasta, beads or cut paper", "s": ["Choose an AB or ABC pattern.", "Thread the pieces in the pattern.", "Ask a partner to say the pattern out loud.", "Make a mistake on purpose and see if your partner can find it."]},
+      "hw": {"q": ["Make a pattern with spoons and forks.", "Draw a pattern using two colours.", "Find a pattern in your clothes, a rug or the floor.", "Clap a pattern and have a grown-up copy it.", "What comes next? 🟢 🟢 🟡 🟢 🟢 🟡 🟢 …"], "a": ["For example spoon, fork, spoon, fork", "Any repeating two-colour pattern", "For example stripes or tiles", "Any repeating clap pattern", "🟢 (the core is green, green, yellow)"]},
+      "quiz": [
+        {"q": "What comes next? 🔴 🔵 🔴 🔵 🔴 …", "o": ["🔴", "🔵", "🟢"], "c": 1, "e": "The core is red, blue. After red comes blue."},
+        {"q": "What comes next? 🍎 🍌 🍇 🍎 🍌 …", "o": ["🍎", "🍌", "🍇"], "c": 2, "e": "The core is apple, banana, grapes. After banana comes grapes."},
+        {"q": "A pattern repeats in the same order.", "tf": true, "c": 0, "e": "True. That's what makes it a pattern."},
+        {"q": "Which is an AB pattern?", "o": ["⭐ 🌙 ⭐ 🌙", "⭐ ⭐ 🌙 ⭐", "⭐ 🌙 🌙 🌙"], "c": 0, "e": "Star and moon take turns: that is an AB pattern."},
+        {"q": "What comes next? 1, 1, 2, 1, 1, 2, 1, …", "o": ["1", "2", "3"], "c": 0, "e": "The core is 1, 1, 2. After the first 1 comes another 1."}
+      ],
+      "notes": ["Ask children to “read” patterns aloud (“red, blue, red, blue”); hearing the rhythm helps.", "Use at least three full repeats of the core so the pattern is clear.", "Patterns build early algebra thinking: predicting what comes next."],
+      "parent": "Your child learned about repeating patterns like red, blue, red, blue. Make patterns together with socks, snacks or clapping, and ask “What comes next?”",
+      "res": [["Khan Academy: Kindergarten math", "https://www.khanacademy.org/math/cc-kindergarten-math"], ["OER Commons", "https://www.oercommons.org/"]]
+    },
+    {
+      "n": 7, "t": "Adding within 5", "dur": 30, "diff": "beginner",
+      "obj": ["Understand adding as putting groups together", "Add two small groups with a total of 5 or less", "Read and say an addition sentence like 2 + 1 = 3"],
+      "sum": "Children add small groups by putting them together and counting.",
+      "learn": [
+        "<b>Adding</b> means putting groups together to find how many in all.",
+        "If you have 2 🍪 and get 1 more 🍪, put them together and count: 1, 2, 3. Now you have 3.",
+        "We can write this as an addition sentence: 2 + 1 = 3. We say “two plus one equals three.”",
+        "The <b>+</b> sign means “put together”. The <b>=</b> sign means “is the same as”.",
+        "We can add with fingers, objects or pictures. Start with the first group, then count on the second."
+      ],
+      "ex": [
+        {"t": "Ducks on a pond", "s": ["3 ducks are swimming. 🦆 🦆 🦆", "1 more duck comes. 🦆", "Put them together and count: 1, 2, 3, 4."], "a": "3 + 1 = 4. There are 4 ducks."},
+        {"t": "Finger adding", "s": ["Hold up 2 fingers on one hand.", "Hold up 2 fingers on the other hand.", "Count all the fingers: 1, 2, 3, 4."], "a": "2 + 2 = 4."}
+      ],
+      "gp": {"i": "Use objects or fingers to add.", "q": ["1 + 1 = ?", "2 + 3 = ?", "4 + 1 = ?", "You have 1 ball and get 3 more. How many balls?"], "a": ["2", "5", "5", "4 balls (1 + 3 = 4)"]},
+      "act": {"t": "Story mat adding", "m": "A drawing of a farm or park, small toys or counters", "s": ["The tutor tells a story: “2 cows are eating. 2 more cows come.”", "The child acts it out with counters on the mat.", "The child counts and says the addition sentence: 2 + 2 = 4.", "Swap: the child tells a story for the tutor to act out."]},
+      "hw": {"q": ["Put 2 spoons and 2 more spoons together. How many?", "3 + 2 = ?", "Draw 1 flower and 4 more flowers. How many flowers in all?", "Make up an adding story about your toys.", "0 + 5 = ?"], "a": ["4 spoons", "5", "5 flowers", "Any story, such as 2 cars and 1 car make 3 cars", "5 (adding zero keeps the same number)"]},
+      "quiz": [
+        {"q": "2 + 1 = ?", "o": ["2", "3", "4"], "c": 1, "e": "Start with 2 and count on 1 more: 3."},
+        {"q": "3 + 2 = ?", "o": ["4", "5", "6"], "c": 1, "e": "Start with 3 and count on 2: 4, 5."},
+        {"q": "🐟 🐟 and 🐟 🐟. How many fish in all?", "o": ["3", "4", "5"], "c": 1, "e": "2 fish and 2 fish: 2 + 2 = 4."},
+        {"q": "Adding means putting groups together.", "tf": true, "c": 0, "e": "True. When we add, we join groups to find how many in all."},
+        {"q": "4 + 1 = ?", "o": ["5", "3", "41"], "c": 0, "e": "4 and 1 more is 5."}
+      ],
+      "notes": ["Act out stories with real objects before moving to pictures or written sentences.", "Some children will count all items from 1; others will count on from the first group. Both are fine at this stage.", "Talk about adding 0: nothing changes."],
+      "parent": "Your child began adding small numbers by putting groups together. Make up quick adding stories at home: “You have 2 grapes. I give you 2 more. How many now?”",
+      "res": [["Khan Academy: Kindergarten math (addition)", "https://www.khanacademy.org/math/cc-kindergarten-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 8, "t": "Taking Away within 5", "dur": 30, "diff": "beginner",
+      "obj": ["Understand subtracting as taking away", "Subtract from numbers up to 5", "Read and say a subtraction sentence like 4 − 1 = 3"],
+      "sum": "Children subtract by taking objects away and counting what is left.",
+      "learn": [
+        "<b>Subtracting</b> means taking some away and finding how many are <b>left</b>.",
+        "If you have 4 🎈 and 1 floats away, count what is left: 1, 2, 3. You have 3 balloons.",
+        "We write this as 4 − 1 = 3. We say “four minus one equals three.”",
+        "The <b>−</b> sign means “take away”.",
+        "When we take away, the number gets smaller. If we take away 0, nothing changes."
+      ],
+      "ex": [
+        {"t": "Cookies on a plate", "s": ["There are 5 cookies. 🍪 🍪 🍪 🍪 🍪", "You eat 2. Cover or remove 2 cookies.", "Count what is left: 1, 2, 3."], "a": "5 − 2 = 3. Three cookies are left."},
+        {"t": "Fingers away", "s": ["Hold up 3 fingers.", "Put 1 finger down.", "Count the fingers still up: 1, 2."], "a": "3 − 1 = 2."}
+      ],
+      "gp": {"i": "Use objects or fingers. Take some away and count what is left.", "q": ["5 − 1 = ?", "4 − 2 = ?", "3 − 3 = ?", "You have 4 crayons and give away 1. How many are left?"], "a": ["4", "2", "0", "3 crayons (4 − 1 = 3)"]},
+      "act": {"t": "Five little monkeys", "m": "5 counters or toy animals", "s": ["Line up 5 counters as “monkeys on the bed”.", "Sing or say: “One fell off…” and remove one counter.", "Ask “How many are left?” and say the sentence: 5 − 1 = 4.", "Continue until none are left."]},
+      "hw": {"q": ["Put 5 toys on the floor and put 2 away. How many are left?", "4 − 1 = ?", "Draw 3 balloons and cross out 1. How many are left?", "Make up a take-away story about snacks.", "2 − 0 = ?"], "a": ["3 toys", "3", "2 balloons", "Any story, such as 4 grapes, eat 2, 2 left", "2 (taking away nothing leaves the same number)"]},
+      "quiz": [
+        {"q": "4 − 1 = ?", "o": ["3", "4", "5"], "c": 0, "e": "Take 1 away from 4: 3 are left."},
+        {"q": "🐸 🐸 🐸 🐸 🐸. 2 frogs hop away. How many are left?", "o": ["2", "3", "7"], "c": 1, "e": "5 − 2 = 3. Three frogs are left."},
+        {"q": "3 − 2 = ?", "o": ["1", "2", "5"], "c": 0, "e": "Take 2 away from 3: 1 is left."},
+        {"q": "When we take away, the number gets bigger.", "tf": true, "c": 1, "e": "False. Taking away makes the number smaller (or the same if we take away 0)."},
+        {"q": "5 − 5 = ?", "o": ["0", "5", "10"], "c": 0, "e": "If we take all 5 away, none are left: 0."}
+      ],
+      "notes": ["Act out subtraction physically: cross out, cover or move objects away.", "Watch for children who add instead of subtract; ask “Did we get more or fewer?”", "Connect to Lesson 7: 3 + 2 = 5 and 5 − 2 = 3 use the same numbers."],
+      "parent": "Your child learned to take away and count what is left. Ask simple questions at snack time: “You have 5 crackers. If you eat 2, how many will be left?”",
+      "res": [["Khan Academy: Kindergarten math (subtraction)", "https://www.khanacademy.org/math/cc-kindergarten-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 9, "t": "Long and Short, Heavy and Light", "dur": 25, "diff": "beginner",
+      "obj": ["Compare two objects by length using longer and shorter", "Compare two objects by weight using heavier and lighter", "Line objects up from the same starting point to compare"],
+      "sum": "Children compare the length and weight of everyday objects.",
+      "learn": [
+        "We can compare how <b>long</b> things are. A pencil is <b>longer</b> than a crayon. A crayon is <b>shorter</b> than a pencil.",
+        "To compare length fairly, put the ends side by side, <b>starting at the same place</b>.",
+        "We can also compare how <b>heavy</b> things are. Hold one in each hand. The one that pulls down more is <b>heavier</b>. The other is <b>lighter</b>.",
+        "Big things are not always heavier. A big balloon is lighter than a small rock.",
+        "We can also measure length with the same small object, like counting paper clips laid end to end."
+      ],
+      "ex": [
+        {"t": "Pencil and spoon", "s": ["Put a pencil and a spoon side by side.", "Line up their ends at the same starting point.", "See which one sticks out further at the other end."], "a": "The one that sticks out further is longer."},
+        {"t": "Measuring with blocks", "s": ["Lay blocks end to end along a book.", "Count the blocks: 1, 2, 3, 4, 5.", "Do the same along a shoe: 1, 2, 3, 4."], "a": "The book is 5 blocks long; the shoe is 4 blocks long. The book is longer."}
+      ],
+      "gp": {"i": "Compare. Use longer/shorter or heavier/lighter.", "q": ["A bus and a car: which is longer?", "A feather and a book: which is heavier?", "Your shoe and a grown-up's shoe: which is shorter?", "A rope 6 clips long and a ribbon 3 clips long: which is longer?"], "a": ["The bus", "The book", "Usually your shoe", "The rope"]},
+      "act": {"t": "Hand scale", "m": "Pairs of objects (an apple and a grape, a book and a sock, a shoe and a pencil)", "s": ["Hold one object in each hand.", "Guess which is heavier, then say it out loud.", "Swap hands to check.", "Sort the objects into a “heavy” pile and a “light” pile."]},
+      "hw": {"q": ["Find something longer than your arm.", "Find something shorter than your finger.", "Which is heavier: a full water bottle or an empty one?", "Measure your bed with your feet. How many feet long is it?", "Line up 3 toys from shortest to longest."], "a": ["For example a broom or a bed", "For example a button or a coin", "The full bottle", "Any count; heel to toe, no gaps", "Toys in order, ends lined up"]},
+      "quiz": [
+        {"q": "Which is longer?", "o": ["A pencil", "A paper clip"], "c": 0, "e": "A pencil is longer than a paper clip."},
+        {"q": "Which is heavier?", "o": ["A brick", "A feather"], "c": 0, "e": "A brick pulls down much more than a feather. It is heavier."},
+        {"q": "To compare length, we start both things at the same place.", "tf": true, "c": 0, "e": "True. If the starting points are different, the comparison isn't fair."},
+        {"q": "Bigger things are always heavier.", "tf": true, "c": 1, "e": "False. A big balloon is lighter than a small rock."},
+        {"q": "A string is 4 blocks long. A ribbon is 7 blocks long. Which is shorter?", "o": ["The string", "The ribbon"], "c": 0, "e": "4 blocks is fewer than 7 blocks, so the string is shorter."}
+      ],
+      "notes": ["The most common error is not lining up the ends. Model “same start” every time.", "When measuring with units, there should be no gaps or overlaps.", "Use the vocabulary consistently: longer/shorter, taller/shorter, heavier/lighter."],
+      "parent": "Your child compared lengths and weights. Ask: “Which is longer, your spoon or mine? Which is heavier, the apple or the grape?” Remind them to line up the ends when comparing length.",
+      "res": [["Khan Academy: Kindergarten math (measurement)", "https://www.khanacademy.org/math/cc-kindergarten-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 10, "t": "Sorting and Counting Review", "dur": 30, "diff": "beginner",
+      "obj": ["Sort objects into groups by colour, shape or size", "Count how many are in each group", "Use counting, comparing, adding and shapes together"],
+      "sum": "Children sort objects into groups, count each group and review the course.",
+      "learn": [
+        "<b>Sorting</b> means putting things that are alike into groups. We can sort by colour, shape, size or kind.",
+        "After sorting, we count each group. Then we can compare: which group has the most? Which has the fewest?",
+        "We can show our groups in a simple picture graph: one picture for each object, in a column for each group.",
+        "This lesson brings together everything we learned: counting, numbers to 20, comparing, shapes, adding, taking away and measuring."
+      ],
+      "ex": [
+        {"t": "Sorting buttons by colour", "s": ["Buttons: 🔴 🔵 🔴 🔴 🔵 🟡.", "Make a red group, a blue group and a yellow group.", "Count each: red 3, blue 2, yellow 1."], "a": "Red has the most (3). Yellow has the fewest (1)."},
+        {"t": "Sorting shapes", "s": ["Shapes: triangle, circle, triangle, square, circle, triangle.", "Group them: triangles, circles, squares.", "Count: triangles 3, circles 2, squares 1. Total: 3 + 2 + 1 = 6."], "a": "There are 6 shapes; triangles are the biggest group."}
+      ],
+      "gp": {"i": "Sort, count and compare.", "q": ["🍎 🍌 🍎 🍎 🍌: how many apples? how many bananas?", "Which group has more, apples or bananas?", "Sort these into round and not round: ball, book, orange, box.", "How many fruits are there in all in question 1?"], "a": ["3 apples, 2 bananas", "Apples", "Round: ball, orange. Not round: book, box", "5"]},
+      "act": {"t": "Toy sort and picture graph", "m": "A mixed pile of 10 to 15 small toys or objects, paper, crayons", "s": ["The child chooses a sorting rule (colour, kind or size).", "Sort the toys into groups.", "Draw one picture per toy in a column for each group.", "Answer: Which group has the most? The fewest? How many in all?"]},
+      "hw": {"q": ["Sort the socks in your drawer by colour. Count each group.", "Sort spoons, forks and knives. Which group has the most?", "Count to 20 for a grown-up.", "Find 3 circles and 3 rectangles at home.", "Tell a grown-up an adding or take-away story."], "a": ["Any counts by colour", "Answers vary; count each group", "1 to 20 in order", "For example plates, clocks; doors, books", "Any story with a correct number sentence"]},
+      "quiz": [
+        {"q": "🔴 🔵 🔴 🔴 🔵. How many red?", "o": ["2", "3", "5"], "c": 1, "e": "Count only the red circles: 1, 2, 3."},
+        {"q": "Which shape has 3 sides?", "o": ["Triangle", "Square", "Circle"], "c": 0, "e": "A triangle has 3 sides and 3 corners."},
+        {"q": "2 + 2 = ?", "o": ["3", "4", "5"], "c": 1, "e": "2 and 2 more is 4."},
+        {"q": "Sorting means putting things that are alike together.", "tf": true, "c": 0, "e": "True. We sort by a rule such as colour, shape or size."},
+        {"q": "What number comes after 12?", "o": ["11", "13", "21"], "c": 1, "e": "We count 11, 12, 13. After 12 comes 13."}
+      ],
+      "notes": ["Let children choose their own sorting rule, then ask them to explain it.", "Use this lesson to check each child's progress on counting to 20 and adding/subtracting within 5.", "Celebrate the end of the course: show children how much they've learned."],
+      "parent": "This lesson reviewed the whole course: counting to 20, comparing, shapes, adding and taking away within 5, measuring and sorting. Sort laundry or toys together and count each group. Thank you for supporting your child's learning!",
+      "res": [["Khan Academy: Kindergarten math", "https://www.khanacademy.org/math/cc-kindergarten-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"], ["OER Commons", "https://www.oercommons.org/"]]
+    }
+  ]
+}

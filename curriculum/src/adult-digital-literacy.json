@@ -1,0 +1,307 @@
+{
+  "id": "adult-digital-literacy",
+  "title": "Adult Digital Literacy: Everyday Skills and Online Safety",
+  "level": "adult",
+  "grade": "adult",
+  "subject": "Digital Literacy",
+  "difficulty": "beginner",
+  "language": "en",
+  "description": "Ten practical lessons for adults who are new to computers and smartphones or want more confidence: devices, files, the web, searching and judging sources, email, passwords and two-step sign-in, scams and phishing, video calls, online forms, and privacy.",
+  "resources": [
+    ["LearnFree (formerly GCFGlobal): Computers 101", "https://www.learnfree.org/explore/computers-101"],
+    ["DigitalLearn: free self-paced courses", "https://www.digitallearn.org/"],
+    ["CISA: Secure Our World", "https://www.cisa.gov/secure-our-world"]
+  ],
+  "lessons": [
+    {
+      "n": 1, "t": "Getting Started with a Computer and a Smartphone", "dur": 60, "diff": "beginner",
+      "obj": ["Turn on, unlock and shut down a computer and a smartphone", "Use a mouse, trackpad and touch screen", "Open, switch between and close apps", "Keep a device updated and charged safely"],
+      "sum": "Learners get comfortable with the basic controls of computers and phones.",
+      "learn": [
+        "A computer or phone has <b>hardware</b> (the parts you can touch: screen, keyboard, battery) and <b>software</b> (programs and apps that run on it). The main software is the <b>operating system</b>, such as Windows, macOS, Android or iOS.",
+        "<b>Mouse:</b> click once with the left button to select, double-click to open, right-click for more options. <b>Trackpad:</b> tap to click, use two fingers to scroll.",
+        "<b>Touch screen:</b> tap to open, press and hold for options, swipe to scroll, pinch two fingers together or apart to zoom.",
+        "<b>Apps</b> are programs. On a computer, open them from the Start menu (Windows) or the Dock (Mac). On a phone, tap their icons on the home screen.",
+        "Always use <b>Shut down</b> or <b>Restart</b> from the menu rather than holding the power button, unless the device is frozen.",
+        "<b>Updates</b> fix problems and close security holes. Turn on automatic updates and restart when asked."
+      ],
+      "ex": [
+        {"t": "Opening and closing an app on Windows", "s": ["Click the Start button (Windows logo) at the bottom of the screen.", "Type “Notepad” and press Enter.", "Type a few words.", "Close it with the × in the top-right corner, and choose “Don't save”."], "a": "You opened, used and closed an app."},
+        {"t": "Switching apps on a phone", "s": ["Open the Camera app, then go back to the home screen.", "Open the app switcher (swipe up and pause, or tap the square button on some Android phones).", "Tap Camera to return to it.", "Swipe it away to close it."], "a": "You moved between apps without losing your place."}
+      ],
+      "gp": {"i": "Try these with your tutor.", "q": ["Double-click a desktop icon to open it.", "Right-click on the desktop and say what menu appears.", "On a phone, make the text larger in Settings → Display (or Accessibility).", "Find where your device shows whether updates are waiting."], "a": ["The program or folder opens", "A menu with options such as View, Refresh or Display settings", "Text size slider in Display or Accessibility settings", "Windows: Settings → Windows Update; Mac: System Settings → General → Software Update; phones: Settings → System/General → Software update"]},
+      "act": {"t": "Device tour", "m": "A computer or laptop, and a smartphone (learner's own if possible)", "s": ["Find the power button, the volume buttons and the charging port on each device.", "Unlock each device and find the clock, battery level and Wi-Fi symbol.", "Open three apps, switch between them, then close them.", "Shut down or restart the computer properly."]},
+      "hw": {"q": ["Practise double-clicking by opening and closing 3 programs.", "Change your phone's wallpaper or text size.", "Check whether your devices have updates waiting.", "Write down the name of your computer's and phone's operating system.", "Charge your phone with its original cable or a trusted brand. Why does this matter?"], "a": ["Programs open and close normally", "Settings → Wallpaper or Display", "Updates installed or scheduled", "For example Windows 11 and Android 15", "Cheap unknown chargers can damage the battery or overheat"]},
+      "quiz": [
+        {"q": "Which of these is software?", "o": ["Keyboard", "Web browser", "Screen"], "c": 1, "e": "Software is the programs you run; a browser is a program."},
+        {"q": "What does a double-click usually do?", "o": ["Opens a file or program", "Deletes it", "Turns off the computer"], "c": 0, "e": "Double-clicking opens the item."},
+        {"q": "Installing updates helps protect your device from security problems.", "tf": true, "c": 0, "e": "True. Updates fix known security holes."},
+        {"q": "How do you zoom in on a photo on a touch screen?", "o": ["Pinch two fingers apart", "Press and hold one finger", "Shake the phone"], "c": 0, "e": "Spreading two fingers apart zooms in."},
+        {"q": "What is the best way to turn off a computer that is working normally?", "o": ["Pull the plug", "Use Shut down in the menu", "Hold the power button"], "c": 1, "e": "Shutting down from the menu saves your work and closes programs safely."}
+      ],
+      "notes": ["Go slowly and let learners do every action themselves; avoid taking the mouse.", "Some adults feel anxious about “breaking” the computer. Reassure them that normal use won't damage it.", "If learners have different devices, pair up people with the same type of phone."],
+      "res": [["LearnFree: Computers 101", "https://www.learnfree.org/explore/computers-101"], ["DigitalLearn: free self-paced courses", "https://www.digitallearn.org/"]]
+    },
+    {
+      "n": 2, "t": "Files and Folders", "dur": 60, "diff": "beginner",
+      "obj": ["Explain what files and folders are", "Create, rename, move and delete files and folders", "Save a document to a chosen folder and find it again", "Back up important files"],
+      "sum": "Learners organise their files and keep them safe.",
+      "learn": [
+        "A <b>file</b> is one item, such as a document, photo or song. A <b>folder</b> holds files and other folders, like a drawer in a filing cabinet.",
+        "On Windows, files are managed in <b>File Explorer</b>; on a Mac, in <b>Finder</b>; on phones, in the <b>Files</b> (or My Files) app.",
+        "Common folders: <b>Documents</b>, <b>Downloads</b> (where things from the internet go), <b>Pictures</b> and the <b>Desktop</b>.",
+        "The end of a file name, the <b>extension</b>, shows the type: .docx (Word), .pdf, .jpg (photo), .mp4 (video).",
+        "Deleted files go to the <b>Recycle Bin</b> (Windows) or <b>Trash</b> (Mac) first, so you can restore them until it is emptied.",
+        "<b>Back up</b> important files: copy them to a USB drive, external drive or a cloud service (such as OneDrive, Google Drive or iCloud). If the computer breaks or is stolen, you still have them."
+      ],
+      "ex": [
+        {"t": "Making a folder for bills", "s": ["Open File Explorer (Windows key + E) or Finder.", "Click Documents.", "Right-click an empty space → New → Folder (Mac: File → New Folder).", "Type “Bills 2026” and press Enter."], "a": "A new folder called Bills 2026 is ready."},
+        {"t": "Moving a download", "s": ["Open the Downloads folder.", "Find the file (for example electric-bill.pdf).", "Drag it onto the Bills 2026 folder, or right-click → Cut, open the folder, right-click → Paste."], "a": "The bill is now stored in Bills 2026."}
+      ],
+      "gp": {"i": "Practise with your tutor.", "q": ["Create a folder called “Practice” on the Desktop.", "Rename it “My Practice”.", "Save a Notepad or TextEdit file into it.", "Delete the file and restore it from the Recycle Bin or Trash."], "a": ["A new folder appears on the desktop", "Right-click → Rename (Mac: click the name once, wait, type)", "In the Save dialog, choose the folder before clicking Save", "Open the Bin/Trash, right-click the file → Restore (Mac: Put Back)"]},
+      "act": {"t": "Organise a messy desktop", "m": "A practice computer with 10 sample files (letters, photos, PDFs) on the desktop", "s": ["Make three folders: Letters, Photos, Forms.", "Move each file into the right folder.", "Rename two files so their names say clearly what they are.", "Copy the Forms folder to a USB drive or cloud folder as a backup."]},
+      "hw": {"q": ["Find your Downloads folder and count how many files are in it.", "Create a folder for your important documents.", "Move one downloaded file into that folder.", "Name two ways you could back up your photos.", "What does the extension .pdf tell you about a file?"], "a": ["Any number", "For example Documents → Important", "File appears in the new folder", "For example a USB drive and a cloud service", "It is a PDF document, which opens in a PDF viewer or web browser"]},
+      "quiz": [
+        {"q": "Where do files from the internet usually go?", "o": ["Downloads", "Recycle Bin", "Pictures"], "c": 0, "e": "Downloaded files are saved in the Downloads folder by default."},
+        {"q": "A folder can contain other folders.", "tf": true, "c": 0, "e": "True. Folders can be nested, like drawers within a cabinet."},
+        {"q": "What happens when you delete a file on a computer?", "o": ["It is gone forever immediately", "It goes to the Recycle Bin or Trash first", "It is emailed to you"], "c": 1, "e": "You can restore it from the Bin or Trash until it is emptied."},
+        {"q": "Which file is most likely a photo?", "o": ["holiday.jpg", "budget.xlsx", "letter.docx"], "c": 0, "e": ".jpg is a common photo format."},
+        {"q": "Why should you back up important files?", "o": ["To make the computer faster", "So you still have them if the device is lost or broken", "To delete them safely"], "c": 1, "e": "A backup is a second copy kept somewhere else."}
+      ],
+      "notes": ["Many adults save everything in Downloads; show how to choose a folder in the Save dialog.", "Cloud storage needs an account; check learners know their sign-in details before relying on it.", "Teach keyboard shortcuts (Ctrl+C, Ctrl+V; Cmd on Mac) only after drag-and-drop is comfortable."],
+      "res": [["LearnFree: Computers 101", "https://www.learnfree.org/explore/computers-101"], ["DigitalLearn: free self-paced courses", "https://www.digitallearn.org/"]]
+    },
+    {
+      "n": 3, "t": "The Internet and Web Browsers", "dur": 60, "diff": "beginner",
+      "obj": ["Explain the difference between the internet, the web and a browser", "Go to a web address and use links, tabs and the back button", "Recognise a secure website address", "Connect to Wi-Fi safely"],
+      "sum": "Learners use a web browser to visit and move around websites.",
+      "learn": [
+        "The <b>internet</b> is a worldwide network of connected computers. The <b>web</b> is the collection of websites on it. A <b>browser</b> (Chrome, Edge, Safari, Firefox) is the app you use to view websites.",
+        "A <b>web address</b> (URL) looks like https://www.example.org/page. Type it in the <b>address bar</b> at the top of the browser and press Enter.",
+        "<b>Links</b> are words or pictures that take you to another page when clicked; the pointer often changes to a hand.",
+        "Use <b>Back</b> (←) to return, <b>Refresh</b> (↻) to reload, and <b>tabs</b> to keep several pages open at once (Ctrl+T or Cmd+T opens a new tab).",
+        "<b>https</b> and the lock icon mean the connection is encrypted, so others can't read what you send. It doesn't prove the site is honest; scammers can use https too. Check the site name carefully.",
+        "On public Wi-Fi (cafés, airports), avoid banking or entering sensitive information unless you are on a trusted network or use your phone's mobile data."
+      ],
+      "ex": [
+        {"t": "Visiting a website", "s": ["Open your browser.", "Click the address bar and type usa.gov (or your local government site).", "Press Enter and wait for the page to load.", "Click a link, then click Back to return."], "a": "You visited a site, followed a link and came back."},
+        {"t": "Reading an address", "s": ["Look at https://www.mybank.com.secure-login.example.net/signin.", "The real site name is the part just before the first single / … here “example.net”.", "“mybank.com” is just a decoration at the front."], "a": "This is not your bank's site. Close it."}
+      ],
+      "gp": {"i": "Practise in the browser.", "q": ["Open two tabs and switch between them.", "Find the lock icon for a site and click it. What does it show?", "Bookmark (favourite) a site you use often.", "What is the real site name in https://login.amazon.com.account-check.co/verify?"], "a": ["Click each tab at the top of the window", "Connection details, such as “Connection is secure”", "Click the star in the address bar", "account-check.co (not Amazon)"]},
+      "act": {"t": "Web scavenger hunt", "m": "A computer or phone with internet access, a list of 5 tasks", "s": ["Find today's weather for your town.", "Find the opening hours of your local library.", "Open a news site in a new tab and switch back to the first tab.", "Bookmark one useful site and find it again from your bookmarks."]},
+      "hw": {"q": ["Visit your local library's website and find one free service it offers.", "Open three tabs and close two of them.", "Make your browser's text bigger (Ctrl and + or Cmd and +).", "Check that your browser is up to date (Settings → About).", "Explain the difference between the internet and a browser in one sentence."], "a": ["For example free e-books or computer classes", "One tab remains", "Text gets larger; Ctrl/Cmd and 0 resets it", "The browser shows its version and whether it is up to date", "The internet is the global network; a browser is the app used to view websites on it"]},
+      "quiz": [
+        {"q": "Which of these is a web browser?", "o": ["Microsoft Edge", "Windows", "Wi-Fi"], "c": 0, "e": "Edge, Chrome, Safari and Firefox are browsers."},
+        {"q": "What does the Back button do?", "o": ["Closes the browser", "Returns to the previous page", "Deletes your history"], "c": 1, "e": "Back returns to the page you were on before."},
+        {"q": "The lock icon proves a website is honest.", "tf": true, "c": 1, "e": "False. It means the connection is encrypted; scam sites can have it too."},
+        {"q": "In https://www.shop.example.com/sale, what is the main site name?", "o": ["www", "example.com", "sale"], "c": 1, "e": "The part just before the first single / is the domain: shop.example.com, owned by example.com."},
+        {"q": "Which is safer for online banking?", "o": ["Free café Wi-Fi", "Your phone's mobile data or a trusted home network", "Any open network"], "c": 1, "e": "Trusted networks are safer for sensitive tasks."}
+      ],
+      "notes": ["Reading URLs is a key anti-phishing skill; Lesson 7 builds on it.", "If learners use phones, show where the address bar is (often at the bottom in Safari).", "Explain that a search box and an address bar are now often the same box."],
+      "res": [["LearnFree: Computers 101", "https://www.learnfree.org/explore/computers-101"], ["CISA: Secure Our World", "https://www.cisa.gov/secure-our-world"]]
+    },
+    {
+      "n": 4, "t": "Searching the Web and Judging Sources", "dur": 60, "diff": "beginner",
+      "obj": ["Write effective search terms", "Tell ads apart from regular search results", "Judge whether a website or post is trustworthy", "Check a claim with more than one source"],
+      "sum": "Learners search effectively and check whether information can be trusted.",
+      "learn": [
+        "Use a <b>search engine</b> (such as Google, Bing or DuckDuckGo). Type a few <b>key words</b> rather than a long sentence: “library hours Springfield” works better than “what time does the library open in Springfield today”.",
+        "Put a phrase in quotation marks to search for those exact words: “free tax help”.",
+        "Results marked <b>Sponsored</b> or <b>Ad</b> are paid adverts. They aren't always the official or best site, especially for government services that are free.",
+        "To judge a source, ask: <b>Who</b> made it? <b>What</b> is the evidence? <b>When</b> was it updated? <b>Why</b> was it made (to inform, sell, or persuade)?",
+        "Government (.gov) and established organisations are usually reliable for official information. Anyone can create a site, video or social media post.",
+        "Before sharing surprising news, check it on two or three trusted sources. Be careful with images that may be edited or created by AI."
+      ],
+      "ex": [
+        {"t": "Finding a passport form", "s": ["Search: passport renewal form.", "Skip the results labelled Sponsored.", "Choose the official government site (for the US, travel.state.gov)."], "a": "The official site has the free form; some ad sites charge fees for the same thing."},
+        {"t": "Checking a viral claim", "s": ["A post says a common food cures a serious illness.", "Who posted it? An account selling supplements.", "Search the claim with the word “fact check” and look at health authority sites."], "a": "Trusted sources don't support the claim. Don't share it."}
+      ],
+      "gp": {"i": "Practise searching.", "q": ["Write better search words for: “I want to find out how to make a resume for a job”.", "Find the official website for your country's tax office.", "Search a recipe and name one sign that a recipe site is mainly selling something.", "Use quotation marks to search an exact phrase."], "a": ["For example: resume template free", "For example irs.gov in the US", "Lots of adverts, pop-ups or product links", "For example “job fair” plus your town"]},
+      "act": {"t": "Real or fake?", "m": "Printed or on-screen examples: an official site, an advert, a satire article, a misleading social post", "s": ["In pairs, apply the Who / What / When / Why questions to each example.", "Rate each source as trustworthy, unsure or untrustworthy.", "For one claim, find two independent sources that confirm or correct it.", "Share one tip you will use from now on."]},
+      "hw": {"q": ["Search for free computer classes near you. Write down one.", "Find a news story and check it on a second news site.", "Look at search results and count the adverts at the top.", "Explain why a .gov website is usually reliable for official forms.", "What should you do before sharing a surprising post?"], "a": ["For example the public library", "The story matches or differs; note which", "Answers vary", "It is run by the government; .gov domains are restricted to government bodies", "Check who posted it and confirm it with trusted sources"]},
+      "quiz": [
+        {"q": "Which search is likely to work best?", "o": ["food bank near me opening hours", "can you please tell me where I can get food", "food"], "c": 0, "e": "A few specific key words give better results."},
+        {"q": "Results labelled “Sponsored” are…", "o": ["Always the official site", "Paid adverts", "Checked by the government"], "c": 1, "e": "Sponsored results are advertisements."},
+        {"q": "Anyone can create a website or social media post.", "tf": true, "c": 0, "e": "True, which is why checking the source matters."},
+        {"q": "Which question helps judge a source?", "o": ["Is it colourful?", "Who made it and why?", "Is it popular?"], "c": 1, "e": "Knowing the author and purpose helps judge reliability."},
+        {"q": "What does putting words in quotation marks do in a search?", "o": ["Searches for that exact phrase", "Makes the search private", "Translates it"], "c": 0, "e": "Quotation marks find pages with those exact words in that order."}
+      ],
+      "notes": ["Fake government-service sites that charge fees are common; emphasise official domains.", "Discuss AI-generated images and text in plain terms: they can look real.", "Respect learners' views when discussing news; focus on checking methods, not opinions."],
+      "res": [["DigitalLearn: free self-paced courses", "https://www.digitallearn.org/"], ["FTC: Consumer alerts about scams", "https://consumer.ftc.gov/features/scam-alerts"]]
+    },
+    {
+      "n": 5, "t": "Email Basics", "dur": 60, "diff": "beginner",
+      "obj": ["Read, write, reply to and forward email", "Attach a file and open attachments safely", "Use To, Cc and Subject correctly", "Organise and delete messages"],
+      "sum": "Learners send, receive and manage email.",
+      "learn": [
+        "An <b>email address</b> looks like name@example.com. You need an account with an email provider (such as Gmail, Outlook or your internet provider).",
+        "The <b>inbox</b> shows messages you received. <b>Sent</b> shows messages you sent. <b>Spam</b> or Junk holds messages the provider thinks are unwanted.",
+        "To write a message, click <b>Compose</b> or <b>New</b>. Fill in <b>To</b> (the recipient), <b>Subject</b> (a short summary) and the message. <b>Cc</b> sends a copy to someone else.",
+        "<b>Reply</b> answers the sender. <b>Reply all</b> answers everyone on the message, so use it carefully. <b>Forward</b> sends the message on to someone new.",
+        "Click the <b>paperclip</b> to attach a file. Only open attachments you were expecting from people you know; unexpected attachments can contain harmful software.",
+        "Write clearly: a greeting, a short message, and your name. Check the address before pressing Send."
+      ],
+      "ex": [
+        {"t": "Emailing a landlord", "s": ["Click Compose.", "To: the landlord's address. Subject: “Kitchen tap leaking – Flat 3B”.", "Message: “Hello Ms Lee, the kitchen tap in Flat 3B has been leaking since Monday. Could someone repair it this week? Thank you, Maria Santos.”", "Check and press Send."], "a": "A clear, polite email with a useful subject line."},
+        {"t": "Attaching a photo", "s": ["Start a new email.", "Click the paperclip (Attach).", "Find the photo in Pictures and click Open.", "Wait until the attachment finishes uploading, then Send."], "a": "The photo is sent with the email."}
+      ],
+      "gp": {"i": "Practise with your tutor (use a practice account if possible).", "q": ["Send your tutor a short email with a subject line.", "Reply to your tutor's answer.", "Forward a message to yourself.", "When should you use Reply all?"], "a": ["The email arrives with the subject", "The reply keeps the earlier message below", "The message appears in your inbox with “Fwd:”", "Only when everyone on the message needs your answer"]},
+      "act": {"t": "Email relay", "m": "Practice email accounts or learners' own accounts", "s": ["Learner A sends a message to Learner B with a photo attached.", "Learner B replies and adds the tutor in Cc.", "The tutor forwards the message to Learner C.", "Everyone checks their Inbox and Sent folders to follow the chain."]},
+      "hw": {"q": ["Send an email to a friend or family member.", "Create a folder or label called “Important” and move one email into it.", "Find your Spam folder and look at what is in it (don't open attachments).", "Write a subject line for an email asking a doctor's office to change an appointment.", "Why should you be careful with unexpected attachments?"], "a": ["Email sent", "Folder or label created", "Spam folder found", "For example “Request to reschedule appointment – Tuesday 3 pm”", "They can contain harmful software (malware)"]},
+      "quiz": [
+        {"q": "Which part of an email gives a short summary?", "o": ["To", "Subject", "Cc"], "c": 1, "e": "The subject line tells the reader what the email is about."},
+        {"q": "Reply all sends your answer to…", "o": ["Only the sender", "Everyone who received the message", "Your contacts list"], "c": 1, "e": "Reply all includes everyone on the original message."},
+        {"q": "It is safe to open any attachment, even from strangers.", "tf": true, "c": 1, "e": "False. Unexpected attachments can contain malware."},
+        {"q": "What does the paperclip icon usually do?", "o": ["Attaches a file", "Deletes a message", "Prints"], "c": 0, "e": "The paperclip adds an attachment."},
+        {"q": "Which is a valid email address?", "o": ["maria.santos@example.com", "maria santos.com", "www.maria.com"], "c": 0, "e": "Email addresses have a name, the @ symbol and a domain."}
+      ],
+      "notes": ["Use practice accounts where possible so learners don't mix up personal mail during class.", "Some learners may not have an email account; creating one needs a password they choose themselves (Lesson 6).", "Show how to undo send if their provider offers it."],
+      "res": [["LearnFree: Computers 101", "https://www.learnfree.org/explore/computers-101"], ["DigitalLearn: free self-paced courses", "https://www.digitallearn.org/"]]
+    },
+    {
+      "n": 6, "t": "Passwords, Passkeys and Two-Step Sign-In", "dur": 60, "diff": "intermediate",
+      "obj": ["Create strong passphrases and avoid reusing passwords", "Explain how a password manager and passkeys work", "Turn on two-step (multi-factor) sign-in", "Know what to do if an account is hacked"],
+      "sum": "Learners protect their accounts with strong passwords and two-step sign-in.",
+      "learn": [
+        "Weak passwords (like 123456, password or a pet's name) are guessed quickly. <b>Reusing</b> one password is risky: if one site is breached, criminals try it everywhere.",
+        "A strong password is <b>long</b> and <b>unique</b>. A <b>passphrase</b> of four or more random words is easy to remember and hard to guess, for example: <i>orbit lemon cactus thunder</i> (don't use this exact example).",
+        "A <b>password manager</b> (built into many browsers and phones, or a separate app) creates and remembers a different strong password for every site. You remember one strong main password.",
+        "<b>Passkeys</b> let you sign in with your fingerprint, face or phone PIN instead of a password. They can't be phished, so use them when a site offers them.",
+        "<b>Two-step sign-in</b> (multi-factor authentication, MFA) asks for a second proof, such as a code from an authenticator app or a text message. Even if someone steals your password, they can't get in without it.",
+        "Never share a sign-in code with anyone who calls or messages you, even if they say they are from your bank or a tech company. Real companies won't ask for it."
+      ],
+      "ex": [
+        {"t": "Making a passphrase", "s": ["Pick four unrelated words, for example from things around a room you don't usually think of together.", "Add a separator if the site requires symbols: river-pencil-violet-58.", "Use it for one account only, and save it in your password manager."], "a": "A long, unique passphrase that is easy to type."},
+        {"t": "Turning on two-step sign-in", "s": ["Open your email account's Security settings.", "Find “2-Step Verification” or “Two-factor authentication”.", "Choose an authenticator app or your phone number, and follow the steps.", "Save the backup codes somewhere safe (on paper, in a drawer)."], "a": "Your account now needs your password and a second step."}
+      ],
+      "gp": {"i": "Answer and practise.", "q": ["Which is stronger: Summer2026! or tiger-plaster-cloud-bicycle?", "Why is reusing a password risky?", "Find the security settings in one of your accounts.", "Someone calls saying they're from your bank and asks for the code just texted to you. What do you do?"], "a": ["tiger-plaster-cloud-bicycle (longer and less predictable)", "A breach at one site lets criminals into your other accounts", "Usually under Account → Security or Settings → Privacy & security", "Hang up. Never share the code. Call the bank yourself using the number on your card."]},
+      "act": {"t": "Account safety check-up", "m": "Learners' own phones or computers (learners type their own passwords; the tutor never sees them)", "s": ["List your most important accounts: email, bank, phone, social media.", "For each, check whether two-step sign-in is on; turn it on for your email first.", "Explore the password manager built into your phone or browser.", "If a site offers passkeys, set one up with the tutor's guidance."]},
+      "hw": {"q": ["Turn on two-step sign-in for your main email account.", "Write down which accounts still use the same password, and plan to change them.", "Find your backup codes and store them somewhere safe.", "Explain in one sentence what a passkey is.", "What would you do if you got an email saying someone signed in to your account and it wasn't you?"], "a": ["Two-step sign-in is on", "A list of accounts to update", "Backup codes saved offline", "A way to sign in with your fingerprint, face or device PIN instead of a password", "Go to the site yourself (not through the email's link), change the password, turn on two-step sign-in and check recent activity"]},
+      "quiz": [
+        {"q": "Which makes a password strongest?", "o": ["Being long and unique", "Using your birthday", "Using it on every site"], "c": 0, "e": "Length and uniqueness matter most."},
+        {"q": "Two-step sign-in means…", "o": ["Typing your password twice", "Using a second proof, like a code or app, besides your password", "Having two accounts"], "c": 1, "e": "MFA adds a second factor that a thief is unlikely to have."},
+        {"q": "It's fine to tell a caller from your bank the sign-in code sent to your phone.", "tf": true, "c": 1, "e": "False. Never share sign-in codes. Real banks won't ask for them."},
+        {"q": "What does a password manager do?", "o": ["Shares your passwords with friends", "Creates and remembers unique passwords for you", "Deletes old accounts"], "c": 1, "e": "It stores strong, unique passwords so you only remember one."},
+        {"q": "Passkeys protect you from phishing because…", "o": ["They only work on the real website", "They are written down", "They are short"], "c": 0, "e": "A passkey is tied to the real site, so a fake site can't use it."}
+      ],
+      "notes": ["Never ask learners to say, type in front of you, or write down their passwords in class.", "Authenticator apps are safer than text messages, but text codes are far better than nothing.", "Some learners share devices with family; discuss separate accounts and screen locks."],
+      "res": [["CISA: Secure Our World (passwords, MFA)", "https://www.cisa.gov/secure-our-world"], ["DigitalLearn: free self-paced courses", "https://www.digitallearn.org/"]]
+    },
+    {
+      "n": 7, "t": "Recognising Scams and Phishing", "dur": 60, "diff": "intermediate",
+      "obj": ["Recognise the warning signs of phishing emails, texts and calls", "Check links and senders before clicking", "Respond safely to a suspected scam", "Report scams and get help"],
+      "sum": "Learners spot and avoid common online scams.",
+      "learn": [
+        "<b>Phishing</b> is when criminals pretend to be a trusted company or person to trick you into giving information, money or access. It comes by email, text (smishing), phone (vishing) or social media.",
+        "<b>Warning signs:</b> urgency or threats (“Your account will be closed today”), requests for passwords, codes or payment, unusual payment methods (gift cards, wire transfers, cryptocurrency), prizes you didn't enter for, and sender addresses or links that don't match the real company.",
+        "Before clicking, <b>hover</b> over a link (on a computer) or press and hold it (on a phone) to preview the real address. Check the site name as in Lesson 3.",
+        "<b>Tech support scams</b> show pop-ups saying your computer is infected and give a phone number. Real companies don't do this. Close the browser (or restart) and never call the number.",
+        "<b>Safe response:</b> stop, don't click, don't reply. Contact the company directly using a number or website you already know (on your card, statement or their official site).",
+        "If you were tricked: change your passwords, contact your bank immediately, turn on two-step sign-in and report it (in the US, to ReportFraud.ftc.gov). Being scammed is common and nothing to be ashamed of."
+      ],
+      "ex": [
+        {"t": "A fake delivery text", "s": ["Text: “Your package is on hold. Pay a $1.99 fee: http://parcel-redelivery-help.co/pay”.", "Warning signs: unexpected, urgent, small fee, odd web address.", "The real carrier's site isn't parcel-redelivery-help.co."], "a": "It's a scam to steal card details. Delete it; check deliveries on the carrier's official app or site."},
+        {"t": "The grandparent call", "s": ["A caller says, “Grandma, it's me. I'm in trouble and need money for bail. Don't tell Mum.”", "Signs: urgency, secrecy, payment by gift cards.", "Hang up and call the grandchild or a family member on a number you know."], "a": "It's an impersonation scam (sometimes using AI voice cloning). Verify before sending anything."}
+      ],
+      "gp": {"i": "Scam or safe? Explain.", "q": ["An email from “Netflix Support” (sender address: help@netflx-billing.net) asks you to update your card.", "Your bank's app shows a new message in its secure inbox about a statement.", "A pop-up says “VIRUS DETECTED! Call 1-800… now!”", "A friend's social media account messages you asking to borrow money urgently."], "a": ["Scam: misspelled domain and request for card details", "Likely safe: it's inside the official app you opened yourself", "Scam: close the browser, don't call", "Possibly a hacked account: contact your friend another way before doing anything"]},
+      "act": {"t": "Phishing spot-the-signs", "m": "Printed or on-screen examples of real and fake emails and texts (all safe samples)", "s": ["In pairs, circle every warning sign on each example.", "Decide: scam or genuine?", "For each scam, write the safe action you would take.", "Practise the hover/press-and-hold technique on a safe sample link."]},
+      "hw": {"q": ["Find your phone's setting to filter unknown senders or report junk texts.", "Look at your spam folder and identify one phishing message (don't click anything).", "Write the number of your bank's real customer service line somewhere safe.", "Name three warning signs of a scam.", "Explain what you would do if you clicked a link and entered your password on a fake site."], "a": ["For example Messages → Filter unknown senders or Block and report", "A message with warning signs, such as urgency or a mismatched address", "From the back of your card or an official statement", "Any three: urgency, threats, requests for codes or passwords, gift card payments, mismatched addresses, too-good-to-be-true offers", "Change that password (and any reused ones) immediately, turn on two-step sign-in, check account activity and contact the company"]},
+      "quiz": [
+        {"q": "Which is a common sign of a scam?", "o": ["Pressure to act right now", "A message you expected", "A sender you know and verified"], "c": 0, "e": "Urgency is a classic scam tactic."},
+        {"q": "A caller asks you to pay a bill with gift cards. This is…", "o": ["Normal for utility companies", "A strong sign of a scam", "A safe way to pay"], "c": 1, "e": "Legitimate organisations don't ask for payment in gift cards."},
+        {"q": "If a pop-up says your computer is infected and gives a phone number, you should call it.", "tf": true, "c": 1, "e": "False. It's a tech support scam. Close the browser and don't call."},
+        {"q": "What is the safest way to check a suspicious message from your bank?", "o": ["Click the link in the message", "Reply asking if it's real", "Call the number on your bank card"], "c": 2, "e": "Contact the bank using details you already trust."},
+        {"q": "What should you do right away if you gave a scammer your card number?", "o": ["Wait and see", "Contact your bank to block the card", "Post about it online first"], "c": 1, "e": "Your bank can block the card and stop charges."}
+      ],
+      "notes": ["Use only safe, made-up sample messages; never show live malicious links.", "Some learners may have been scammed before; keep the tone supportive and non-judgemental.", "Reporting channels differ by country; replace ReportFraud.ftc.gov with local services where needed."],
+      "res": [["FTC: Consumer alerts about scams", "https://consumer.ftc.gov/features/scam-alerts"], ["CISA: Secure Our World (phishing)", "https://www.cisa.gov/secure-our-world"]]
+    },
+    {
+      "n": 8, "t": "Video Calls", "dur": 60, "diff": "beginner",
+      "obj": ["Join a video call from a link or code", "Use the microphone, camera, chat and screen-share controls", "Set up a good space for calls", "Follow privacy and safety tips for meetings"],
+      "sum": "Learners join and take part confidently in video calls.",
+      "learn": [
+        "Video calls (such as SmartShare Classroom, Zoom, Microsoft Teams, Google Meet or FaceTime) let you see and talk to people over the internet.",
+        "To join, click the <b>meeting link</b> you received or type the <b>meeting code</b> in the app. You may be asked to allow the camera and microphone; choose Allow.",
+        "Main controls: <b>Mute/Unmute</b> (microphone), <b>Start/Stop video</b> (camera), <b>Chat</b> (type messages), <b>Share screen</b>, <b>Raise hand</b> and <b>Leave</b>.",
+        "<b>Good set-up:</b> sit facing a window or lamp so your face is lit, put the camera at eye level, use headphones to avoid echo, and mute when not speaking.",
+        "<b>Privacy:</b> check what's behind you or use a background blur; close private documents before sharing your screen; don't post meeting links publicly.",
+        "If the connection is poor, turn off your video, move closer to the Wi-Fi router, or close other apps."
+      ],
+      "ex": [
+        {"t": "Joining a meeting from an email", "s": ["Open the email invitation and click the meeting link.", "If asked, choose to join in the browser or open the app.", "Allow the camera and microphone.", "Check your name, then click Join."], "a": "You're in the meeting; you can see others and they can see you."},
+        {"t": "Sharing your screen", "s": ["Close anything private first.", "Click Share screen.", "Choose a single window (safer) rather than the whole screen.", "Click Stop sharing when you're done."], "a": "Others see only the window you chose."}
+      ],
+      "gp": {"i": "Practise in a test call with your tutor.", "q": ["Mute and unmute yourself.", "Turn your camera off and on.", "Send a chat message to everyone.", "Raise your hand, then lower it."], "a": ["The microphone icon shows a line through it when muted", "Your video tile shows your name when the camera is off", "The message appears in the chat panel", "A hand icon appears next to your name"]},
+      "act": {"t": "Mini meeting", "m": "Learners' devices with headphones, a test meeting link from the tutor", "s": ["Everyone joins the same test meeting.", "Each person introduces themselves while others stay muted.", "Each person shares a single window (for example a photo) for 30 seconds.", "Practise leaving and rejoining the meeting."]},
+      "hw": {"q": ["Make a video call to a friend or family member.", "Find where to turn on background blur in your video app.", "Test your microphone and camera in the app's settings.", "Write two things to check before sharing your screen.", "What can you do if your video keeps freezing?"], "a": ["Call completed", "Usually under video settings or the … menu", "The level meter moves when you speak; you see yourself in preview", "Close private documents and notifications; share one window only", "Turn off video, move closer to the router, close other apps or use a wired connection"]},
+      "quiz": [
+        {"q": "What should you do when you're not speaking in a large meeting?", "o": ["Mute your microphone", "Leave the meeting", "Turn up the volume"], "c": 0, "e": "Muting avoids background noise and echo."},
+        {"q": "Which is the safer way to share your screen?", "o": ["Share the whole screen", "Share one window", "Share your password"], "c": 1, "e": "Sharing one window avoids showing other private things."},
+        {"q": "Headphones help prevent echo during video calls.", "tf": true, "c": 0, "e": "True. They stop your speakers' sound from feeding back into the microphone."},
+        {"q": "Where should a light be for a clear picture?", "o": ["Behind you", "In front of you", "Above the camera only"], "c": 1, "e": "Light in front of you lights your face; light behind you makes you a silhouette."},
+        {"q": "Is it a good idea to post a private meeting link on public social media?", "o": ["Yes, more people can join", "No, strangers could join and disrupt it"], "c": 1, "e": "Share meeting links only with invited people."}
+      ],
+      "notes": ["Have a backup plan (phone dial-in or a second device) for learners whose devices struggle.", "Let learners practise in pairs before a group meeting; it lowers anxiety.", "Mention captions/subtitles features for learners who are hard of hearing."],
+      "res": [["DigitalLearn: free self-paced courses", "https://www.digitallearn.org/"], ["LearnFree: Computers 101", "https://www.learnfree.org/explore/computers-101"]]
+    },
+    {
+      "n": 9, "t": "Documents and Online Forms", "dur": 60, "diff": "intermediate",
+      "obj": ["Create, format and save a simple document", "Fill in online forms accurately, including required fields", "Upload a document or photo to a form", "Download, save and open a PDF"],
+      "sum": "Learners write documents and complete online forms such as job or benefits applications.",
+      "learn": [
+        "<b>Word processors</b> (Microsoft Word, Google Docs, Apple Pages, LibreOffice Writer) let you type, format and save documents such as letters and résumés.",
+        "Basic formatting: <b>bold</b>, <i>italic</i>, font size, bullet lists and alignment. Save often, and give files clear names (for example “Resume – Maria Santos 2026”).",
+        "<b>PDFs</b> keep a document's layout the same on any device. Many forms are PDFs: download them, open them in a browser or PDF reader, and fill in the boxes if they're fillable.",
+        "<b>Online forms</b> have fields (boxes) to type in, drop-down menus, tick boxes and buttons. Fields marked with * are <b>required</b>.",
+        "Before pressing <b>Submit</b>, review every answer. Some forms time out, so have your information ready (address history, ID numbers, dates) and save progress if the form allows.",
+        "Only enter sensitive information (like a Social Security number) on official, secure sites you navigated to yourself, never from a link in an unexpected message."
+      ],
+      "ex": [
+        {"t": "Formatting a letter", "s": ["Open a new document.", "Type your address, the date and a greeting.", "Write the letter in short paragraphs.", "Select the heading and click B to make it bold; then File → Save As."], "a": "A neat, saved letter you can print or email."},
+        {"t": "Uploading a document to a form", "s": ["Scan or photograph the document clearly (flat, well lit, all corners visible).", "Click Upload or Choose file on the form.", "Find the file in Documents or Pictures and click Open.", "Check the file name appears, then continue."], "a": "The document is attached to the application."}
+      ],
+      "gp": {"i": "Practise with your tutor.", "q": ["Make a bullet list of three things you're good at.", "Change the font size of a heading to 16.", "Download a practice PDF form and save it to Documents.", "On a practice form, what happens if you skip a required (*) field?"], "a": ["A bulleted list appears", "Select the heading, choose 16 in the size box", "The file appears in Documents", "The form shows an error and won't submit until it's filled in"]},
+      "act": {"t": "Practice job application", "m": "A practice online application form (provided by the tutor), a simple résumé template", "s": ["Type a short résumé using the template and save it as a PDF.", "Fill in the practice application form, including required fields.", "Upload your résumé PDF.", "Review all answers with a partner before submitting."]},
+      "hw": {"q": ["Write a short letter to a friend and save it with a clear file name.", "Save a document as a PDF (File → Save As or Print → Save as PDF).", "Find an official form you might need (for example a library card application).", "Make a list of information you'd need for a job application.", "Why should you review a form before pressing Submit?"], "a": ["Letter saved", "PDF created", "For example from your library or government site", "For example contact details, work history, education, references", "To catch mistakes; some forms can't be changed after submission"]},
+      "quiz": [
+        {"q": "What does an asterisk (*) next to a form field usually mean?", "o": ["Optional", "Required", "Secret"], "c": 1, "e": "Fields marked * must be filled in."},
+        {"q": "Why are many forms shared as PDFs?", "o": ["They keep the same layout on any device", "They can't be printed", "They are always editable"], "c": 0, "e": "PDFs look the same everywhere."},
+        {"q": "You should enter your Social Security number on any website that asks for it.", "tf": true, "c": 1, "e": "False. Only on official, secure sites you went to yourself."},
+        {"q": "Which button usually sends a completed form?", "o": ["Reset", "Submit", "Cancel"], "c": 1, "e": "Submit sends your answers; Reset clears them."},
+        {"q": "What makes a good file name?", "o": ["Document1", "Resume – Maria Santos 2026", "asdfgh"], "c": 1, "e": "A clear name tells you what the file is."}
+      ],
+      "notes": ["Use practice forms; never ask learners to enter real ID numbers in class.", "Many public libraries offer free scanning and printing; mention local options.", "If learners are applying for real jobs or benefits, offer one-to-one follow-up with private information handled by the learner alone."],
+      "res": [["DigitalLearn: free self-paced courses", "https://www.digitallearn.org/"], ["LearnFree: Computers 101", "https://www.learnfree.org/explore/computers-101"]]
+    },
+    {
+      "n": 10, "t": "Privacy, Safe Social Media and Course Review", "dur": 60, "diff": "intermediate",
+      "obj": ["Adjust privacy settings on social media and phones", "Decide what is safe to share online", "Manage app permissions and location sharing", "Review the course's key safety habits"],
+      "sum": "Learners protect their privacy and review everything from the course.",
+      "learn": [
+        "Information you post online can be copied and kept, even after you delete it. Think before you share.",
+        "<b>Don't post:</b> your full birth date, home address, ID numbers, travel plans while you're away, or photos showing boarding passes or documents. Criminals use these for identity theft and burglary.",
+        "Check your social media <b>privacy settings</b>: choose who can see your posts (Friends only is safer than Public), who can find you, and who can tag you.",
+        "On your phone, review <b>app permissions</b> (Settings → Privacy or Apps): turn off location, microphone, camera or contacts access for apps that don't need it.",
+        "Be careful with friend requests from people you don't know, quizzes that ask for personal details (“your first pet's name”), and links in messages.",
+        "<b>Your safety habits from this course:</b> keep devices updated, use long unique passwords with a password manager, turn on two-step sign-in, check web addresses, verify before you trust, and back up your files."
+      ],
+      "ex": [
+        {"t": "Making posts friends-only", "s": ["Open the social media app's Settings & privacy.", "Find “Who can see your future posts?”", "Change Public to Friends.", "Use the tool to limit past posts too."], "a": "Only your friends can see what you post."},
+        {"t": "Checking location access", "s": ["Open Settings → Privacy (iPhone) or Settings → Location (Android).", "Look at which apps use your location.", "Change a game or flashlight app to “Never” or “Don't allow”."], "a": "Apps that don't need your location can no longer see it."}
+      ],
+      "gp": {"i": "Safe or risky to share? Explain.", "q": ["A photo of your new car with the number plate visible.", "“Off to Spain for two weeks! House is empty, ha!”", "A photo of a sunset from your garden.", "A quiz asking for your mother's maiden name and first school."], "a": ["Risky: it can identify you and your address", "Risky: it tells burglars your home is empty", "Usually safe (check it doesn't show your address)", "Risky: these are common security questions"]},
+      "act": {"t": "Privacy check-up", "m": "Learners' own phones (learners make their own changes)", "s": ["Review the privacy settings on one social media account.", "Check app permissions for location, camera and microphone, and turn off two you don't need.", "Search your own name online and see what appears.", "Write a personal safety checklist from the whole course to keep by your computer."]},
+      "hw": {"q": ["Set one social media account so posts are visible to friends only.", "Turn off location access for one app that doesn't need it.", "Search your name and note anything you'd like removed.", "List three things you should never post publicly.", "Write your top five online safety habits from this course."], "a": ["Setting changed", "Permission removed", "List of items to review", "For example full birth date, home address, ID numbers, travel plans", "For example updates, unique passwords, two-step sign-in, checking links, backups"]},
+      "quiz": [
+        {"q": "Which is the safest audience for personal posts?", "o": ["Public", "Friends only", "Anyone with the link"], "c": 1, "e": "Friends only limits who can see your information."},
+        {"q": "Why shouldn't you announce you're on holiday while you're away?", "o": ["It's boring", "It tells people your home is empty", "It uses too much data"], "c": 1, "e": "Burglars can use this information."},
+        {"q": "Deleting a post guarantees nobody has a copy.", "tf": true, "c": 1, "e": "False. Others may have copied or screenshotted it."},
+        {"q": "A flashlight app asks for your contacts and location. You should…", "o": ["Allow it", "Deny it; it doesn't need them", "Give it your password"], "c": 1, "e": "Only allow permissions an app really needs."},
+        {"q": "Which habit protects your accounts the most?", "o": ["Using one password everywhere", "Turning on two-step sign-in", "Clicking every link to check it"], "c": 1, "e": "Two-step sign-in blocks most account takeovers even if a password leaks."}
+      ],
+      "notes": ["Learners make all changes on their own devices; tutors guide but don't take over accounts.", "Searching one's own name can surface upsetting results; offer to sit with learners who want support.", "End by celebrating progress and pointing to further free courses (DigitalLearn, LearnFree, local library)."],
+      "res": [["CISA: Secure Our World", "https://www.cisa.gov/secure-our-world"], ["FTC: Consumer alerts about scams", "https://consumer.ftc.gov/features/scam-alerts"], ["DigitalLearn: free self-paced courses", "https://www.digitallearn.org/"]]
+    }
+  ]
+}

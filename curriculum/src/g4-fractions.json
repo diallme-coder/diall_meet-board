@@ -1,0 +1,315 @@
+{
+  "id": "g4-fractions",
+  "title": "Grade 4 Fractions",
+  "level": "elementary",
+  "grade": "4",
+  "subject": "Mathematics",
+  "difficulty": "intermediate",
+  "language": "en",
+  "description": "Ten lessons that take Grade 4 students from the meaning of a fraction to equivalent fractions, comparing, mixed numbers, adding and subtracting like denominators, multiplying a fraction by a whole number, and decimals as tenths and hundredths.",
+  "resources": [
+    ["Khan Academy: 4th grade math", "https://www.khanacademy.org/math/cc-fourth-grade-math"],
+    ["Illustrative Mathematics K–5 (free curriculum)", "https://illustrativemathematics.org/math-curriculum/k-5-math/"],
+    ["CK-12: free math practice", "https://www.ck12.org/student/"]
+  ],
+  "lessons": [
+    {
+      "n": 1, "t": "What a Fraction Is", "dur": 45, "diff": "beginner",
+      "obj": ["Explain a fraction as equal parts of a whole", "Name the numerator and the denominator", "Write a fraction for a shaded part of a shape"],
+      "sum": "Students learn that a fraction names equal parts of one whole.",
+      "learn": [
+        "A <b>fraction</b> describes part of a whole that has been split into <b>equal parts</b>.",
+        "$\\frac{3}{4}",
+        "In the fraction 3/4, the bottom number, the <b>denominator</b>, tells how many equal parts the whole is cut into (4). The top number, the <b>numerator</b>, tells how many of those parts we are talking about (3).",
+        "The parts must be <b>equal</b>. A pizza cut into 4 pieces of different sizes is not cut into fourths.",
+        "A <b>unit fraction</b> has 1 as its numerator, like 1/2, 1/3 or 1/8. Every fraction is made of unit fractions: 3/4 is three copies of 1/4.",
+        "When the numerator equals the denominator (like 4/4), we have the whole thing: 4/4 = 1."
+      ],
+      "ex": [
+        {"t": "A chocolate bar", "s": ["A bar is split into 6 equal pieces. You eat 2.", "The whole has 6 equal parts, so the denominator is 6.", "You ate 2 parts, so the numerator is 2."], "a": "You ate 2/6 of the bar.", "tex": "\\frac{2}{6}"},
+        {"t": "A shaded rectangle", "s": ["A rectangle is divided into 8 equal parts and 5 are shaded.", "Denominator: 8 equal parts.", "Numerator: 5 shaded parts."], "a": "5/8 of the rectangle is shaded, and 3/8 is not shaded."}
+      ],
+      "gp": {"i": "Write the fraction for each situation.", "q": ["A circle cut into 3 equal parts with 1 shaded.", "A pizza cut into 8 equal slices; 7 are eaten.", "A pan of brownies cut into 12 equal pieces; 5 are left.", "Is a square cut into 4 unequal pieces showing fourths? Why?"], "a": ["1/3", "7/8", "5/12", "No. Fourths must be four equal parts."]},
+      "act": {"t": "Paper-folding fractions", "m": "Three paper strips of the same length, coloured pencils", "s": ["Fold one strip in half, one into fourths and one into eighths.", "Label each part with its unit fraction (1/2, 1/4, 1/8).", "Colour 3/4 of the fourths strip and 3/8 of the eighths strip.", "Compare: which coloured part is longer? Talk about why."]},
+      "hw": {"q": ["A garden has 10 equal sections and 3 grow carrots. What fraction grows carrots?", "Draw a shape that shows 2/5.", "In 7/9, which number is the denominator and what does it mean?", "Write 5/5 as a whole number.", "A pie is cut into 6 equal slices and 6 are eaten. What fraction is left?"], "a": ["3/10", "Any shape cut into 5 equal parts with 2 shaded", "9; the whole is cut into 9 equal parts", "1", "0/6, which is 0 (none left)"]},
+      "quiz": [
+        {"q": "In the fraction 3/8, what is the denominator?", "o": ["3", "8", "11"], "c": 1, "e": "The denominator is the bottom number. It tells how many equal parts make the whole: 8."},
+        {"q": "A pizza is cut into 4 equal slices. 1 slice is eaten. What fraction was eaten?", "o": ["1/4", "1/3", "3/4"], "c": 0, "e": "There are 4 equal slices and 1 was eaten, so 1/4 was eaten."},
+        {"q": "The parts of a fraction must be equal in size.", "tf": true, "c": 0, "e": "True. Fractions describe equal parts of a whole."},
+        {"q": "Which fraction is a unit fraction?", "o": ["2/3", "1/6", "5/5"], "c": 1, "e": "A unit fraction has a numerator of 1. Only 1/6 does."},
+        {"q": "What is 6/6 equal to?", "o": ["0", "1", "6"], "c": 1, "e": "Six of six equal parts is the whole thing, which is 1."}
+      ],
+      "notes": ["Students often think a fraction is two separate whole numbers. Keep pointing to the parts and the whole.", "Use area models (rectangles, circles) and length models (strips) so students see fractions in more than one way.", "Insist on “equal parts” whenever students draw fractions."],
+      "parent": "Your child learned what a fraction means: equal parts of one whole. The bottom number tells how many equal parts; the top number tells how many we are counting. Cut a sandwich or fruit into equal parts and ask what fraction each person gets.",
+      "res": [["Khan Academy: 4th grade math (fractions)", "https://www.khanacademy.org/math/cc-fourth-grade-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 2, "t": "Fractions on a Number Line", "dur": 45, "diff": "beginner",
+      "obj": ["Divide the space between 0 and 1 into equal parts", "Place fractions on a number line", "Recognise fractions equal to 1 and greater than 1 on a number line"],
+      "sum": "Students place fractions as points on a number line.",
+      "learn": [
+        "A fraction is also a <b>number</b>, so it has a place on the number line.",
+        "To show fourths, split the space from 0 to 1 into <b>4 equal jumps</b>. Each jump is 1/4.",
+        "Count the jumps from 0: 1/4, 2/4, 3/4, 4/4. The point 4/4 sits exactly on 1.",
+        "The denominator tells how many equal jumps fit between 0 and 1. The numerator tells how many jumps to take from 0.",
+        "If we keep going past 1, we reach 5/4, 6/4 and so on. These fractions are <b>greater than 1</b>."
+      ],
+      "ex": [
+        {"t": "Placing 2/3", "s": ["Draw a line from 0 to 1.", "Split it into 3 equal parts (the denominator is 3).", "Count 2 jumps from 0."], "a": "2/3 is the second mark after 0, one jump before 1."},
+        {"t": "Where is 7/6?", "s": ["Split each whole into 6 equal jumps.", "6 jumps reach 1 (6/6 = 1).", "One more jump lands on 7/6."], "a": "7/6 is one sixth past 1."}
+      ],
+      "gp": {"i": "Use a number line from 0 to 2.", "q": ["How many equal jumps are between 0 and 1 for fifths?", "Where is 3/5?", "Which fraction of eighths sits on 1?", "Is 5/4 less than or greater than 1?"], "a": ["5", "Three jumps of 1/5 from 0", "8/8", "Greater than 1"]},
+      "act": {"t": "Human number line", "m": "Tape or string on the floor from 0 to 2, cards with fractions", "s": ["Mark 0, 1 and 2 on the line.", "Each student draws a card (for example 3/4, 1/2, 5/4).", "Students stand where their fraction belongs.", "The group checks by counting equal jumps, then discusses fractions that land on the same point."]},
+      "hw": {"q": ["Draw a number line from 0 to 1 and mark all the thirds.", "Place 1/4 and 3/4 on a number line.", "Which is closer to 1: 5/6 or 1/6?", "Write the fraction at the point halfway between 0 and 1 using eighths.", "Place 8/4 on a number line. What whole number is it?"], "a": ["Marks at 1/3 and 2/3, with 3/3 at 1", "One jump and three jumps of 1/4 from 0", "5/6", "4/8", "2"]},
+      "quiz": [
+        {"q": "To show sixths, how many equal parts should the space from 0 to 1 have?", "o": ["5", "6", "7"], "c": 1, "e": "The denominator 6 means 6 equal jumps between 0 and 1."},
+        {"q": "Where is 3/3 on the number line?", "o": ["At 0", "At 1", "At 3"], "c": 1, "e": "Three jumps of 1/3 reach 1, so 3/3 = 1."},
+        {"q": "5/4 is greater than 1.", "tf": true, "c": 0, "e": "True. 4/4 is 1, so 5/4 is one quarter more than 1."},
+        {"q": "Which fraction is closest to 0?", "o": ["1/8", "4/8", "7/8"], "c": 0, "e": "1/8 is only one small jump from 0."},
+        {"q": "Which fraction sits exactly halfway between 0 and 1?", "o": ["1/3", "2/4", "3/4"], "c": 1, "e": "2/4 is two of four equal jumps, which is halfway."}
+      ],
+      "notes": ["A common error is counting the tick marks instead of the jumps (spaces). Emphasise “jumps from 0”.", "Draw number lines carefully so the parts look equal; use a ruler or folded paper strips.", "Connect back to Lesson 1: a paper strip unrolled is a number line."],
+      "parent": "Your child placed fractions on a number line, seeing them as numbers between whole numbers. Ask your child to show you where 1/2 or 3/4 would be on a ruler.",
+      "res": [["Khan Academy: 4th grade math (fractions)", "https://www.khanacademy.org/math/cc-fourth-grade-math"], ["CK-12: free math practice", "https://www.ck12.org/student/"]]
+    },
+    {
+      "n": 3, "t": "Equivalent Fractions", "dur": 50, "diff": "intermediate",
+      "obj": ["Explain why two fractions can name the same amount", "Make equivalent fractions by multiplying the numerator and denominator by the same number", "Simplify a fraction by dividing by a common factor"],
+      "sum": "Students find fractions that name the same amount.",
+      "learn": [
+        "<b>Equivalent fractions</b> are different fractions that name the <b>same amount</b>.",
+        "If you cut a pizza in half and eat 1 half, you eat the same amount as cutting it into 4 slices and eating 2. So 1/2 = 2/4.",
+        "To make an equivalent fraction, <b>multiply</b> the numerator and the denominator by the same number.",
+        "$\\frac{1}{2}=\\frac{1\\times3}{2\\times3}=\\frac{3}{6}",
+        "This works because we cut every part into the same number of smaller pieces. There are more pieces, but each is smaller, so the amount stays the same.",
+        "We can also <b>divide</b> the numerator and denominator by the same number to simplify: 6/8 = 3/4 (divide both by 2)."
+      ],
+      "ex": [
+        {"t": "Fractions equal to 2/3", "s": ["Multiply top and bottom by 2: 4/6.", "Multiply top and bottom by 4: 8/12."], "a": "2/3 = 4/6 = 8/12.", "tex": "\\frac{2}{3}=\\frac{4}{6}=\\frac{8}{12}"},
+        {"t": "Simplify 10/12", "s": ["Find a number that divides both 10 and 12: 2.", "10 ÷ 2 = 5 and 12 ÷ 2 = 6."], "a": "10/12 = 5/6."}
+      ],
+      "gp": {"i": "Find the missing number so the fractions are equivalent.", "q": ["1/3 = ?/6", "3/4 = 9/?", "Simplify 4/8.", "Is 2/5 equivalent to 4/10? Explain."], "a": ["2", "12", "1/2", "Yes: multiply 2 and 5 by 2 to get 4/10."]},
+      "act": {"t": "Fraction wall match", "m": "A printed or hand-drawn fraction wall (strips for halves, thirds, fourths, sixths, eighths, twelfths)", "s": ["Find every fraction on the wall that lines up exactly with 1/2.", "Record them as a chain: 1/2 = 2/4 = 3/6 = …", "Do the same for 1/3 and 3/4.", "Look for the multiplying pattern in each chain."]},
+      "hw": {"q": ["Write two fractions equivalent to 1/4.", "Fill in: 5/6 = ?/12", "Simplify 9/12.", "Are 3/5 and 6/8 equivalent? Explain.", "Maya ate 2/8 of a pizza and Leo ate 1/4. Who ate more?"], "a": ["For example 2/8 and 3/12", "10", "3/4", "No. 3/5 = 6/10, not 6/8.", "They ate the same amount: 2/8 = 1/4."]},
+      "quiz": [
+        {"q": "Which fraction is equivalent to 1/2?", "o": ["2/3", "3/6", "1/4"], "c": 1, "e": "Multiply 1 and 2 by 3: 3/6 = 1/2."},
+        {"q": "2/3 = ?/9. What is the missing numerator?", "o": ["4", "6", "8"], "c": 1, "e": "3 × 3 = 9, so multiply 2 by 3 as well: 6."},
+        {"q": "Multiplying only the denominator makes an equivalent fraction.", "tf": true, "c": 1, "e": "False. Multiply the numerator and the denominator by the same number."},
+        {"q": "Simplify 8/10.", "o": ["4/5", "2/5", "8/5"], "c": 0, "e": "Divide 8 and 10 by 2: 4/5."},
+        {"q": "Which pair is equivalent?", "o": ["3/4 and 6/8", "2/3 and 3/4", "1/5 and 5/1"], "c": 0, "e": "Multiply 3 and 4 by 2 to get 6/8."}
+      ],
+      "notes": ["Students may add the same number to top and bottom (1/2 → 2/3). Show with a model why that changes the amount.", "Fraction walls and strips make equivalence visible before moving to the rule.", "“Simplify” is preferred over “reduce”, which suggests the amount gets smaller."],
+      "parent": "Your child learned that different fractions can name the same amount, like 1/2 = 2/4 = 4/8. Fold a piece of paper in half, then in half again, and show how the shaded half stays the same size.",
+      "res": [["Khan Academy: 4th grade math (equivalent fractions)", "https://www.khanacademy.org/math/cc-fourth-grade-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 4, "t": "Comparing Fractions", "dur": 50, "diff": "intermediate",
+      "obj": ["Compare fractions with the same denominator or the same numerator", "Compare fractions using benchmark fractions like 1/2", "Compare fractions by making common denominators", "Record comparisons with the symbols > (greater than), < (less than) and = (equal to)"],
+      "sum": "Students compare fractions using several strategies and record results with >, < and =.",
+      "learn": [
+        "<b>Same denominator:</b> the parts are the same size, so the fraction with more parts is bigger. 5/8 &gt; 3/8.",
+        "<b>Same numerator:</b> the number of parts is the same, so look at their size. Bigger denominators mean smaller parts. 3/5 &gt; 3/8, because fifths are bigger than eighths.",
+        "<b>Benchmark 1/2:</b> a fraction is more than half when its numerator is more than half its denominator. 4/7 is more than 1/2; 2/9 is less than 1/2.",
+        "<b>Common denominators:</b> rewrite both fractions with the same denominator, then compare numerators.",
+        "$\\frac{2}{3}=\\frac{8}{12}\\quad\\frac{3}{4}=\\frac{9}{12}",
+        "So 2/3 &lt; 3/4. We use &gt; for “greater than”, &lt; for “less than” and = for “equal to”."
+      ],
+      "ex": [
+        {"t": "Same numerator", "s": ["Compare 2/6 and 2/4.", "Both have 2 parts.", "Fourths are bigger than sixths."], "a": "2/4 > 2/6."},
+        {"t": "Common denominator", "s": ["Compare 3/5 and 7/10.", "Rewrite 3/5 as 6/10.", "Compare 6/10 with 7/10."], "a": "3/5 < 7/10."}
+      ],
+      "gp": {"i": "Write >, < or = and say which strategy you used.", "q": ["4/9 ? 7/9", "5/6 ? 5/8", "3/8 ? 1/2", "2/5 ? 4/10"], "a": ["< (same denominator)", "> (same numerator; sixths are bigger)", "< (less than half of 8 is 4)", "= (equivalent fractions)"]},
+      "act": {"t": "Fraction war", "m": "Cards with fractions (fourths, fifths, sixths, eighths, tenths, twelfths)", "s": ["Each player turns over a card.", "The player with the larger fraction wins both cards, but only after explaining which strategy shows it.", "If the fractions are equal, each player turns over another card.", "Play for 10 minutes and record three tricky comparisons."]},
+      "hw": {"q": ["Compare 3/10 and 7/10.", "Compare 1/3 and 1/6.", "Is 5/8 more or less than 1/2?", "Compare 2/3 and 5/6 using a common denominator.", "Order from smallest to largest: 3/4, 1/4, 1/2."], "a": ["3/10 < 7/10", "1/3 > 1/6", "More (4/8 is half)", "2/3 = 4/6, so 2/3 < 5/6", "1/4, 1/2, 3/4"]},
+      "quiz": [
+        {"q": "Which is greater: 5/12 or 7/12?", "o": ["5/12", "7/12", "They are equal"], "c": 1, "e": "Same denominator: 7 parts is more than 5 parts."},
+        {"q": "Which is greater: 1/4 or 1/8?", "o": ["1/4", "1/8"], "c": 0, "e": "Fourths are bigger pieces than eighths."},
+        {"q": "3/7 is more than 1/2.", "tf": true, "c": 1, "e": "False. Half of 7 is 3.5, and 3 is less than 3.5, so 3/7 is less than 1/2."},
+        {"q": "Choose the true statement.", "o": ["2/3 > 3/4", "2/3 < 3/4", "2/3 = 3/4"], "c": 1, "e": "2/3 = 8/12 and 3/4 = 9/12, so 2/3 < 3/4."},
+        {"q": "Which symbol makes this true? 4/8 ? 1/2", "o": [">", "<", "="], "c": 2, "e": "4/8 is equivalent to 1/2."}
+      ],
+      "notes": ["Many students think 1/8 > 1/4 because 8 > 4. Use strips to show that more pieces means smaller pieces.", "Ask students to name their strategy; choosing a strategy is a key skill.", "Only compare fractions that refer to the same size whole."],
+      "parent": "Your child compared fractions to find which is bigger, using pictures, the half-way benchmark and common denominators. Ask: “Would you rather have 1/3 or 1/4 of a cake? Why?”",
+      "res": [["Khan Academy: 4th grade math (comparing fractions)", "https://www.khanacademy.org/math/cc-fourth-grade-math"], ["CK-12: free math practice", "https://www.ck12.org/student/"]]
+    },
+    {
+      "n": 5, "t": "Mixed Numbers and Improper Fractions", "dur": 50, "diff": "intermediate",
+      "obj": ["Explain mixed numbers and improper fractions", "Change an improper fraction to a mixed number", "Change a mixed number to an improper fraction"],
+      "sum": "Students move between mixed numbers and improper fractions.",
+      "learn": [
+        "An <b>improper fraction</b> has a numerator that is equal to or larger than its denominator, like 7/4. It is worth 1 or more.",
+        "A <b>mixed number</b> has a whole number and a fraction, like 1 3/4 (one and three quarters).",
+        "7/4 means seven quarters. Four quarters make 1 whole, with 3 quarters left: 7/4 = 1 3/4.",
+        "To change an improper fraction to a mixed number, divide: 7 ÷ 4 = 1 remainder 3. The quotient is the whole number, the remainder is the new numerator.",
+        "To change a mixed number to an improper fraction, multiply the whole number by the denominator and add the numerator.",
+        "$2\\frac{1}{3}=\\frac{2\\times3+1}{3}=\\frac{7}{3}"
+      ],
+      "ex": [
+        {"t": "11/4 as a mixed number", "s": ["11 ÷ 4 = 2 remainder 3.", "2 wholes and 3 quarters left over."], "a": "11/4 = 2 3/4."},
+        {"t": "3 2/5 as an improper fraction", "s": ["3 wholes is 15 fifths (3 × 5).", "Add 2 more fifths: 15 + 2 = 17."], "a": "3 2/5 = 17/5."}
+      ],
+      "gp": {"i": "Convert each number.", "q": ["9/2 as a mixed number", "1 5/6 as an improper fraction", "13/5 as a mixed number", "4 1/4 as an improper fraction"], "a": ["4 1/2", "11/6", "2 3/5", "17/4"]},
+      "act": {"t": "Pizza party planning", "m": "Paper circles cut into eighths", "s": ["Each guest eats 3/8 of a pizza. There are 6 guests.", "Use the paper pieces to collect 6 × 3/8 = 18/8 of pizza.", "Build whole pizzas from the pieces and count leftovers.", "Write the amount as an improper fraction and as a mixed number (18/8 = 2 2/8)."]},
+      "hw": {"q": ["Write 5/3 as a mixed number.", "Write 2 3/8 as an improper fraction.", "Is 6/6 proper or improper? What is it equal to?", "A recipe uses 7/2 cups of flour. Write it as a mixed number.", "Order from least to greatest: 1 1/2, 5/4, 7/4."], "a": ["1 2/3", "19/8", "Improper (numerator equals denominator); it equals 1", "3 1/2 cups", "5/4, 1 1/2, 7/4"]},
+      "quiz": [
+        {"q": "Which is an improper fraction?", "o": ["3/5", "8/5", "1/5"], "c": 1, "e": "8/5 has a numerator larger than its denominator."},
+        {"q": "Write 9/4 as a mixed number.", "o": ["2 1/4", "1 5/4", "2 3/4"], "c": 0, "e": "9 ÷ 4 = 2 remainder 1, so 2 1/4."},
+        {"q": "Write 1 2/3 as an improper fraction.", "o": ["3/3", "5/3", "6/3"], "c": 1, "e": "1 × 3 + 2 = 5, so 5/3."},
+        {"q": "Every improper fraction is worth 1 or more.", "tf": true, "c": 0, "e": "True. The numerator is at least the denominator, so it is at least one whole."},
+        {"q": "Which equals 3 1/2?", "o": ["7/2", "5/2", "31/2"], "c": 0, "e": "3 × 2 + 1 = 7, so 7/2."}
+      ],
+      "notes": ["Watch for students writing 3 1/2 as 31/2; read mixed numbers aloud (“three and a half”).", "Use concrete pieces before the division shortcut.", "Improper fractions aren't wrong; they're often easier to calculate with."],
+      "parent": "Your child learned that 7/4 (seven quarters) is the same as 1 3/4 (one and three quarters). Use measuring cups when cooking to show amounts bigger than one cup.",
+      "res": [["Khan Academy: 4th grade math (mixed numbers)", "https://www.khanacademy.org/math/cc-fourth-grade-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 6, "t": "Adding Fractions with Like Denominators", "dur": 45, "diff": "intermediate",
+      "obj": ["Add fractions with the same denominator", "Explain why the denominator stays the same", "Add mixed numbers with like denominators"],
+      "sum": "Students add fractions that have the same denominator.",
+      "learn": [
+        "When fractions have the <b>same denominator</b>, their parts are the same size, so we can add the parts.",
+        "2/8 + 3/8 means 2 eighths plus 3 eighths, which is 5 eighths.",
+        "$\\frac{2}{8}+\\frac{3}{8}=\\frac{5}{8}",
+        "<b>Add the numerators. Keep the denominator.</b> The size of the parts doesn't change, so the denominator doesn't change.",
+        "If the answer is improper, you can change it to a mixed number: 4/5 + 3/5 = 7/5 = 1 2/5.",
+        "To add mixed numbers, add the whole numbers, then add the fractions: 1 1/4 + 2 2/4 = 3 3/4."
+      ],
+      "ex": [
+        {"t": "Painting a fence", "s": ["Sam painted 3/10 of a fence in the morning and 4/10 in the afternoon.", "Add the numerators: 3 + 4 = 7.", "Keep the denominator: tenths."], "a": "Sam painted 7/10 of the fence."},
+        {"t": "Mixed numbers", "s": ["2 3/6 + 1 4/6.", "Wholes: 2 + 1 = 3. Fractions: 3/6 + 4/6 = 7/6.", "7/6 = 1 1/6, so 3 + 1 1/6 = 4 1/6."], "a": "4 1/6."}
+      ],
+      "gp": {"i": "Add. Write improper answers as mixed numbers.", "q": ["1/5 + 2/5", "3/8 + 4/8", "5/6 + 4/6", "1 2/3 + 2 2/3"], "a": ["3/5", "7/8", "9/6 = 1 3/6 (or 1 1/2)", "4 1/3"]},
+      "act": {"t": "Fraction strip trains", "m": "Fraction strips or paper strips cut into eighths", "s": ["Pick two fraction cards with the same denominator.", "Build each fraction with strips and push them together into a “train”.", "Count the pieces to find the sum, then write the equation.", "Try to make a train exactly one whole long in as many ways as possible."]},
+      "hw": {"q": ["2/7 + 3/7", "5/12 + 6/12", "3/4 + 3/4 (as a mixed number)", "A jug was 2/5 full. Ana added 2/5 more. How full is it now?", "Write 4/6 as the sum of unit fractions."], "a": ["5/7", "11/12", "6/4 = 1 2/4 (1 1/2)", "4/5 full", "1/6 + 1/6 + 1/6 + 1/6"]},
+      "quiz": [
+        {"q": "3/9 + 4/9 = ?", "o": ["7/9", "7/18", "12/9"], "c": 0, "e": "Add the numerators (3 + 4 = 7) and keep the denominator 9."},
+        {"q": "When adding fractions with like denominators, you add the denominators too.", "tf": true, "c": 1, "e": "False. The size of the parts stays the same, so the denominator stays the same."},
+        {"q": "5/8 + 5/8 = ?", "o": ["10/16", "1 2/8", "5/8"], "c": 1, "e": "5/8 + 5/8 = 10/8 = 1 2/8."},
+        {"q": "1 1/4 + 1 2/4 = ?", "o": ["2 3/4", "2 3/8", "3 1/4"], "c": 0, "e": "Wholes: 1 + 1 = 2. Fractions: 1/4 + 2/4 = 3/4. Total 2 3/4."},
+        {"q": "Which sum equals 1?", "o": ["2/6 + 3/6", "3/5 + 2/5", "1/4 + 2/4"], "c": 1, "e": "3/5 + 2/5 = 5/5 = 1."}
+      ],
+      "notes": ["The most common error is adding denominators (1/4 + 1/4 = 2/8). Ask: “Did the pieces get smaller?”", "Unlike denominators are a Grade 5 topic; keep this lesson to like denominators.", "Decomposing fractions into unit fractions (3/8 = 1/8 + 1/8 + 1/8) supports understanding."],
+      "parent": "Your child learned to add fractions with the same denominator: add the top numbers and keep the bottom number. Ask: “If you read 2/8 of a book yesterday and 3/8 today, how much have you read?”",
+      "res": [["Khan Academy: 4th grade math (adding fractions)", "https://www.khanacademy.org/math/cc-fourth-grade-math"], ["CK-12: free math practice", "https://www.ck12.org/student/"]]
+    },
+    {
+      "n": 7, "t": "Subtracting Fractions with Like Denominators", "dur": 45, "diff": "intermediate",
+      "obj": ["Subtract fractions with the same denominator", "Subtract a fraction from a whole number", "Solve word problems that use subtraction of fractions"],
+      "sum": "Students subtract fractions that have the same denominator, including from whole numbers.",
+      "learn": [
+        "Subtracting fractions with the same denominator works like adding: the parts are the same size, so we <b>subtract the numerators</b> and <b>keep the denominator</b>.",
+        "$\\frac{7}{8}-\\frac{3}{8}=\\frac{4}{8}",
+        "To subtract from a whole number, rewrite the whole as a fraction with the same denominator. 1 = 5/5, so 1 − 2/5 = 5/5 − 2/5 = 3/5.",
+        "For mixed numbers, subtract the fractions and the wholes. If the first fraction is too small, trade 1 whole for fraction parts first.",
+        "Example: 3 1/4 − 1 3/4. Trade one whole: 3 1/4 = 2 5/4. Then 2 5/4 − 1 3/4 = 1 2/4."
+      ],
+      "ex": [
+        {"t": "Leftover pizza", "s": ["There was 7/8 of a pizza. Mia ate 2/8.", "7 − 2 = 5 and keep eighths."], "a": "5/8 of the pizza is left."},
+        {"t": "From a whole", "s": ["A ribbon is 2 metres long. 3/4 m is cut off.", "Rewrite 2 as 8/4.", "8/4 − 3/4 = 5/4 = 1 1/4."], "a": "1 1/4 metres are left."}
+      ],
+      "gp": {"i": "Subtract.", "q": ["5/6 − 1/6", "9/10 − 4/10", "1 − 3/8", "2 1/5 − 3/5"], "a": ["4/6 (or 2/3)", "5/10 (or 1/2)", "5/8", "1 3/5"]},
+      "act": {"t": "Fraction bake sale", "m": "Paper rectangles split into eighths as “trays of brownies”", "s": ["Each team starts with 3 trays (3 wholes).", "Draw cards that say how much was sold (for example 5/8).", "Cross out what was sold and write a subtraction equation each time.", "The team that keeps track correctly to the end wins."]},
+      "hw": {"q": ["6/7 − 2/7", "11/12 − 5/12", "1 − 4/9", "A bottle holds 4/5 litre. You drink 1/5 litre. How much is left?", "3 − 1 1/3"], "a": ["4/7", "6/12 (1/2)", "5/9", "3/5 litre", "1 2/3"]},
+      "quiz": [
+        {"q": "7/10 − 3/10 = ?", "o": ["4/10", "4/0", "10/10"], "c": 0, "e": "7 − 3 = 4 and keep the denominator 10."},
+        {"q": "1 − 1/4 = ?", "o": ["0/4", "3/4", "1/3"], "c": 1, "e": "1 = 4/4, and 4/4 − 1/4 = 3/4."},
+        {"q": "To subtract 2/5 from 1, rewrite 1 as 5/5.", "tf": true, "c": 0, "e": "True. Then 5/5 − 2/5 = 3/5."},
+        {"q": "5/6 − 5/6 = ?", "o": ["0", "1", "10/6"], "c": 0, "e": "Taking away the whole amount leaves 0."},
+        {"q": "2 1/4 − 3/4 = ?", "o": ["1 2/4", "2 2/4", "1 3/4"], "c": 0, "e": "Trade one whole: 2 1/4 = 1 5/4. Then 5/4 − 3/4 = 2/4, giving 1 2/4."}
+      ],
+      "notes": ["Regrouping a whole into fraction parts is the hardest step; model it with strips.", "Encourage checking by adding: 5/8 + 2/8 = 7/8.", "Simplifying answers is optional at Grade 4; accept 4/6 and 2/3."],
+      "parent": "Your child learned to subtract fractions with the same denominator, like 7/8 − 3/8 = 4/8. Ask questions at meals: “There's 3/4 of the juice left. If we pour 1/4, how much remains?”",
+      "res": [["Khan Academy: 4th grade math (subtracting fractions)", "https://www.khanacademy.org/math/cc-fourth-grade-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 8, "t": "Multiplying a Fraction by a Whole Number", "dur": 50, "diff": "intermediate",
+      "obj": ["See multiplying a fraction by a whole number as repeated addition", "Multiply a whole number by a fraction", "Solve word problems involving equal groups of fractions"],
+      "sum": "Students multiply fractions by whole numbers using repeated addition and a shortcut.",
+      "learn": [
+        "Multiplying a whole number by a fraction means <b>equal groups</b> of that fraction.",
+        "3 × 2/5 means three groups of 2/5: 2/5 + 2/5 + 2/5 = 6/5.",
+        "$3\\times\\frac{2}{5}=\\frac{3\\times2}{5}=\\frac{6}{5}",
+        "Shortcut: <b>multiply the whole number by the numerator</b>, keep the denominator.",
+        "Any fraction a/b is a × 1/b. For example 4/7 = 4 × 1/7.",
+        "If the answer is improper, write it as a mixed number when it helps: 6/5 = 1 1/5."
+      ],
+      "ex": [
+        {"t": "Juice for a party", "s": ["Each of 4 children drinks 3/4 cup of juice.", "4 × 3/4 = 12/4.", "12/4 = 3."], "a": "They drink 3 cups altogether."},
+        {"t": "Running laps", "s": ["Kai runs 5/8 mile each day for 5 days.", "5 × 5/8 = 25/8.", "25 ÷ 8 = 3 remainder 1."], "a": "Kai runs 25/8 = 3 1/8 miles."}
+      ],
+      "gp": {"i": "Multiply. Show repeated addition for the first two.", "q": ["2 × 1/3", "4 × 2/9", "6 × 3/4", "Write 5/6 as a whole number times a unit fraction."], "a": ["1/3 + 1/3 = 2/3", "2/9 + 2/9 + 2/9 + 2/9 = 8/9", "18/4 = 4 2/4 (4 1/2)", "5 × 1/6"]},
+      "act": {"t": "Recipe scaler", "m": "A simple recipe card using fractions (for example 2/3 cup oats, 1/4 cup honey)", "s": ["Choose a number of batches (2, 3 or 4).", "Multiply each ingredient by the number of batches.", "Write the new amounts as mixed numbers.", "Compare with a partner who chose a different number of batches."]},
+      "hw": {"q": ["3 × 1/4", "5 × 2/3", "7 × 3/10", "A plant grows 3/8 inch a week. How much does it grow in 4 weeks?", "Which is bigger: 2 × 3/5 or 3 × 2/5? Explain."], "a": ["3/4", "10/3 = 3 1/3", "21/10 = 2 1/10", "12/8 = 1 4/8 (1 1/2) inches", "They are equal: both are 6/5"]},
+      "quiz": [
+        {"q": "4 × 1/5 = ?", "o": ["4/5", "4/20", "1/20"], "c": 0, "e": "Four groups of 1/5 is 4/5."},
+        {"q": "3 × 2/7 = ?", "o": ["6/21", "6/7", "5/7"], "c": 1, "e": "Multiply the whole number by the numerator: 3 × 2 = 6. Keep sevenths."},
+        {"q": "2 × 3/4 is the same as 3/4 + 3/4.", "tf": true, "c": 0, "e": "True. Multiplying by 2 means two equal groups."},
+        {"q": "5 × 3/5 = ?", "o": ["3", "15/25", "8/5"], "c": 0, "e": "5 × 3/5 = 15/5 = 3."},
+        {"q": "Each of 6 friends eats 1/4 of a pizza. How much pizza is eaten?", "o": ["6/24", "1 2/4", "1/24"], "c": 1, "e": "6 × 1/4 = 6/4 = 1 2/4 pizzas."}
+      ],
+      "notes": ["Students may multiply the denominator as well (3 × 2/5 = 6/15). Return to repeated addition to check.", "Number lines with equal jumps show multiplication nicely.", "Multiplying two fractions is a Grade 5 topic."],
+      "parent": "Your child learned to multiply a fraction by a whole number, for example 3 groups of 2/5 is 6/5. Try doubling or tripling a recipe together and working out the new amounts.",
+      "res": [["Khan Academy: 4th grade math (multiplying fractions)", "https://www.khanacademy.org/math/cc-fourth-grade-math"], ["CK-12: free math practice", "https://www.ck12.org/student/"]]
+    },
+    {
+      "n": 9, "t": "Tenths and Hundredths as Decimals", "dur": 50, "diff": "intermediate",
+      "obj": ["Write tenths and hundredths as decimals", "Rewrite tenths as hundredths", "Compare decimals to hundredths"],
+      "sum": "Students connect fractions with denominators 10 and 100 to decimals.",
+      "learn": [
+        "Fractions with denominators of 10 or 100 can be written as <b>decimals</b>.",
+        "3/10 = 0.3 (three tenths). 47/100 = 0.47 (forty-seven hundredths).",
+        "The first place after the decimal point is the <b>tenths</b> place. The second place is the <b>hundredths</b> place.",
+        "Tenths can be written as hundredths: 3/10 = 30/100, so 0.3 = 0.30.",
+        "We can add tenths and hundredths by rewriting: 4/10 + 25/100 = 40/100 + 25/100 = 65/100 = 0.65.",
+        "To compare decimals, compare the tenths first, then the hundredths. 0.6 &gt; 0.45 because 6 tenths is more than 4 tenths."
+      ],
+      "ex": [
+        {"t": "Money", "s": ["A dime is 1/10 of a dollar: $0.10.", "A penny is 1/100 of a dollar: $0.01.", "3 dimes and 4 pennies = 34/100 of a dollar."], "a": "$0.34."},
+        {"t": "Comparing 0.7 and 0.72", "s": ["Write 0.7 as 0.70.", "Compare 70 hundredths with 72 hundredths."], "a": "0.7 < 0.72."}
+      ],
+      "gp": {"i": "Write each as a decimal or compare.", "q": ["9/10", "56/100", "Rewrite 0.8 as hundredths.", "Compare 0.5 and 0.49."], "a": ["0.9", "0.56", "80/100 = 0.80", "0.5 > 0.49"]},
+      "act": {"t": "Hundred-grid shading", "m": "Grids of 100 squares (10 × 10), coloured pencils", "s": ["Shade 0.3 of one grid (3 full columns).", "On another grid shade 0.25.", "Write each as a fraction over 100.", "Shade 0.3 + 0.25 on a third grid and write the total as a decimal (0.55)."]},
+      "hw": {"q": ["Write 7/10 as a decimal.", "Write 0.08 as a fraction.", "Is 0.4 equal to 0.40? Explain.", "Add 2/10 + 15/100 and write the answer as a decimal.", "Order from least to greatest: 0.6, 0.09, 0.45."], "a": ["0.7", "8/100", "Yes: 4/10 = 40/100", "0.35", "0.09, 0.45, 0.6"]},
+      "quiz": [
+        {"q": "What is 6/10 as a decimal?", "o": ["0.06", "0.6", "6.0"], "c": 1, "e": "Six tenths is 0.6."},
+        {"q": "What is 23/100 as a decimal?", "o": ["0.23", "2.3", "0.023"], "c": 0, "e": "Twenty-three hundredths is 0.23."},
+        {"q": "0.5 and 0.50 are equal.", "tf": true, "c": 0, "e": "True. 5/10 = 50/100."},
+        {"q": "Which is greatest?", "o": ["0.38", "0.4", "0.09"], "c": 1, "e": "0.4 = 0.40, and 40 hundredths is more than 38 or 9 hundredths."},
+        {"q": "3/10 + 4/100 = ?", "o": ["0.07", "0.34", "0.7"], "c": 1, "e": "3/10 = 30/100, and 30/100 + 4/100 = 34/100 = 0.34."}
+      ],
+      "notes": ["Students often think 0.45 > 0.6 because 45 > 6. Write both as hundredths.", "Money and metre sticks are helpful models for tenths and hundredths.", "Read decimals as fractions (“three tenths”) rather than “zero point three” at first."],
+      "parent": "Your child learned that fractions like 3/10 and 47/100 can be written as decimals (0.3 and 0.47). Money is a great way to practise: 34 cents is 0.34 of a dollar.",
+      "res": [["Khan Academy: 4th grade math (decimals)", "https://www.khanacademy.org/math/cc-fourth-grade-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"]]
+    },
+    {
+      "n": 10, "t": "Fraction Word Problems and Review", "dur": 55, "diff": "intermediate",
+      "obj": ["Choose the right operation for a fraction word problem", "Solve multi-step problems with fractions and decimals", "Explain answers using models or equations"],
+      "sum": "Students solve fraction word problems and review the whole course.",
+      "learn": [
+        "Word problems give us a situation; we decide what to do.",
+        "<b>Step 1:</b> Read the problem and find the question.",
+        "<b>Step 2:</b> Decide the operation. Combining → add. Finding what is left or the difference → subtract. Equal groups → multiply. Which is bigger → compare.",
+        "<b>Step 3:</b> Draw a model (strip, number line or grid) if it helps.",
+        "<b>Step 4:</b> Solve, then check the answer makes sense. Is it reasonable? Did I answer the question with units?",
+        "This lesson reviews everything: the meaning of fractions, number lines, equivalence, comparing, mixed numbers, adding, subtracting, multiplying and decimals."
+      ],
+      "ex": [
+        {"t": "Two-step trail", "s": ["A trail is 3 miles. Jo walks 1 1/4 miles before lunch and 1 2/4 miles after.", "Add: 1 1/4 + 1 2/4 = 2 3/4 miles walked.", "Subtract from 3: 3 − 2 3/4 = 1/4."], "a": "Jo has 1/4 mile left to walk."},
+        {"t": "Paint cans", "s": ["Each wall needs 2/3 of a can of paint. There are 5 walls.", "Multiply: 5 × 2/3 = 10/3 = 3 1/3 cans.", "Paint comes in whole cans."], "a": "Buy 4 cans (3 1/3 rounded up)."}
+      ],
+      "gp": {"i": "Decide the operation, then solve.", "q": ["Ella has 5/6 of a ribbon and uses 2/6. How much is left?", "Ravi reads 3/10 of a book on Monday and 4/10 on Tuesday. How much has he read?", "A muffin needs 1/4 cup of milk. How much for 6 muffins?", "Who ran farther: Lee ran 0.6 km, Max ran 0.58 km?"], "a": ["Subtract: 3/6 (1/2)", "Add: 7/10", "Multiply: 6/4 = 1 2/4 (1 1/2) cups", "Compare: Lee (0.60 > 0.58)"]},
+      "act": {"t": "Fraction escape room", "m": "Five envelopes, each with a word problem and a lock code (the answer)", "s": ["Teams solve the problem in envelope 1 to get a code.", "The code opens the next envelope (or the tutor checks it).", "Each problem uses a different skill from the course.", "The first team to solve all five explains one solution to the class."]},
+      "hw": {"q": ["A tank is 7/8 full. 3/8 is used. How full is it now?", "Nia eats 2/5 of a bag of grapes and her brother eats 2/5. What fraction is left?", "Each lap is 3/4 km. How far are 8 laps?", "Write 0.75 as a fraction with denominator 100 and as an equivalent fraction with denominator 4.", "Which is more: 2 1/3 or 8/3? Explain."], "a": ["4/8 (1/2) full", "1/5 (2/5 + 2/5 = 4/5 eaten)", "24/4 = 6 km", "75/100 = 3/4", "8/3 is more: 2 1/3 = 7/3"]},
+      "quiz": [
+        {"q": "Lia has 3/4 of a pie and eats 1/4. How much is left?", "o": ["2/4", "4/4", "2/8"], "c": 0, "e": "Subtract: 3/4 − 1/4 = 2/4."},
+        {"q": "3 friends each get 2/3 of a cup of rice. How much rice is that?", "o": ["2 cups", "6/9 cup", "5/3 cups"], "c": 0, "e": "3 × 2/3 = 6/3 = 2 cups."},
+        {"q": "Which word problem calls for adding?", "o": ["How much is left?", "How much in all?", "How much bigger?"], "c": 1, "e": "“In all” means combining amounts, so add."},
+        {"q": "2/5 + 1/5 is greater than 1/2.", "tf": true, "c": 0, "e": "True. 3/5 is more than half, because 3 is more than half of 5."},
+        {"q": "Which equals 0.4?", "o": ["4/100", "40/100", "4/1"], "c": 1, "e": "0.4 = 4/10 = 40/100."}
+      ],
+      "notes": ["Ask students to underline the question and circle key words before solving.", "Encourage estimation: should the answer be more or less than 1?", "Use this lesson's quiz as an end-of-course check and note who needs reteaching on which skill."],
+      "parent": "This lesson reviewed the whole fractions course using word problems. Make up real-life fraction questions together (recipes, sharing food, distances), and ask your child to explain how they solved them.",
+      "res": [["Khan Academy: 4th grade math", "https://www.khanacademy.org/math/cc-fourth-grade-math"], ["Illustrative Mathematics K–5", "https://illustrativemathematics.org/math-curriculum/k-5-math/"], ["CK-12: free math practice", "https://www.ck12.org/student/"]]
+    }
+  ]
+}

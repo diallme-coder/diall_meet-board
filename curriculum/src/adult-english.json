@@ -1,0 +1,307 @@
+{
+  "id": "adult-english",
+  "title": "Adult English for Everyday Life",
+  "level": "adult",
+  "grade": "adult",
+  "subject": "English (ESL)",
+  "difficulty": "beginner",
+  "language": "en",
+  "description": "Ten practical English lessons for adult learners at a beginner to high-beginner level: greetings, numbers and time, family, daily routines, shopping, food, directions, health, work and job interviews, and talking about the past.",
+  "resources": [
+    ["USA Learns: free English courses for adults", "https://www.usalearns.org/"],
+    ["VOA Learning English", "https://learningenglish.voanews.com/"],
+    ["OER Commons: open educational resources", "https://www.oercommons.org/"]
+  ],
+  "lessons": [
+    {
+      "n": 1, "t": "Greetings and Introductions", "dur": 60, "diff": "beginner",
+      "obj": ["Greet people formally and informally", "Introduce yourself and others", "Use the verb “to be” in the present tense", "Spell your name and ask others to spell theirs"],
+      "sum": "Learners greet people and introduce themselves.",
+      "learn": [
+        "<b>Greetings:</b> “Hello”, “Hi” (informal), “Good morning” (until 12 pm), “Good afternoon” (12–6 pm), “Good evening” (after 6 pm).",
+        "<b>Introductions:</b> “My name is Ana.” / “I'm Ana.” “I'm from Brazil.” “Nice to meet you.” — “Nice to meet you, too.”",
+        "<b>The verb “to be” (present):</b> I <b>am</b> (I'm), you <b>are</b> (you're), he/she/it <b>is</b> (he's/she's/it's), we/they <b>are</b> (we're/they're).",
+        "<b>Questions:</b> “What's your name?” “Where are you from?” “How are you?” — “I'm fine, thanks. And you?”",
+        "<b>Spelling:</b> “How do you spell that?” — “A-N-A.” Practise the alphabet, especially letters that sound similar (B/V, E/I, G/J).",
+        "<b>Leaving:</b> “Goodbye”, “Bye”, “See you later”, “Have a nice day.”"
+      ],
+      "ex": [
+        {"t": "A first meeting", "s": ["A: “Hello. I'm Carlos. What's your name?”", "B: “Hi, Carlos. My name is Mei. Nice to meet you.”", "A: “Nice to meet you, too. Where are you from?”", "B: “I'm from China. And you?” A: “I'm from Mexico.”"], "a": "A complete introduction using “to be”."},
+        {"t": "Introducing someone else", "s": ["“Mei, this is my friend Omar.”", "“Omar, this is Mei. She's from China.”", "Omar: “Hi, Mei. Nice to meet you.”"], "a": "Use “This is…” to introduce another person."}
+      ],
+      "gp": {"i": "Complete with am, is or are.", "q": ["I ___ from Ethiopia.", "She ___ my teacher.", "They ___ students.", "Write a reply: “How are you?”"], "a": ["am", "is", "are", "For example: “I'm fine, thank you. And you?”"]},
+      "act": {"t": "Name and country mingle", "m": "Name cards, a world map", "s": ["Walk around and greet three classmates.", "Ask their name, how to spell it and where they're from.", "Mark each person's country on the map.", "Introduce one new friend to the class: “This is… She's from…”"]},
+      "hw": {"q": ["Write three sentences about yourself using “I am”.", "Write a short conversation (4 lines) between two people meeting for the first time.", "Practise spelling your full name aloud.", "Fill in: We ___ from Haiti. He ___ from Peru.", "Which greeting is right at 8 pm: Good morning, Good afternoon or Good evening?"], "a": ["For example: I am Ana. I am from Brazil. I am a nurse.", "Any 4-line greeting and introduction", "Each letter said clearly", "are; is", "Good evening"]},
+      "quiz": [
+        {"q": "Choose the correct word: She ___ from Vietnam.", "o": ["am", "is", "are"], "c": 1, "e": "Use “is” with he, she and it."},
+        {"q": "What's a good reply to “Nice to meet you”?", "o": ["Goodbye", "Nice to meet you, too", "I'm 30"], "c": 1, "e": "We reply “Nice to meet you, too.”"},
+        {"q": "“Good afternoon” is used in the morning.", "tf": true, "c": 1, "e": "False. “Good afternoon” is used from about 12 pm to 6 pm."},
+        {"q": "Choose the correct contraction for “they are”.", "o": ["they's", "they're", "their"], "c": 1, "e": "They are = they're. (“Their” means belonging to them.)"},
+        {"q": "Which question asks about someone's home country?", "o": ["Where are you from?", "How old are you?", "What time is it?"], "c": 0, "e": "“Where are you from?” asks about home country or city."}
+      ],
+      "notes": ["Create a relaxed atmosphere; many adult learners are nervous about speaking.", "Model pronunciation of contractions (I'm, she's) and let learners repeat.", "Be sensitive: some learners may not want to share their country of origin; allow a city or region instead."],
+      "res": [["USA Learns: free English courses", "https://www.usalearns.org/"], ["VOA Learning English", "https://learningenglish.voanews.com/"]]
+    },
+    {
+      "n": 2, "t": "Numbers, Dates and Time", "dur": 60, "diff": "beginner",
+      "obj": ["Say and understand numbers, including phone numbers and prices", "Say the days, months and dates", "Ask and tell the time", "Use the prepositions in, on and at with time"],
+      "sum": "Learners use numbers, dates and times in everyday situations.",
+      "learn": [
+        "<b>Numbers:</b> 13 (thirteen) and 30 (thirty) sound alike; stress the end in 13 (thir-TEEN) and the start in 30 (THIR-ty).",
+        "<b>Phone numbers</b> are said one digit at a time: 555-0142 = “five five five, oh one four two”.",
+        "<b>Days:</b> Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday. <b>Months:</b> January … December. Days and months start with capital letters.",
+        "<b>Dates:</b> use ordinal numbers: first (1st), second (2nd), third (3rd), fourth (4th)… “My birthday is on May 3rd.” In the US, 5/3 means May 3; in many other countries it means 5 March.",
+        "<b>Time:</b> “What time is it?” — “It's three o'clock (3:00).” “It's half past four / four thirty (4:30).” “It's a quarter to six (5:45).” Use a.m. for morning and p.m. for afternoon and evening.",
+        "<b>Prepositions:</b> <b>at</b> + clock time (at 9:00), <b>on</b> + day or date (on Monday, on June 5th), <b>in</b> + month, year or part of day (in July, in 2026, in the morning)."
+      ],
+      "ex": [
+        {"t": "Making an appointment", "s": ["Receptionist: “Can you come on Thursday?”", "You: “Yes. What time?”", "Receptionist: “At 2:30 p.m., on Thursday, March 12th.”", "You: “Great. Thursday at two thirty. Thank you.”"], "a": "You repeated the day and time to check you understood."},
+        {"t": "Giving a phone number", "s": ["“What's your phone number?”", "“It's 617-555-0198.”", "Say: six one seven, five five five, oh one nine eight."], "a": "Phone numbers are read digit by digit, with small pauses between groups."}
+      ],
+      "gp": {"i": "Answer or complete.", "q": ["Write 15 and 50 in words.", "Say the time: 7:15.", "Complete: My class is ___ Tuesday ___ 6 p.m.", "Write today's date in words."], "a": ["fifteen; fifty", "It's seven fifteen / a quarter past seven", "on; at", "For example: Friday, December 25th, 2026"]},
+      "act": {"t": "Appointment role play", "m": "Calendar sheets, cards with appointment types (doctor, school, bank)", "s": ["Learner A is a receptionist with a calendar of free times.", "Learner B calls to make an appointment and writes down the day, date and time.", "Learner B repeats the details to check.", "Swap roles and use a different appointment card."]},
+      "hw": {"q": ["Write the days of the week in order.", "Write your phone number in words (or a pretend one).", "Write three sentences about your week using at, on and in.", "Write the time in words: 11:45.", "When is your birthday? Write a sentence."], "a": ["Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday", "For example: five five five, oh one two three", "For example: I work on Mondays. I start at 8 a.m. I study in the evening.", "It's eleven forty-five / a quarter to twelve", "For example: My birthday is on October 9th."]},
+      "quiz": [
+        {"q": "Choose the correct preposition: My appointment is ___ Monday.", "o": ["in", "on", "at"], "c": 1, "e": "Use “on” with days."},
+        {"q": "What time is “half past three”?", "o": ["3:30", "2:30", "3:15"], "c": 0, "e": "Half past three = 3:30."},
+        {"q": "Months in English start with a capital letter.", "tf": true, "c": 0, "e": "True. January, February, and so on."},
+        {"q": "Which is correct?", "o": ["I start work at 8 o'clock.", "I start work on 8 o'clock.", "I start work in 8 o'clock."], "c": 0, "e": "Use “at” with clock times."},
+        {"q": "How do you write “third” as a short ordinal?", "o": ["3th", "3rd", "3nd"], "c": 1, "e": "first = 1st, second = 2nd, third = 3rd."}
+      ],
+      "notes": ["Drill the 13/30, 14/40 stress difference with listening games.", "Discuss date formats (US month/day vs day/month) to avoid real-life mistakes with appointments.", "Use real calendars and clocks whenever possible."],
+      "res": [["USA Learns: free English courses", "https://www.usalearns.org/"], ["VOA Learning English", "https://learningenglish.voanews.com/"]]
+    },
+    {
+      "n": 3, "t": "Family and Describing People", "dur": 60, "diff": "beginner",
+      "obj": ["Name family members", "Use possessive adjectives (my, your, his, her, our, their)", "Describe appearance and personality with adjectives", "Use “have got / has” and “is” to describe people"],
+      "sum": "Learners talk about their family and describe people.",
+      "learn": [
+        "<b>Family words:</b> mother, father (parents), sister, brother (siblings), son, daughter (children), husband, wife, grandmother, grandfather, aunt, uncle, cousin.",
+        "<b>Possessive adjectives:</b> I → <b>my</b>, you → <b>your</b>, he → <b>his</b>, she → <b>her</b>, we → <b>our</b>, they → <b>their</b>. “This is <b>my</b> sister. <b>Her</b> name is Rosa.”",
+        "<b>Appearance:</b> tall, short, young, old; long/short/curly/straight hair; brown/blue/green eyes. “She <b>has</b> long black hair.” “He <b>has</b> brown eyes.”",
+        "<b>Personality:</b> kind, funny, friendly, quiet, hard-working, patient. “My father <b>is</b> very patient.”",
+        "Adjectives come <b>before</b> the noun in English: “a kind man”, not “a man kind”. Adjectives don't change for plural: “two tall women”.",
+        "Use <b>has</b> with he/she/it and <b>have</b> with I/you/we/they: “I have two brothers.” “She has one son.”"
+      ],
+      "ex": [
+        {"t": "Talking about family", "s": ["“I have a big family.”", "“I have two sisters and one brother.”", "“My brother's name is Ali. He is 25. He is tall and funny.”"], "a": "Family words, “have”, possessives and adjectives together."},
+        {"t": "Describing a person", "s": ["“My grandmother is short.”", "“She has short white hair and brown eyes.”", "“She is very kind and she makes delicious food.”"], "a": "Appearance with “has”, personality with “is”."}
+      ],
+      "gp": {"i": "Complete each sentence.", "q": ["This is Tom. ___ wife is a nurse. (his/her)", "My sister ___ long hair. (have/has)", "Put the words in order: dog / a / big / has / he.", "Your mother's sister is your ___."], "a": ["His", "has", "He has a big dog.", "aunt"]},
+      "act": {"t": "Family tree interview", "m": "Paper and pens, or family photos learners are happy to share", "s": ["Draw a simple family tree (real or imaginary; you choose).", "In pairs, ask questions: “Do you have any brothers?” “What's her name?” “What is he like?”", "Draw your partner's family tree from their answers.", "Describe one person from your partner's tree to the group."]},
+      "hw": {"q": ["Write five family words.", "Write three sentences about a family member using is and has.", "Choose my, his, her, our or their: The children are with ___ teacher.", "Describe a friend's appearance in two sentences.", "Correct this sentence: She have a car red."], "a": ["For example mother, brother, son, aunt, cousin", "For example: My son is 10. He has short hair. He is funny.", "their", "For example: She is tall. She has curly brown hair.", "She has a red car."]},
+      "quiz": [
+        {"q": "Your father's brother is your…", "o": ["cousin", "uncle", "nephew"], "c": 1, "e": "Your parent's brother is your uncle."},
+        {"q": "Choose the correct word: Maria loves ___ job.", "o": ["his", "her", "their"], "c": 1, "e": "Maria is a woman, so use “her”."},
+        {"q": "Choose the correct sentence.", "o": ["He has blue eyes.", "He have blue eyes.", "He is blue eyes."], "c": 0, "e": "Use “has” with he/she/it for features."},
+        {"q": "In English, adjectives usually come before the noun.", "tf": true, "c": 0, "e": "True: “a friendly woman”."},
+        {"q": "Which word describes personality, not appearance?", "o": ["tall", "curly", "patient"], "c": 2, "e": "Patient describes how someone behaves."}
+      ],
+      "notes": ["Families vary; let learners talk about any family, friends or an imaginary family if they prefer.", "His/her is difficult for speakers of languages where possessives agree with the object; drill it.", "Avoid tasks that require sensitive personal information."],
+      "res": [["USA Learns: free English courses", "https://www.usalearns.org/"], ["VOA Learning English", "https://learningenglish.voanews.com/"]]
+    },
+    {
+      "n": 4, "t": "Daily Routines (Present Simple)", "dur": 60, "diff": "beginner",
+      "obj": ["Talk about daily routines with the present simple", "Add -s/-es for he, she and it", "Make negatives and questions with do/does", "Use adverbs of frequency (always, usually, sometimes, never)"],
+      "sum": "Learners describe their daily routine using the present simple.",
+      "learn": [
+        "We use the <b>present simple</b> for habits and routines: “I get up at 6.” “She works in a hospital.”",
+        "With <b>he, she, it</b>, add <b>-s</b>: work → works, eat → eats. Add <b>-es</b> after s, sh, ch, x, o: watch → watches, go → goes. Consonant + y → -ies: study → studies. Have → has.",
+        "<b>Negative:</b> I/you/we/they <b>don't</b> + verb; he/she/it <b>doesn't</b> + verb (no -s): “He doesn't drive.”",
+        "<b>Questions:</b> <b>Do</b> you…? <b>Does</b> she…? “Does she work on Saturday?” — “Yes, she does. / No, she doesn't.”",
+        "<b>Adverbs of frequency</b> go before the main verb but after “be”: always (100%), usually, often, sometimes, rarely, never (0%). “I usually take the bus.” “She is always early.”",
+        "Routine words: get up, take a shower, have breakfast, go to work, have lunch, come home, cook dinner, go to bed."
+      ],
+      "ex": [
+        {"t": "My day", "s": ["“I get up at 6:30. I take a shower and have breakfast.”", "“I go to work by bus. I start at 8.”", "“I usually cook dinner at 7 and I go to bed at 11.”"], "a": "A routine in the present simple with time expressions."},
+        {"t": "Talking about someone else", "s": ["“My husband works at night.”", "“He gets home at 7 a.m. and sleeps in the morning.”", "“He doesn't work on Sundays.”"], "a": "Verbs with -s for he, and doesn't + verb for the negative."}
+      ],
+      "gp": {"i": "Complete with the correct verb form.", "q": ["She ___ (watch) TV every evening.", "They ___ (not / like) coffee.", "___ he ___ (go) to school by bus?", "Put the adverb in the right place: I am late. (never)"], "a": ["watches", "don't like", "Does … go", "I am never late."]},
+      "act": {"t": "Find someone who…", "m": "A worksheet with statements (gets up before 6, cooks every day, never drinks coffee, walks to work…)", "s": ["Ask classmates questions: “Do you get up before 6?”", "When someone says “Yes, I do”, write their name.", "Ask one follow-up question each time (“What time do you get up?”).", "Report back: “Hana gets up at 5. She doesn't drink coffee.”"]},
+      "hw": {"q": ["Write six sentences about your daily routine.", "Write three sentences about a family member's routine (remember -s).", "Make negative: He drives to work.", "Make a question: She works on Saturdays.", "Write two sentences with adverbs of frequency."], "a": ["For example: I get up at 7. I have tea…", "For example: My daughter goes to school at 8…", "He doesn't drive to work.", "Does she work on Saturdays?", "For example: I always have breakfast. I sometimes walk to work."]},
+      "quiz": [
+        {"q": "Choose the correct form: He ___ in a restaurant.", "o": ["work", "works", "working"], "c": 1, "e": "Add -s with he, she and it."},
+        {"q": "Choose the correct negative.", "o": ["She don't eat meat.", "She doesn't eat meat.", "She doesn't eats meat."], "c": 1, "e": "Use doesn't + base verb (no -s)."},
+        {"q": "The correct spelling is “studys”.", "tf": true, "c": 1, "e": "False. Consonant + y changes to -ies: studies."},
+        {"q": "Choose the correct question.", "o": ["Do you live near here?", "Does you live near here?", "You do live near here?"], "c": 0, "e": "Use Do with I, you, we and they."},
+        {"q": "Choose the correct sentence.", "o": ["I go usually to bed at 10.", "I usually go to bed at 10.", "Usually I go bed at 10."], "c": 1, "e": "Frequency adverbs come before the main verb."}
+      ],
+      "notes": ["The third-person -s is often dropped by learners; correct gently and consistently.", "Practise /s/, /z/ and /ɪz/ endings (works, plays, watches).", "Routines differ (night shifts, caregiving); welcome every learner's real schedule."],
+      "res": [["USA Learns: free English courses", "https://www.usalearns.org/"], ["VOA Learning English", "https://learningenglish.voanews.com/"]]
+    },
+    {
+      "n": 5, "t": "Shopping and Money", "dur": 60, "diff": "beginner",
+      "obj": ["Ask about prices and products in a store", "Say prices and amounts of money", "Use this/that/these/those and countable/uncountable nouns with some/any", "Return or exchange an item politely"],
+      "sum": "Learners shop, ask about prices and handle returns in English.",
+      "learn": [
+        "<b>Asking for help:</b> “Excuse me, where can I find…?” “Do you have this in a medium?” “Can I try this on?”",
+        "<b>Prices:</b> “How much is this?” “How much are these?” $4.99 = “four ninety-nine” or “four dollars and ninety-nine cents”.",
+        "<b>This/that</b> (one thing; near/far), <b>these/those</b> (more than one; near/far): “How much is this shirt?” “How much are those shoes?”",
+        "<b>Countable</b> nouns can be counted (an apple, two apples). <b>Uncountable</b> nouns can't (rice, milk, money). Use <b>some</b> in positive sentences and <b>any</b> in questions and negatives: “I need some rice.” “Do you have any eggs?”",
+        "<b>At the checkout:</b> “Cash or card?” “Do you need a bag?” “Can I have a receipt, please?”",
+        "<b>Returns:</b> “I'd like to return this. It doesn't fit.” “Can I exchange it for a larger size?” Keep your receipt and check the store's return policy."
+      ],
+      "ex": [
+        {"t": "Buying a jacket", "s": ["You: “Excuse me, how much is this jacket?”", "Clerk: “It's $45.” You: “Do you have it in a large?”", "Clerk: “Yes, here you are.” You: “Great. I'll take it.”", "Clerk: “Cash or card?” You: “Card, please. Can I have a receipt?”"], "a": "A complete shopping conversation."},
+        {"t": "Returning an item", "s": ["“Hi. I'd like to return these shoes. They're too small.”", "“Do you have the receipt?” — “Yes, here it is.”", "“Would you like a refund or an exchange?” — “An exchange for a size 9, please.”"], "a": "Polite return language with a reason."}
+      ],
+      "gp": {"i": "Complete each sentence.", "q": ["How much ___ these apples? (is/are)", "I'd like ___ milk, please. (some/any)", "Do you have ___ bread? (some/any)", "Say the price: $12.50."], "a": ["are", "some", "any", "twelve fifty / twelve dollars and fifty cents"]},
+      "act": {"t": "Class market", "m": "Price tags, play money or paper notes, empty packages or pictures of products", "s": ["Half the class are shopkeepers with priced items; half are shoppers with $50.", "Shoppers buy at least three items, asking for prices and sizes.", "Shoppers return one item with a reason.", "Everyone checks: how much money is left?"]},
+      "hw": {"q": ["Write five items on your shopping list using some (for example some rice).", "Write a question with “any”.", "Write a short conversation asking for a different size.", "Write the price in words: $7.25.", "Find the return policy on a store receipt or website. How many days do you have?"], "a": ["For example: some eggs, some bread, some milk, some apples, some rice", "For example: Do you have any bananas?", "For example: Do you have this in a small? — Yes, here you are.", "seven twenty-five / seven dollars and twenty-five cents", "Answers vary, often 14–30 days"]},
+      "quiz": [
+        {"q": "Choose the correct question.", "o": ["How much is these shoes?", "How much are these shoes?", "How many are these shoes?"], "c": 1, "e": "Shoes is plural, so use “are”. For prices we ask “How much”."},
+        {"q": "Which noun is uncountable?", "o": ["apple", "rice", "banana"], "c": 1, "e": "We can't count rice as “one rice, two rices”."},
+        {"q": "We usually use “any” in questions: Do you have any eggs?", "tf": true, "c": 0, "e": "True. “Some” is used in most positive sentences."},
+        {"q": "What does a clerk mean by “Cash or card?”", "o": ["How do you want to pay?", "Do you want a bag?", "What size do you need?"], "c": 0, "e": "They're asking about your payment method."},
+        {"q": "Choose the best way to start a return.", "o": ["Give me money.", "I'd like to return this, please.", "This is bad."], "c": 1, "e": "“I'd like to…” is polite and clear."}
+      ],
+      "notes": ["Real store flyers and receipts make excellent materials.", "Discuss tipping and sales tax customs if learners are new to the country.", "Practise numbers again: price mistakes are common (fifteen/fifty)."],
+      "res": [["USA Learns: free English courses", "https://www.usalearns.org/"], ["VOA Learning English", "https://learningenglish.voanews.com/"]]
+    },
+    {
+      "n": 6, "t": "Food and Restaurants", "dur": 60, "diff": "beginner",
+      "obj": ["Name common foods and meals", "Order food politely in a restaurant or café", "Use “would like” and “can I have”", "Talk about likes, dislikes and dietary needs"],
+      "sum": "Learners talk about food and order in a restaurant.",
+      "learn": [
+        "<b>Meals:</b> breakfast, lunch, dinner, snack. <b>Food groups:</b> fruit, vegetables, meat, fish, dairy (milk, cheese), grains (bread, rice, pasta).",
+        "<b>Likes and dislikes:</b> “I love…”, “I like…”, “I don't like…”, “I hate…”. Follow with a noun or -ing: “I like cooking.”",
+        "<b>Ordering politely:</b> “I'd like (I would like) the chicken, please.” “Can I have a glass of water, please?” “Could I see the menu?”",
+        "<b>The server may ask:</b> “Are you ready to order?” “Anything to drink?” “For here or to go?” “How would you like your eggs?”",
+        "<b>Dietary needs:</b> “I'm vegetarian.” “I'm allergic to nuts.” “Does this have dairy in it?” “Is this spicy?” Always tell staff clearly about allergies.",
+        "<b>Paying:</b> “Can we have the check (bill), please?” In the US, a tip of about 15–20% is customary at table-service restaurants."
+      ],
+      "ex": [
+        {"t": "Ordering at a café", "s": ["Server: “Hi, are you ready to order?”", "You: “Yes. I'd like a turkey sandwich and a small coffee, please.”", "Server: “For here or to go?” You: “For here, thanks.”", "Server: “That's $9.75.”"], "a": "Polite ordering with “I'd like” and “please”."},
+        {"t": "Asking about allergies", "s": ["“Excuse me, I'm allergic to peanuts.”", "“Does the chicken salad have any nuts in it?”", "Server: “Let me check with the kitchen.”"], "a": "Clear questions about ingredients keep you safe."}
+      ],
+      "gp": {"i": "Complete or answer.", "q": ["___ I have the menu, please?", "I'd ___ the soup, please.", "Write a sentence about a food you don't like.", "What do you say to ask for the bill?"], "a": ["Can / Could", "like", "For example: I don't like spicy food.", "Can we have the check (bill), please?"]},
+      "act": {"t": "Restaurant role play", "m": "Simple printed menus with prices, order pads", "s": ["In groups of three, one learner is the server and two are customers.", "Customers ask one question about the menu and mention one dietary need.", "The server takes the order, repeats it back and brings the bill.", "Customers calculate a 15% tip and pay."]},
+      "hw": {"q": ["Write what you usually eat for breakfast.", "Write three sentences about foods you like and don't like.", "Write an order for a meal using “I'd like”.", "How do you tell a server about a food allergy? Write a sentence.", "Calculate a 20% tip on a $30 bill."], "a": ["For example: I usually eat eggs and toast.", "For example: I love fish. I like rice. I don't like cheese.", "For example: I'd like the pasta and a lemonade, please.", "For example: I'm allergic to shellfish. Does this dish contain any?", "$6"]},
+      "quiz": [
+        {"q": "Choose the most polite order.", "o": ["Give me a coffee.", "I want coffee now.", "I'd like a coffee, please."], "c": 2, "e": "“I'd like…, please” is polite."},
+        {"q": "“For here or to go?” asks whether you…", "o": ["Will eat in the restaurant or take the food away", "Want to pay now", "Have a reservation"], "c": 0, "e": "“To go” means you take the food with you."},
+        {"q": "Milk and cheese are dairy products.", "tf": true, "c": 0, "e": "True. Dairy foods come from milk."},
+        {"q": "Choose the correct sentence.", "o": ["I like cook.", "I like cooking.", "I likes cooking."], "c": 1, "e": "After “like”, use a noun or the -ing form."},
+        {"q": "What should you say if you are allergic to nuts?", "o": ["I'm allergic to nuts.", "I don't like nuts very much.", "Nuts are expensive."], "c": 0, "e": "State allergies clearly so staff take them seriously."}
+      ],
+      "notes": ["Food is a great topic for sharing cultures; invite learners to describe a dish from home.", "Be inclusive of religious and dietary practices (halal, kosher, vegetarian).", "Tipping customs vary by country; explain local norms."],
+      "res": [["USA Learns: free English courses", "https://www.usalearns.org/"], ["VOA Learning English", "https://learningenglish.voanews.com/"]]
+    },
+    {
+      "n": 7, "t": "Directions and Transportation", "dur": 60, "diff": "beginner",
+      "obj": ["Ask for and give directions", "Use prepositions of place (next to, across from, between, on the corner of)", "Use imperatives for instructions", "Buy a ticket and ask about public transport"],
+      "sum": "Learners find their way and use public transport.",
+      "learn": [
+        "<b>Asking:</b> “Excuse me, where is the post office?” “How do I get to the train station?” “Is there a pharmacy near here?”",
+        "<b>Giving directions (imperatives):</b> “Go straight.” “Turn left / right.” “Take the second street on the left.” “Go past the bank.” “It's on your right.”",
+        "<b>Prepositions of place:</b> next to, across from (opposite), between, behind, in front of, on the corner of. “The bank is <b>between</b> the café and the library.”",
+        "<b>Transport:</b> bus, train, subway, taxi, ride-share. “Which bus goes to the hospital?” “How much is a ticket?” “Where do I get off?” “Is this the stop for Main Street?”",
+        "<b>Checking:</b> repeat what you heard: “So I go straight and turn left at the light?” Ask people to speak slowly: “Could you say that again more slowly, please?”",
+        "Map apps on your phone give spoken directions; set the language to English to practise."
+      ],
+      "ex": [
+        {"t": "Directions to the library", "s": ["“Excuse me, how do I get to the library?”", "“Go straight for two blocks. Turn right on Oak Street.”", "“The library is on your left, across from the park.”", "“So, two blocks, turn right on Oak, and it's on the left? Thank you!”"], "a": "Asking, listening and checking."},
+        {"t": "Taking the bus", "s": ["“Does this bus go to City Hospital?”", "Driver: “No, take the number 12.”", "On the 12: “Can you tell me when we get to City Hospital, please?”"], "a": "Asking which bus and where to get off."}
+      ],
+      "gp": {"i": "Use the map from your tutor (or imagine one).", "q": ["Where is the bank? (use between)", "Give directions from the school to the park.", "Make this polite: “Tell me where the station is.”", "What does “across from” mean?"], "a": ["For example: The bank is between the café and the supermarket.", "For example: Go straight, turn left at the corner, the park is on your right.", "Excuse me, could you tell me where the station is, please?", "On the other side of the street (opposite)"]},
+      "act": {"t": "Map treasure hunt", "m": "A simple town map with labelled buildings; cards with destinations", "s": ["Learner A secretly picks a destination card.", "Learner A gives directions from the start point without naming the place.", "Learner B follows on the map and says where they arrive.", "Swap roles. Then role-play buying a bus ticket to that place."]},
+      "hw": {"q": ["Write directions from your home to the nearest store.", "Write three sentences using next to, across from and between.", "Write two questions to ask a bus driver.", "Find your local bus or train timetable online. What time is the first bus?", "Make imperatives: (go / straight) (turn / right)"], "a": ["Any clear directions using imperatives", "For example: The café is next to the bank.", "For example: Does this bus go to…? Where do I get off for…?", "Answers vary", "Go straight. Turn right."]},
+      "quiz": [
+        {"q": "Choose the best question to ask for directions.", "o": ["Where the station?", "Excuse me, how do I get to the station?", "Station is where?"], "c": 1, "e": "“Excuse me, how do I get to…?” is polite and correct."},
+        {"q": "“The café is across from the park” means the café is…", "o": ["Inside the park", "On the other side of the street from the park", "Behind the park"], "c": 1, "e": "Across from = opposite, on the other side."},
+        {"q": "“Turn left” is an imperative.", "tf": true, "c": 0, "e": "True. Imperatives give instructions and start with the verb."},
+        {"q": "Which question asks where to leave the bus?", "o": ["Where do I get off?", "Where do I get on?", "How much is it?"], "c": 0, "e": "“Get off” means leave the bus or train."},
+        {"q": "The pharmacy is ___ the bank and the school.", "o": ["between", "next", "across"], "c": 0, "e": "Between is used for something with one thing on each side."}
+      ],
+      "notes": ["Use a real local map if possible; learners can practise routes they actually need.", "“Block” is common in North American English but not elsewhere; explain if needed.", "Encourage the checking strategy; it builds confidence in real conversations."],
+      "res": [["USA Learns: free English courses", "https://www.usalearns.org/"], ["VOA Learning English", "https://learningenglish.voanews.com/"]]
+    },
+    {
+      "n": 8, "t": "Health and Visiting the Doctor", "dur": 60, "diff": "intermediate",
+      "obj": ["Name parts of the body and common symptoms", "Make a medical appointment by phone", "Describe symptoms to a doctor using “I have…” and “My … hurts”", "Understand basic instructions on medicine labels"],
+      "sum": "Learners describe health problems and communicate with doctors and pharmacists.",
+      "learn": [
+        "<b>Body:</b> head, eye, ear, nose, mouth, throat, neck, shoulder, arm, hand, chest, stomach, back, leg, knee, foot.",
+        "<b>Symptoms:</b> “I have a headache / a stomach ache / a sore throat / a fever / a cough / a cold.” “My back hurts.” “I feel dizzy / sick / tired.”",
+        "<b>How long:</b> “I've had a cough <b>for</b> three days.” “<b>since</b> Monday.”",
+        "<b>Making an appointment:</b> “I'd like to make an appointment, please.” “What's the earliest time available?” “Do I need to bring anything?” (insurance card, ID, list of medicines).",
+        "<b>Medicine labels:</b> “Take 2 tablets every 6 hours.” “Take with food.” “Do not take more than 8 tablets in 24 hours.” “May cause drowsiness.” Ask a pharmacist if you're not sure. Never take more than the label says.",
+        "<b>Emergencies:</b> call your local emergency number (911 in the US). Say what happened and where you are. You can ask for an interpreter at many clinics and hospitals."
+      ],
+      "ex": [
+        {"t": "Calling the clinic", "s": ["Receptionist: “Good morning, Riverside Clinic.”", "You: “Hello, I'd like to make an appointment. I have a bad cough.”", "Receptionist: “How long have you had it?” You: “For five days.”", "Receptionist: “Can you come tomorrow at 10:15?” You: “Yes, thank you.”"], "a": "Making an appointment and describing the problem briefly."},
+        {"t": "At the doctor's", "s": ["Doctor: “What seems to be the problem?”", "You: “My stomach hurts, and I feel sick. It started on Saturday.”", "Doctor: “Do you have a fever?” You: “Yes, a little.”"], "a": "Clear descriptions of symptoms and when they started."}
+      ],
+      "gp": {"i": "Complete or answer.", "q": ["I have a sore ___. (I can't swallow easily.)", "My knee ___ when I walk. (hurt/hurts)", "I've had a fever ___ two days. (for/since)", "What does “Take with food” mean?"], "a": ["throat", "hurts", "for", "Take the medicine while eating or just after eating a meal"]},
+      "act": {"t": "Clinic role play", "m": "Symptom cards, a pretend appointment book, sample medicine labels (made up for class)", "s": ["Learner A calls the clinic (Learner B) to make an appointment, using a symptom card.", "At the “appointment”, Learner A describes the symptoms to the doctor (the tutor or Learner C).", "The “doctor” gives a made-up medicine label; Learner A explains the instructions back.", "Discuss: what would you do in an emergency?"]},
+      "hw": {"q": ["Label 10 parts of the body on a drawing.", "Write three sentences describing symptoms (I have…, My … hurts).", "Write what you would say to make a doctor's appointment.", "Read this label and explain it: “Take 1 tablet twice a day. Do not drive.”", "Write the emergency number in your country and one sentence you would say."], "a": ["Any 10 labelled parts", "For example: I have a headache. My throat hurts. I feel tired.", "For example: Hello, I'd like to make an appointment, please. I have a fever.", "Take one tablet two times every day; the medicine may make you sleepy, so don't drive", "For example 911: There's been an accident at 25 Main Street."]},
+      "quiz": [
+        {"q": "Choose the correct sentence.", "o": ["I have a headache.", "I have headache.", "My head have ache."], "c": 0, "e": "We say “a headache”, “a sore throat”, “a fever”."},
+        {"q": "“My back ___.”", "o": ["hurt", "hurts", "hurting"], "c": 1, "e": "“My back” is singular (it), so “hurts”."},
+        {"q": "“I've had a cough since three days” is correct.", "tf": true, "c": 1, "e": "False. Use “for” with a length of time: for three days. Use “since” with a starting point: since Monday."},
+        {"q": "A label says “Take every 8 hours.” How many times a day is that?", "o": ["2", "3", "8"], "c": 1, "e": "24 hours ÷ 8 = 3 times a day."},
+        {"q": "What does “May cause drowsiness” mean?", "o": ["It may make you sleepy", "It may make you hungry", "Take it in the morning"], "c": 0, "e": "Drowsy means sleepy; don't drive if you feel drowsy."}
+      ],
+      "notes": ["Use only made-up medicine labels in class; this lesson teaches language, not medical advice.", "Health can be a sensitive topic; don't ask learners about their own medical conditions.", "Tell learners about their right to an interpreter where this applies (for example in many US healthcare settings)."],
+      "res": [["USA Learns: free English courses", "https://www.usalearns.org/"], ["VOA Learning English", "https://learningenglish.voanews.com/"]]
+    },
+    {
+      "n": 9, "t": "Work and Job Interviews", "dur": 60, "diff": "intermediate",
+      "obj": ["Talk about jobs, skills and experience", "Use can/can't for abilities", "Answer common job-interview questions", "Write a short, polite email to an employer"],
+      "sum": "Learners talk about work and practise for job interviews.",
+      "learn": [
+        "<b>Jobs:</b> cashier, cook, nurse's aide, driver, cleaner, construction worker, receptionist, warehouse worker, teacher, mechanic. “What do you do?” — “I'm a cook.” / “I work in a hotel.”",
+        "<b>Abilities with can:</b> “I can drive.” “I can speak Spanish and English.” “I can't use a forklift, but I'm a fast learner.” Can doesn't change: he can, she can.",
+        "<b>Experience:</b> “I have three years of experience as a cashier.” “I worked in a restaurant in Lima.” (past simple; Lesson 10).",
+        "<b>Common interview questions:</b> “Tell me about yourself.” “Why do you want this job?” “What are your strengths?” “When can you start?” “Do you have any questions for us?”",
+        "<b>Good answers</b> are short, positive and give an example: “I'm very reliable. In my last job I was never late in two years.”",
+        "<b>Interview tips:</b> arrive 10 minutes early, bring copies of your résumé, make eye contact, smile, and thank the interviewer. Ask questions such as “What are the working hours?”"
+      ],
+      "ex": [
+        {"t": "Answering “Tell me about yourself”", "s": ["“My name is Ahmed. I'm from Syria and I've lived here for two years.”", "“I worked as a mechanic for six years.”", "“I can fix cars and small engines, and I'm very careful and hard-working.”"], "a": "A short answer with background, experience and strengths."},
+        {"t": "A follow-up email", "s": ["Subject: Thank you – Warehouse Associate interview", "“Dear Ms Johnson, thank you for meeting with me today. I'm very interested in the position and look forward to hearing from you.”", "“Best regards, Lucia Morales”"], "a": "A short, polite thank-you email."}
+      ],
+      "gp": {"i": "Answer or complete.", "q": ["Write a sentence about something you can do and something you can't do.", "Correct: She cans speak French.", "Write an answer to “Why do you want this job?”", "Write one question to ask at the end of an interview."], "a": ["For example: I can cook. I can't drive.", "She can speak French.", "For example: I enjoy helping customers and I want to grow with your company.", "For example: What are the working hours? / What does a typical day look like?"]},
+      "act": {"t": "Mock interviews", "m": "Simple job advertisements, interview question cards", "s": ["Each learner chooses a job advertisement.", "In pairs, one is the interviewer and one is the candidate; use the question cards.", "The interviewer gives two compliments and one suggestion.", "Swap roles. Finish by writing a short thank-you email."]},
+      "hw": {"q": ["Write five things you can do that are useful at work.", "Write your answer to “Tell me about yourself” (4–5 sentences).", "Write your answer to “What are your strengths?” with an example.", "Write a thank-you email after an interview.", "Find a job advertisement and list three skills it asks for."], "a": ["For example: I can use a computer. I can speak two languages…", "Background, experience, skills and a positive ending", "For example: I'm reliable. I never missed a shift in my last job.", "Subject line, greeting, thanks, interest, closing and name", "Answers vary"]},
+      "quiz": [
+        {"q": "Choose the correct sentence.", "o": ["He can drives.", "He can drive.", "He cans drive."], "c": 1, "e": "After can, use the base verb without -s."},
+        {"q": "Which is the best answer to “What are your strengths?”", "o": ["I don't know.", "I'm hard-working. In my last job, I trained three new workers.", "Money."], "c": 1, "e": "A good answer names a strength and gives an example."},
+        {"q": "It's a good idea to arrive at an interview about 10 minutes early.", "tf": true, "c": 0, "e": "True. Arriving early shows you are reliable."},
+        {"q": "“What do you do?” usually asks about your…", "o": ["Hobbies", "Job", "Plans for today"], "c": 1, "e": "“What do you do?” means “What is your job?”"},
+        {"q": "Which is a good question to ask an interviewer?", "o": ["What are the working hours?", "Can I leave early every day?", "Why is your office so small?"], "c": 0, "e": "Asking about hours or duties is professional."}
+      ],
+      "notes": ["Learners may have professional experience from their home country; help them describe it confidently.", "Discuss interview customs that differ by culture (eye contact, handshakes, talking about strengths).", "Keep personal information in practice materials optional and private."],
+      "res": [["USA Learns: free English courses (includes job-focused lessons)", "https://www.usalearns.org/"], ["VOA Learning English", "https://learningenglish.voanews.com/"]]
+    },
+    {
+      "n": 10, "t": "Talking about the Past (Past Simple) and Course Review", "dur": 60, "diff": "intermediate",
+      "obj": ["Form the past simple of regular and common irregular verbs", "Make negatives and questions with did", "Use past time expressions (yesterday, last week, ago)", "Tell a short story about a past event and review the course"],
+      "sum": "Learners talk about past events and review the whole course.",
+      "learn": [
+        "We use the <b>past simple</b> for finished actions in the past: “I <b>moved</b> here in 2022.” “We <b>went</b> to the park yesterday.”",
+        "<b>Regular verbs:</b> add <b>-ed</b>: work → worked, play → played, live → lived (add -d), study → studied (y → ied), stop → stopped (double the consonant).",
+        "<b>Irregular verbs</b> must be learned: go → went, have → had, get → got, make → made, see → saw, eat → ate, buy → bought, come → came, take → took, be → was/were.",
+        "<b>Negative:</b> didn't + base verb: “I didn't work yesterday.” <b>Questions:</b> Did + subject + base verb: “Did you see the doctor?” — “Yes, I did. / No, I didn't.”",
+        "<b>Time expressions:</b> yesterday, last night, last week, last year, two days ago, in 2020, when I was a child.",
+        "<b>Course review:</b> greetings, numbers and time, family, routines (present simple), shopping, food, directions, health, work. Today, connect them by telling stories about your past."
+      ],
+      "ex": [
+        {"t": "My weekend", "s": ["“Last Saturday, I got up late.”", "“I went to the market and bought some vegetables.”", "“In the evening, I cooked dinner for my family. We didn't watch TV; we played cards.”"], "a": "A short story with regular and irregular past verbs."},
+        {"t": "Asking about the past", "s": ["“Did you have a good weekend?” — “Yes, I did.”", "“What did you do?” — “I visited my cousin.”", "“Where did you go?” — “We went to the beach.”"], "a": "Questions with did + base verb."}
+      ],
+      "gp": {"i": "Write the past simple form.", "q": ["walk →", "go →", "She ___ (not / come) to class yesterday.", "___ you ___ (eat) breakfast this morning?", "Make a sentence with “ago”."], "a": ["walked", "went", "didn't come", "Did … eat", "For example: I came to this country three years ago."]},
+      "act": {"t": "Story chain and course celebration", "m": "Cards with irregular verbs, picture prompts", "s": ["Sit in a circle. The first person starts a story: “Last week, I went to…”", "Each person adds one sentence using a verb card in the past simple.", "Write the group story together and read it aloud.", "Finish with a review game: one question from each lesson of the course."]},
+      "hw": {"q": ["Write the past simple of: buy, see, live, study, have.", "Write five sentences about what you did last weekend.", "Make negative: I went to work yesterday.", "Make a question: She bought a new phone.", "Write a short paragraph (5–6 sentences) about a happy day in your past."], "a": ["bought, saw, lived, studied, had", "Any five correct past-simple sentences", "I didn't go to work yesterday.", "Did she buy a new phone?", "Any paragraph using past simple and time expressions"]},
+      "quiz": [
+        {"q": "What is the past simple of “go”?", "o": ["goed", "went", "gone"], "c": 1, "e": "Go is irregular: go → went."},
+        {"q": "Choose the correct negative.", "o": ["I didn't saw him.", "I didn't see him.", "I not saw him."], "c": 1, "e": "Use didn't + base verb."},
+        {"q": "“Did you watched the game?” is correct.", "tf": true, "c": 1, "e": "False. After did, use the base verb: Did you watch the game?"},
+        {"q": "Choose the correct spelling.", "o": ["studyed", "studied", "studed"], "c": 1, "e": "Consonant + y → -ied: studied."},
+        {"q": "Which time expression is used with the past simple?", "o": ["tomorrow", "every day", "last year"], "c": 2, "e": "“Last year” refers to the past."}
+      ],
+      "notes": ["Provide an irregular verb list; learners can learn 10 a week.", "Some learners' past experiences may be painful (for example forced migration); let them choose happy or neutral topics.", "Celebrate completion and recommend next steps: USA Learns, VOA Learning English, local adult education classes."],
+      "res": [["USA Learns: free English courses", "https://www.usalearns.org/"], ["VOA Learning English", "https://learningenglish.voanews.com/"], ["OER Commons", "https://www.oercommons.org/"]]
+    }
+  ]
+}

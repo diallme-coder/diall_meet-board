@@ -102,6 +102,7 @@
       '<h3 class="h4" id="sh-' + sid + '"><span class="sr-only">Section ' + (si + 1) + ": </span>" +
       '<label class="sr-only" for="st-' + sid + '">Section ' + (si + 1) + ' title</label><input class="input ed-sec-title" id="st-' + sid + '" maxlength="120" value="' + esc(s.title || "") + '" placeholder="Section title" data-sec-title="' + sid + '"></h3>' +
       '<div class="ed-sec-tools">' +
+        ((s.blocks || []).some(function (b) { return b.ai && !b.reviewed; }) ? '<button class="btn btn-outline btn-sm" type="button" data-ed="sec-review" data-sid="' + sid + '" aria-label="I\'ve checked every AI draft in “' + esc(label) + '”: mark them reviewed">✓ Mark section reviewed</button>' : "") +
         '<button class="icon-btn" type="button" data-ed="sec-up" data-sid="' + sid + '"' + (si === 0 ? " disabled" : "") + ' aria-label="Move section “' + esc(label) + '” up">↑</button>' +
         '<button class="icon-btn" type="button" data-ed="sec-down" data-sid="' + sid + '"' + (si === n - 1 ? " disabled" : "") + ' aria-label="Move section “' + esc(label) + '” down">↓</button>' +
         '<button class="icon-btn" type="button" data-ed="sec-del" data-sid="' + sid + '" aria-label="Delete section “' + esc(label) + '”">🗑</button></div></div>' +
@@ -380,6 +381,14 @@
         const s = this.secOf(d.sid), j = s.si + (a === "sec-up" ? -1 : 1); if (j < 0 || j >= ss.length) return;
         ss.splice(s.si, 1); ss.splice(j, 0, s.s); this.changed(true);
         this.drawContent('[data-ed="' + a + '"][data-sid="' + d.sid + '"]'); this.say("Section moved to position " + (j + 1) + "."); return;
+      }
+      case "sec-review": {
+        // A shortcut for a section the tutor has read through. Each block keeps its own Reviewed box.
+        const s = this.secOf(d.sid), todo = (s.s.blocks || []).filter(function (b) { return b.ai && !b.reviewed; });
+        if (!todo.length) return;
+        if (!(await APP.ask("Mark the " + todo.length + (todo.length === 1 ? " AI draft" : " AI drafts") + " in “" + (s.s.title || "Section " + (s.si + 1)) + "” as reviewed? Only do this after reading and correcting them: they will be shown to students when you publish.", { confirmLabel: "Mark reviewed" }))) return;
+        todo.forEach(function (b) { b.reviewed = true; });
+        this.changed(true); this.drawContent('[data-sid="' + d.sid + '"] .ed-sec-title'); this.say(todo.length + (todo.length === 1 ? " part" : " parts") + " marked as reviewed."); return;
       }
       case "sec-del": {
         const s = this.secOf(d.sid);

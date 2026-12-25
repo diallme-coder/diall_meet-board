@@ -20,7 +20,7 @@
   const NAV = [
     ["", "My lessons", "📚"], ["new", "Create new lesson", "➕"], ["ai", "AI lesson assistant", "🤖"], ["library", "Resource library", "📁"],
     ["homework", "Homework & assignments", "📝"], ["quiz", "Quiz builder", "❓"], ["present", "Presentation studio", "🖥️"], ["board", "Whiteboard", "✏️"],
-    ["drafts", "Drafts", "🗂️"], ["publish", "Publishing center", "📤"], ["progress", "Student progress", "📈"]
+    ["drafts", "Drafts", "🗂️"], ["publish", "Publishing center", "📤"], ["progress", "Student progress", "📈"], ["courses", "Course library", "🎓"]
   ];
   const opts = function (list, cur) { return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cur ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join(""); };
   const go = function (sub) { location.hash = "#tutor/studio" + (sub ? "/" + q(sub) : ""); };
@@ -118,13 +118,16 @@
     const sub = decodeURIComponent(st.sub || "");
     const m = /^([epwrxn])-(.+)$/.exec(sub);
     if (m && UUID.test(m[2])) return { view: { e: "editor", p: "slides", w: "boardedit", r: "report", x: "pdfwork", n: "notesedit" }[m[1]], id: m[2] };
+    // Course Library: c-<course id>, l-<lesson id>, g-<course id> (progress). Library ids are short slugs.
+    const lib = /^([clg])-([a-z0-9-]{3,48})$/.exec(sub);
+    if (lib) return { view: { c: "course", l: "liblesson", g: "courseprogress" }[lib[1]], id: lib[2] };
     if (NAV.some(function (n) { return n[0] === sub; })) return { view: sub || "lessons", id: null };
     return { view: "lessons", id: null };
   }
   S["tutor.studio"] = async function () {
     if (!st.me) return "";
     const r = parseSub();
-    const cur = { editor: "", slides: "present", boardedit: "board", report: "progress", pdfwork: "", notesedit: "" }[r.view];
+    const cur = { editor: "", slides: "present", boardedit: "board", report: "progress", pdfwork: "", notesedit: "", course: "courses", liblesson: "courses", courseprogress: "courses" }[r.view];
     // The PDF workspace needs the room: the section menu starts folded there.
     return shell(cur !== undefined ? cur : (r.view === "lessons" ? "" : r.view), '<p class="hint" role="status">Loading…</p>', r.view === "pdfwork" || r.view === "notesedit");
   };
@@ -183,9 +186,9 @@
     }
     const intro = ls.length ? "" : '<div class="studio-welcome">' + stepper(0) +
       "<p>Lessons you make here stay private until you publish them. You can write one yourself, start from a template, or have the AI assistant draft one for you to check.</p>" +
-      '<div class="row"><a class="btn btn-primary" href="#tutor/studio/new">➕ Create your first lesson</a><a class="btn btn-outline" href="#tutor/studio/ai">🤖 Prepare one with AI</a></div></div>';
+      '<div class="row"><a class="btn btn-primary" href="#tutor/studio/new">➕ Create your first lesson</a><a class="btn btn-outline" href="#tutor/studio/courses">🎓 Start from the course library</a><a class="btn btn-outline" href="#tutor/studio/ai">🤖 Prepare one with AI</a></div></div>';
     main.innerHTML = '<div class="ls-head"><h2 class="h3">' + (draftsOnly ? "Drafts" : "My lessons") + "</h2>" +
-      (draftsOnly ? "" : '<button class="btn btn-primary btn-sm" type="button" data-ls="openpdf">📄 Open PDF</button>') + "</div>" +
+      (draftsOnly ? "" : '<div class="row"><a class="btn btn-outline btn-sm" href="#tutor/studio/courses">🎓 Course library</a><button class="btn btn-primary btn-sm" type="button" data-ls="openpdf">📄 Open PDF</button></div>') + "</div>" +
       (draftsOnly ? '<p class="hint">Lessons that haven\'t been published to any circle. Only you can see them.</p>' : "") + intro +
       (ls.length ? '<div class="studio-filters" role="search"><label class="sr-only" for="ls-q">Search lessons</label><input class="input" id="ls-q" type="search" placeholder="Search by title or subject" autocomplete="off">' +
         '<label class="sr-only" for="ls-f">Show</label><select class="input" id="ls-f">' + opts([["active", "All lessons"], ["drafts", "Drafts"], ["published", "Published"], ["archived", "Archived"]], filter) + "</select></div>" : "") +
@@ -261,6 +264,19 @@
       '<p class="hint full">Don\'t include students\' names or personal details. What you type is sent to the AI service to write the draft.</p>' +
       '<div class="full row"><button class="btn btn-primary" type="submit">🤖 Prepare the lesson</button></div></form><div id="ai-out" aria-live="polite"></div>';
     const form = main.querySelector("#ai-form"), out = main.querySelector("#ai-out");
+    // The Course Library can hand over a course's subject, grade and a suggested next topic.
+    try {
+      const pre = JSON.parse(sessionStorage.getItem("ssc.studio.aiPrefill") || "null");
+      sessionStorage.removeItem("ssc.studio.aiPrefill");
+      if (pre && typeof pre === "object") {
+        if (typeof pre.subject === "string") form.subject.value = pre.subject.slice(0, 80);
+        if (typeof pre.topic === "string") form.topic.value = pre.topic.slice(0, 200);
+        if (GRADES.some(function (g) { return g[0] === pre.grade; })) form.grade.value = pre.grade;
+        if (LANGS.some(function (g) { return g[0] === pre.language; })) form.language.value = pre.language;
+        if (pre.duration >= 5 && pre.duration <= 480) form.duration.value = String(pre.duration);
+        if (typeof pre.notes === "string") form.notes.value = pre.notes.slice(0, 1000);
+      }
+    } catch (e) { /* no prefill */ }
     form.addEventListener("submit", async function (e) {
       e.preventDefault();
       const topic = form.topic.value.trim();

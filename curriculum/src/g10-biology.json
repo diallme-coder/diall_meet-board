@@ -1,0 +1,317 @@
+{
+  "id": "g10-biology",
+  "title": "Grade 10 Biology: Cells, Energy and Genetics",
+  "level": "high",
+  "grade": "10",
+  "subject": "Biology",
+  "difficulty": "intermediate",
+  "language": "en",
+  "description": "Ten lessons covering the characteristics of life and scientific method, biomolecules, cell structure, membrane transport, photosynthesis, cellular respiration, mitosis, meiosis, Mendelian genetics, and DNA and protein synthesis.",
+  "resources": [
+    ["OpenStax Biology 2e (free open textbook)", "https://openstax.org/details/books/biology-2e"],
+    ["Khan Academy: High school biology", "https://www.khanacademy.org/science/high-school-biology"],
+    ["CK-12: free science practice", "https://www.ck12.org/student/"]
+  ],
+  "lessons": [
+    {
+      "n": 1, "t": "Characteristics of Life and the Scientific Method", "dur": 50, "diff": "beginner",
+      "obj": ["List the characteristics shared by living things", "Describe the steps of a scientific investigation", "Identify independent, dependent and controlled variables"],
+      "sum": "Students define life and learn how biologists investigate questions.",
+      "learn": [
+        "## What makes something alive?",
+        "Living things share these characteristics: they are made of <b>cells</b>; they <b>reproduce</b>; they <b>grow and develop</b>; they use <b>energy</b> (metabolism); they <b>respond</b> to their environment; they maintain a stable internal state (<b>homeostasis</b>); they carry genetic information in <b>DNA</b>; and populations <b>evolve</b> over generations.",
+        "Something must show all of these to be considered alive. Fire grows and uses energy but has no cells or DNA, so it is not alive. Viruses are a debated case: they have genetic material but can't reproduce outside a host cell.",
+        "## How do scientists investigate?",
+        "A typical investigation: make an <b>observation</b>, ask a <b>question</b>, form a testable <b>hypothesis</b>, design an <b>experiment</b>, collect and analyse <b>data</b>, and draw a <b>conclusion</b>. Results are shared so others can repeat and check them.",
+        "The <b>independent variable</b> is what the scientist changes. The <b>dependent variable</b> is what is measured. <b>Controlled variables</b> are kept the same so the test is fair. A <b>control group</b> doesn't receive the treatment, for comparison."
+      ],
+      "ex": [
+        {"t": "Is yeast alive?", "s": ["Yeast is made of a cell, contains DNA and reproduces by budding.", "It uses sugar for energy and releases carbon dioxide.", "It responds to temperature: it is more active when warm."], "a": "Yes. Yeast shows the characteristics of life, so it is a living organism (a fungus)."},
+        {"t": "Fertiliser experiment", "s": ["Question: does fertiliser increase bean plant growth?", "Independent variable: amount of fertiliser (0 g, 5 g, 10 g).", "Dependent variable: plant height after 3 weeks.", "Controlled: same light, water, soil, pot size and bean variety; the 0 g group is the control."], "a": "A fair test with one variable changed, one measured, and the rest controlled."}
+      ],
+      "gp": {"i": "Answer each question.", "q": ["Name three characteristics of life.", "A student tests whether music affects how fast a plant grows. What is the independent variable?", "In the same experiment, what is the dependent variable?", "Why should the experiment use many plants in each group?"], "a": ["Any three: cells, reproduction, growth, energy use, response, homeostasis, DNA, evolution", "The type of music (or music vs no music)", "Plant growth (for example height)", "To reduce the effect of chance and individual differences; repeated trials make results more reliable"]},
+      "act": {"t": "Alive or not?", "m": "Cards: a seed, a cloud, a mushroom, a robot, a virus, a crystal, a bacterium, a candle flame", "s": ["In groups, sort the cards into living, non-living and debatable.", "For each card, list which characteristics of life it shows and which it lacks.", "Design a simple experiment to test whether a seed is alive (for example, conditions for germination).", "Share one disagreement your group had and how you resolved it."]},
+      "hw": {"q": ["Explain why a car is not alive, even though it uses energy and moves.", "Write a testable hypothesis about the effect of temperature on how fast sugar dissolves.", "Identify the variables in your hypothesis from question 2.", "Why do scientists use control groups?", "What does homeostasis mean? Give a human example."], "a": ["It has no cells, doesn't reproduce, grow or contain DNA", "For example: If water temperature increases, sugar will dissolve faster", "Independent: temperature; dependent: dissolving time; controlled: amount of sugar, water volume, stirring", "To compare results with a group that didn't get the treatment, so we know the treatment caused the effect", "Keeping internal conditions stable; for example sweating to keep body temperature near 37°C"]},
+      "quiz": [
+        {"q": "Which is a characteristic of ALL living things?", "o": ["They can move", "They are made of cells", "They breathe air"], "c": 1, "e": "All living things are made of one or more cells. Plants don't move around and many organisms don't breathe air."},
+        {"q": "In an experiment, the variable that the scientist changes on purpose is the…", "o": ["Dependent variable", "Independent variable", "Controlled variable"], "c": 1, "e": "The independent variable is changed by the scientist; the dependent variable is measured."},
+        {"q": "A hypothesis must be testable.", "tf": true, "c": 0, "e": "True. A scientific hypothesis must be possible to test with evidence."},
+        {"q": "Keeping a stable body temperature is an example of…", "o": ["Homeostasis", "Evolution", "Reproduction"], "c": 0, "e": "Homeostasis is maintaining stable internal conditions."},
+        {"q": "Why are controlled variables kept the same?", "o": ["To make the experiment faster", "So only the independent variable could cause a change", "Because they can't be measured"], "c": 1, "e": "Keeping other factors constant makes it a fair test."}
+      ],
+      "notes": ["Viruses are a good discussion topic; accept well-reasoned answers either way.", "Students often confuse dependent and independent variables: “The dependent variable depends on what I change.”", "Link to later lessons: cells, energy (photosynthesis, respiration), reproduction (mitosis, meiosis), DNA."],
+      "parent": "Your teen learned what makes something alive and how scientists design fair experiments. Ask them to explain the difference between the variable you change and the one you measure.",
+      "res": [["OpenStax Biology 2e (chapter: The study of life)", "https://openstax.org/details/books/biology-2e"], ["Khan Academy: High school biology", "https://www.khanacademy.org/science/high-school-biology"]]
+    },
+    {
+      "n": 2, "t": "Biomolecules: Carbohydrates, Lipids, Proteins and Nucleic Acids", "dur": 55, "diff": "intermediate",
+      "obj": ["Name the four main classes of biological molecules and their building blocks", "Describe the main function of each class", "Explain how enzymes speed up reactions"],
+      "sum": "Students learn the four large molecules that make up living things.",
+      "learn": [
+        "Living things are built mostly from carbon-based <b>macromolecules</b>. Large molecules (polymers) are built from smaller units (monomers).",
+        "<b>Carbohydrates</b> (sugars and starches) are made of monosaccharides such as glucose. They provide quick energy and, as cellulose, structure for plant cell walls.",
+        "<b>Lipids</b> (fats, oils, phospholipids, steroids) store long-term energy, insulate, and form cell membranes. They don't dissolve in water.",
+        "<b>Proteins</b> are chains of <b>amino acids</b> (20 kinds). Their shape determines their job: enzymes, muscle fibres, antibodies, transport (haemoglobin) and hormones.",
+        "<b>Nucleic acids</b> (DNA and RNA) are made of <b>nucleotides</b>. They store and transmit genetic information.",
+        "<b>Enzymes</b> are proteins that speed up chemical reactions by lowering the activation energy. Each enzyme fits a specific substrate at its active site. High temperature or the wrong pH can change the enzyme's shape (denature it) so it stops working."
+      ],
+      "ex": [
+        {"t": "Classifying foods", "s": ["Bread is mostly starch: a carbohydrate.", "Butter is mostly fat: a lipid.", "Egg white is mostly protein."], "a": "Carbohydrate, lipid and protein, each built from different monomers."},
+        {"t": "Enzyme and temperature", "s": ["Amylase breaks starch into sugar.", "At 37°C it works quickly.", "At 80°C its shape changes and it stops working."], "a": "The enzyme denatured; its active site no longer fits starch."}
+      ],
+      "gp": {"i": "Match or explain.", "q": ["What is the monomer of a protein?", "Which biomolecule makes up most of the cell membrane?", "Which biomolecule stores genetic information?", "Why does boiling an enzyme stop it working?"], "a": ["Amino acid", "Lipids (phospholipids)", "Nucleic acids (DNA)", "Heat changes its shape, so the active site no longer fits the substrate"]},
+      "act": {"t": "Food tests", "m": "Iodine solution, Benedict's solution (with supervision and hot water bath), paper bag, food samples; or a virtual lab if equipment isn't available", "s": ["Test samples with iodine: blue-black shows starch.", "Test with Benedict's solution in a hot water bath: orange-red shows simple sugars.", "Rub foods on brown paper: a see-through spot shows lipids.", "Record results in a table and decide which biomolecules each food contains. Follow safety rules: goggles, no tasting."]},
+      "hw": {"q": ["Make a table of the four biomolecule classes with their monomers and one function each.", "Why do plants store energy as starch and animals as fat?", "What would happen to a person's digestion if they had a high fever for a long time?", "Give two examples of proteins and their functions.", "What is the difference between DNA and RNA in one sentence?"], "a": ["Carbohydrates–monosaccharides–energy; lipids–fatty acids and glycerol–long-term storage/membranes; proteins–amino acids–enzymes/structure; nucleic acids–nucleotides–genetic information", "Fat stores more energy per gram and is lighter to carry around, which suits moving animals; starch is easy for plants to store and break down", "Very high temperatures could start to denature enzymes, slowing digestion and other reactions", "For example: haemoglobin carries oxygen; amylase digests starch; antibodies fight infection", "DNA is double-stranded and stores genes long-term; RNA is single-stranded and helps make proteins"]},
+      "quiz": [
+        {"q": "The building blocks of proteins are…", "o": ["Nucleotides", "Amino acids", "Fatty acids"], "c": 1, "e": "Proteins are chains of amino acids."},
+        {"q": "Which biomolecule is the main source of quick energy?", "o": ["Carbohydrates", "Nucleic acids", "Proteins"], "c": 0, "e": "Carbohydrates such as glucose provide quick energy."},
+        {"q": "Enzymes are usually proteins.", "tf": true, "c": 0, "e": "True. Most enzymes are proteins (a few are RNA)."},
+        {"q": "What happens when an enzyme is denatured?", "o": ["It works faster", "Its shape changes and it stops working well", "It becomes a carbohydrate"], "c": 1, "e": "Denaturing changes the enzyme's shape, so the substrate no longer fits."},
+        {"q": "DNA is a type of…", "o": ["Lipid", "Nucleic acid", "Carbohydrate"], "c": 1, "e": "DNA (deoxyribonucleic acid) is a nucleic acid made of nucleotides."}
+      ],
+      "notes": ["Food tests need supervision: Benedict's solution is heated, and iodine stains. Offer a virtual lab where needed.", "Emphasise structure determines function; this links to membranes (Lesson 4) and protein synthesis (Lesson 10).", "Watch for confusion between “denatured” and “killed”: enzymes aren't alive."],
+      "parent": "Your teen learned about the four main molecules of life: carbohydrates, lipids, proteins and nucleic acids. Look at food labels together and find carbohydrates, fats and proteins.",
+      "res": [["OpenStax Biology 2e (chapter: Biological macromolecules)", "https://openstax.org/details/books/biology-2e"], ["Khan Academy: High school biology", "https://www.khanacademy.org/science/high-school-biology"]]
+    },
+    {
+      "n": 3, "t": "Cell Structure", "dur": 55, "diff": "intermediate",
+      "obj": ["State the cell theory", "Compare prokaryotic and eukaryotic cells", "Describe the functions of the main organelles and compare plant and animal cells"],
+      "sum": "Students explore the parts of cells and how they work together.",
+      "learn": [
+        "The <b>cell theory</b>: all living things are made of cells; the cell is the basic unit of life; all cells come from existing cells.",
+        "<b>Prokaryotic</b> cells (bacteria and archaea) are small and have no nucleus; their DNA floats in the cytoplasm. <b>Eukaryotic</b> cells (plants, animals, fungi, protists) have a nucleus and membrane-bound organelles.",
+        "<b>Nucleus</b>: holds DNA and controls the cell. <b>Ribosomes</b>: make proteins. <b>Endoplasmic reticulum</b> (rough and smooth): makes and transports proteins and lipids. <b>Golgi apparatus</b>: packages and ships proteins.",
+        "<b>Mitochondria</b>: release energy from food (cellular respiration). <b>Lysosomes</b>: break down waste (mainly in animal cells). <b>Cell membrane</b>: controls what enters and leaves.",
+        "Plant cells also have a <b>cell wall</b> (cellulose, for support), <b>chloroplasts</b> (photosynthesis) and a large <b>central vacuole</b> (stores water).",
+        "Think of a cell as a factory: the nucleus is the head office, ribosomes are workers, the ER is the assembly line, the Golgi is shipping, and mitochondria are the power station."
+      ],
+      "ex": [
+        {"t": "Identifying a cell", "s": ["Under the microscope, a cell has a rigid wall, green chloroplasts and a large vacuole.", "Chloroplasts and a cell wall are found in plant cells.", "It also has a nucleus."], "a": "It is a eukaryotic plant cell."},
+        {"t": "Following a protein", "s": ["A cell makes insulin to export.", "Ribosomes on the rough ER build the protein.", "It travels to the Golgi to be packaged.", "A vesicle carries it to the membrane and releases it."], "a": "Ribosome → rough ER → Golgi → vesicle → out of the cell."}
+      ],
+      "gp": {"i": "Name the organelle or answer the question.", "q": ["Which organelle releases energy from glucose?", "Which structure do plant cells have that animal cells don't, for support?", "Do bacteria have a nucleus?", "Which organelle packages proteins?"], "a": ["Mitochondrion", "Cell wall", "No; they are prokaryotes", "Golgi apparatus"]},
+      "act": {"t": "Cell city", "m": "Paper, coloured pens; optional microscope with onion and cheek cell slides", "s": ["Design a city where each building represents an organelle (power station = mitochondria, and so on).", "Write a one-line job description for each building.", "If microscopes are available, compare onion cells (plant) with cheek cells (animal) and sketch them.", "Present your city and explain one choice to the group."]},
+      "hw": {"q": ["State the three parts of the cell theory.", "Give two differences between prokaryotic and eukaryotic cells.", "Why do muscle cells have many mitochondria?", "List three structures found in plant cells but not animal cells.", "Explain what would happen to a cell whose ribosomes stopped working."], "a": ["All living things are made of cells; cells are the basic unit of life; cells come from existing cells", "Prokaryotes have no nucleus and no membrane-bound organelles, and are usually smaller", "They need a lot of energy for movement", "Cell wall, chloroplasts, large central vacuole", "It couldn't make proteins (including enzymes), so it would stop functioning and die"]},
+      "quiz": [
+        {"q": "Which organelle contains the cell's DNA in eukaryotes?", "o": ["Nucleus", "Ribosome", "Vacuole"], "c": 0, "e": "In eukaryotic cells, DNA is kept in the nucleus."},
+        {"q": "Which cells have no nucleus?", "o": ["Plant cells", "Bacteria", "Animal cells"], "c": 1, "e": "Bacteria are prokaryotes: their DNA isn't enclosed in a nucleus."},
+        {"q": "Animal cells have chloroplasts.", "tf": true, "c": 1, "e": "False. Chloroplasts are found in plant cells and algae, not animal cells."},
+        {"q": "Where are proteins made?", "o": ["Ribosomes", "Lysosomes", "Cell wall"], "c": 0, "e": "Ribosomes assemble proteins from amino acids."},
+        {"q": "Which organelle is called the powerhouse of the cell?", "o": ["Golgi apparatus", "Mitochondrion", "Nucleus"], "c": 1, "e": "Mitochondria release energy from food through cellular respiration."}
+      ],
+      "notes": ["Plant cells have mitochondria too; this is a common misconception.", "Microscope work is ideal here; virtual microscopes are a good substitute.", "Keep analogies light; ask students where the analogy breaks down."],
+      "parent": "Your teen learned about cells and their parts, such as the nucleus, mitochondria and chloroplasts, and how plant and animal cells differ. Ask them to describe their “cell city”.",
+      "res": [["OpenStax Biology 2e (chapter: Cell structure)", "https://openstax.org/details/books/biology-2e"], ["Khan Academy: High school biology", "https://www.khanacademy.org/science/high-school-biology"]]
+    },
+    {
+      "n": 4, "t": "The Cell Membrane and Transport", "dur": 55, "diff": "intermediate",
+      "obj": ["Describe the structure of the cell membrane (fluid mosaic model)", "Explain diffusion, osmosis and facilitated diffusion", "Compare passive and active transport"],
+      "sum": "Students learn how substances move into and out of cells.",
+      "learn": [
+        "The cell membrane is a <b>phospholipid bilayer</b> with proteins embedded in it. The phospholipid heads face water; the tails face inwards, away from water. This structure is called the <b>fluid mosaic model</b>.",
+        "The membrane is <b>selectively permeable</b>: small, uncharged molecules (oxygen, carbon dioxide) pass easily; large or charged ones need help from proteins.",
+        "<b>Diffusion</b>: particles move from high concentration to low concentration, down the concentration gradient. No energy is needed.",
+        "<b>Osmosis</b>: the diffusion of <b>water</b> across a membrane, towards the side with more dissolved solute. In salty (hypertonic) water, cells shrink; in pure (hypotonic) water, animal cells swell and may burst, while plant cells become firm.",
+        "<b>Facilitated diffusion</b>: molecules like glucose pass through protein channels or carriers, still from high to low concentration, without energy.",
+        "<b>Active transport</b>: proteins pump substances <b>against</b> the gradient (low to high) using energy (ATP). Cells also take in large particles by endocytosis and release them by exocytosis."
+      ],
+      "ex": [
+        {"t": "Salted cucumber", "s": ["Cucumber slices are sprinkled with salt.", "The outside becomes hypertonic (more solute).", "Water leaves the cucumber cells by osmosis."], "a": "The slices go limp and water collects on the plate."},
+        {"t": "Root hair cells", "s": ["Soil has fewer mineral ions than the root cells.", "To take in more, ions must move from low to high concentration.", "This needs carrier proteins and ATP."], "a": "Root hairs absorb minerals by active transport."}
+      ],
+      "gp": {"i": "Passive or active? Explain.", "q": ["Oxygen moving from the lungs into the blood.", "Water moving into a plant root from wet soil.", "A cell pumping sodium out while sodium is already higher outside.", "What happens to a red blood cell placed in pure water?"], "a": ["Passive (diffusion)", "Passive (osmosis)", "Active transport (against the gradient, uses ATP)", "Water enters by osmosis; the cell swells and may burst"]},
+      "act": {"t": "Egg osmosis", "m": "Two eggs soaked in vinegar for 48 hours (shells dissolved), water, corn syrup or salty water, scale", "s": ["Weigh each shell-less egg.", "Put one in water and one in corn syrup for 24 hours.", "Weigh them again and record the change.", "Explain the results using the words hypotonic, hypertonic and osmosis."]},
+      "hw": {"q": ["Draw and label part of a phospholipid bilayer.", "Why can't glucose diffuse straight through the lipid bilayer?", "Explain why fresh-water fish don't need to drink water, but salt-water fish do.", "Give one similarity and one difference between facilitated diffusion and active transport.", "Why do grocers spray vegetables with water?"], "a": ["Two rows of phospholipids, heads outwards, tails inwards, with proteins", "It is too large and polar to pass through the hydrophobic tails", "Fresh water is hypotonic, so water enters their bodies; salt water is hypertonic, so they lose water and must drink", "Both use membrane proteins; facilitated diffusion is passive (high to low, no ATP), active transport goes against the gradient and uses ATP", "Water enters the cells by osmosis, keeping them firm (turgid)"]},
+      "quiz": [
+        {"q": "Osmosis is the movement of…", "o": ["Salt across a membrane", "Water across a membrane", "Proteins across a membrane"], "c": 1, "e": "Osmosis is the diffusion of water across a selectively permeable membrane."},
+        {"q": "Which process requires energy (ATP)?", "o": ["Diffusion", "Osmosis", "Active transport"], "c": 2, "e": "Active transport moves substances against their concentration gradient, which needs energy."},
+        {"q": "A cell placed in very salty water will lose water.", "tf": true, "c": 0, "e": "True. Salty water is hypertonic, so water leaves the cell by osmosis."},
+        {"q": "The cell membrane is mainly made of…", "o": ["Phospholipids and proteins", "Cellulose", "DNA"], "c": 0, "e": "The membrane is a phospholipid bilayer with embedded proteins."},
+        {"q": "In diffusion, particles move from…", "o": ["Low to high concentration", "High to low concentration", "Only into cells"], "c": 1, "e": "Diffusion is movement down the concentration gradient: high to low."}
+      ],
+      "notes": ["The terms hypotonic and hypertonic describe the solution relative to the cell; students mix this up often.", "Start the egg experiment two days before the lesson (vinegar soak).", "Link back to Lesson 2: phospholipids are lipids, channels are proteins."],
+      "parent": "Your teen learned how things move in and out of cells, including osmosis (water movement). Salting vegetables or soaking raisins in water are easy kitchen demonstrations.",
+      "res": [["OpenStax Biology 2e (chapter: Structure and function of plasma membranes)", "https://openstax.org/details/books/biology-2e"], ["Khan Academy: High school biology", "https://www.khanacademy.org/science/high-school-biology"]]
+    },
+    {
+      "n": 5, "t": "Photosynthesis", "dur": 55, "diff": "intermediate",
+      "obj": ["Write the overall equation for photosynthesis", "Describe the light-dependent reactions and the Calvin cycle", "Explain how light, carbon dioxide and temperature affect the rate"],
+      "sum": "Students learn how plants capture light energy to make sugar.",
+      "learn": [
+        "<b>Photosynthesis</b> converts light energy into chemical energy stored in glucose. It happens in <b>chloroplasts</b>, using the green pigment <b>chlorophyll</b>.",
+        "$6CO_2+6H_2O\\rightarrow C_6H_{12}O_6+6O_2",
+        "Carbon dioxide and water, using light energy, become glucose and oxygen.",
+        "<b>Light-dependent reactions</b> (in the thylakoid membranes): light splits water, releasing oxygen, and the energy is stored in ATP and NADPH.",
+        "<b>Calvin cycle</b> (light-independent, in the stroma): ATP and NADPH are used to fix carbon dioxide into sugar.",
+        "<b>Limiting factors</b>: the rate increases with more light, more carbon dioxide and warmer temperatures, up to a point. Too hot, and the enzymes denature."
+      ],
+      "ex": [
+        {"t": "Where does the oxygen come from?", "s": ["Scientists used water with a special (heavy) oxygen isotope.", "The heavy oxygen appeared in the oxygen gas released.", "So the oxygen released comes from water, not carbon dioxide."], "a": "Oxygen gas is released when water is split in the light-dependent reactions."},
+        {"t": "Pondweed and light", "s": ["Pondweed is placed at different distances from a lamp.", "Closer to the lamp, it releases more bubbles per minute.", "Beyond a certain brightness, the bubble rate stops increasing."], "a": "Light limits the rate until another factor (such as CO₂) becomes limiting."}
+      ],
+      "gp": {"i": "Answer each question.", "q": ["What are the reactants of photosynthesis?", "In which organelle does photosynthesis occur?", "What two energy carriers do the light reactions make?", "Why might photosynthesis slow down at 50°C?"], "a": ["Carbon dioxide and water (with light energy)", "Chloroplast", "ATP and NADPH", "Enzymes start to denature"]},
+      "act": {"t": "Floating leaf discs", "m": "Spinach leaf discs (hole punch), syringe, baking soda solution, cups, lamp, timer (or a virtual lab)", "s": ["Use the syringe to remove air from leaf discs so they sink in baking soda solution.", "Place cups at different distances from the lamp.", "Count how many discs float every minute for 15 minutes (oxygen makes them float).", "Graph the results and explain how light intensity affects the rate."]},
+      "hw": {"q": ["Write the word equation for photosynthesis.", "Explain why leaves are usually broad and thin.", "Why are greenhouses sometimes enriched with carbon dioxide?", "What is the role of chlorophyll?", "Connect photosynthesis to the oxygen you breathe."], "a": ["Carbon dioxide + water → (light) → glucose + oxygen", "A large surface area captures more light, and thinness lets gases diffuse quickly", "More CO₂ increases the rate of photosynthesis when it is the limiting factor, so crops grow faster", "It absorbs light energy (mainly red and blue light)", "Plants release oxygen from splitting water; we use it in cellular respiration"]},
+      "quiz": [
+        {"q": "Which gas do plants take in for photosynthesis?", "o": ["Oxygen", "Carbon dioxide", "Nitrogen"], "c": 1, "e": "Carbon dioxide is fixed into sugar during the Calvin cycle."},
+        {"q": "Where does the Calvin cycle take place?", "o": ["Thylakoid membrane", "Stroma", "Mitochondrion"], "c": 1, "e": "The Calvin cycle happens in the stroma of the chloroplast."},
+        {"q": "The oxygen released in photosynthesis comes from water.", "tf": true, "c": 0, "e": "True. Water molecules are split in the light-dependent reactions."},
+        {"q": "Which is a product of photosynthesis?", "o": ["Glucose", "Carbon dioxide", "Water"], "c": 0, "e": "Photosynthesis produces glucose and oxygen."},
+        {"q": "Increasing light intensity always increases the rate of photosynthesis.", "tf": true, "c": 1, "e": "False. After a point, another factor (carbon dioxide or temperature) limits the rate."}
+      ],
+      "notes": ["Students often think plants get their mass from soil. The mass comes mostly from carbon dioxide in the air.", "Plants also respire, day and night; photosynthesis doesn't replace respiration.", "The leaf disc lab is reliable and cheap; a virtual lab works when equipment isn't available."],
+      "parent": "Your teen learned how plants use sunlight, water and carbon dioxide to make food and release oxygen. Ask them where most of a tree's mass comes from (surprisingly, the air).",
+      "res": [["OpenStax Biology 2e (chapter: Photosynthesis)", "https://openstax.org/details/books/biology-2e"], ["Khan Academy: High school biology", "https://www.khanacademy.org/science/high-school-biology"]]
+    },
+    {
+      "n": 6, "t": "Cellular Respiration", "dur": 55, "diff": "intermediate",
+      "obj": ["Write the overall equation for aerobic respiration", "Describe glycolysis, the Krebs cycle and the electron transport chain", "Compare aerobic respiration and fermentation"],
+      "sum": "Students learn how cells release energy from glucose.",
+      "learn": [
+        "<b>Cellular respiration</b> releases the energy stored in glucose and stores it in <b>ATP</b>, the cell's energy currency. All living cells respire.",
+        "$C_6H_{12}O_6+6O_2\\rightarrow6CO_2+6H_2O+ATP",
+        "<b>Glycolysis</b> (cytoplasm): glucose is split into two pyruvate molecules, making a small amount of ATP. It doesn't need oxygen.",
+        "<b>Krebs cycle</b> (mitochondrial matrix): pyruvate is broken down, releasing carbon dioxide and loading electron carriers (NADH, FADH₂).",
+        "<b>Electron transport chain</b> (inner mitochondrial membrane): electrons pass along proteins, oxygen accepts them and forms water, and most of the ATP is made (about 30–32 ATP per glucose in total).",
+        "Without oxygen, cells use <b>fermentation</b>: muscles make lactic acid; yeast makes ethanol and carbon dioxide. Fermentation makes only 2 ATP per glucose."
+      ],
+      "ex": [
+        {"t": "Bread rising", "s": ["Yeast in dough breaks down sugar without much oxygen.", "Alcoholic fermentation produces ethanol and carbon dioxide.", "CO₂ gas makes bubbles in the dough."], "a": "The bread rises because of carbon dioxide from yeast fermentation (the ethanol evaporates in baking)."},
+        {"t": "Sprinting", "s": ["During a sprint, muscles use oxygen faster than it arrives.", "Muscle cells switch partly to lactic acid fermentation.", "Breathing stays fast afterwards to supply extra oxygen."], "a": "Muscles produce lactic acid; the extra oxygen afterwards helps break it down."}
+      ],
+      "gp": {"i": "Answer each question.", "q": ["What are the products of aerobic respiration?", "Which stage makes most of the ATP?", "Which stage happens in the cytoplasm?", "How is photosynthesis related to respiration?"], "a": ["Carbon dioxide, water and ATP", "Electron transport chain", "Glycolysis", "The products of one are the reactants of the other (glucose and oxygen; carbon dioxide and water)"]},
+      "act": {"t": "Yeast balloon race", "m": "Three bottles, warm water, yeast, sugar, balloons, ruler", "s": ["Bottle A: yeast + warm water. Bottle B: yeast + warm water + sugar. Bottle C: yeast + cold water + sugar.", "Put a balloon over each bottle neck.", "Measure the balloon circumference every 10 minutes for 40 minutes.", "Explain the differences using the words fermentation and carbon dioxide."]},
+      "hw": {"q": ["Write the word equation for aerobic respiration.", "Why do we breathe faster when we exercise?", "Compare the ATP made by aerobic respiration and fermentation.", "Why is oxygen needed at the end of the electron transport chain?", "Do plants respire? Explain."], "a": ["Glucose + oxygen → carbon dioxide + water (+ energy as ATP)", "To supply more oxygen for respiration and remove more carbon dioxide", "Aerobic: about 30–32 ATP per glucose; fermentation: 2 ATP", "It accepts electrons at the end of the chain, forming water; without it the chain stops", "Yes: all living cells respire, including plant cells, day and night"]},
+      "quiz": [
+        {"q": "Where does most of cellular respiration happen?", "o": ["Chloroplast", "Mitochondrion", "Nucleus"], "c": 1, "e": "The Krebs cycle and electron transport chain take place in mitochondria."},
+        {"q": "What is the main energy molecule made by respiration?", "o": ["ATP", "DNA", "Glucose"], "c": 0, "e": "Respiration stores energy in ATP."},
+        {"q": "Glycolysis requires oxygen.", "tf": true, "c": 1, "e": "False. Glycolysis happens in the cytoplasm with or without oxygen."},
+        {"q": "Which is produced by yeast fermentation?", "o": ["Lactic acid", "Ethanol and carbon dioxide", "Oxygen"], "c": 1, "e": "Yeast makes ethanol and CO₂; muscles make lactic acid."},
+        {"q": "Which process releases carbon dioxide?", "o": ["Photosynthesis", "Aerobic respiration", "Osmosis"], "c": 1, "e": "Aerobic respiration releases CO₂ (in the Krebs cycle)."}
+      ],
+      "notes": ["Many students believe only animals respire; address this explicitly.", "Respiration is not the same as breathing: breathing moves gases, respiration is the chemical reaction in cells.", "The exact ATP yield varies by textbook (30–38); explain why estimates differ."],
+      "parent": "Your teen learned how cells turn food into usable energy (cellular respiration), and how yeast makes bread rise. Bake bread together and talk about why it rises.",
+      "res": [["OpenStax Biology 2e (chapter: Cellular respiration)", "https://openstax.org/details/books/biology-2e"], ["Khan Academy: High school biology", "https://www.khanacademy.org/science/high-school-biology"]]
+    },
+    {
+      "n": 7, "t": "The Cell Cycle and Mitosis", "dur": 55, "diff": "intermediate",
+      "obj": ["Describe the stages of the cell cycle", "Explain the phases of mitosis", "Explain why cell division must be controlled, with reference to cancer"],
+      "sum": "Students learn how one cell divides into two identical cells.",
+      "learn": [
+        "Cells divide for <b>growth</b>, <b>repair</b> and, in some organisms, <b>asexual reproduction</b>.",
+        "The <b>cell cycle</b> has interphase (G1: growth; S: DNA is copied; G2: preparation) and the mitotic phase (mitosis and cytokinesis). Cells spend most of their time in interphase.",
+        "<b>Mitosis</b> divides the nucleus: <b>prophase</b> (chromosomes condense, spindle forms), <b>metaphase</b> (chromosomes line up in the middle), <b>anaphase</b> (sister chromatids are pulled apart), <b>telophase</b> (two new nuclei form).",
+        "<b>Cytokinesis</b> splits the cytoplasm. Animal cells pinch in; plant cells build a cell plate.",
+        "The result is <b>two genetically identical daughter cells</b>, each with the same number of chromosomes as the parent (46 in human body cells).",
+        "<b>Checkpoints</b> control the cycle. When genes controlling division are damaged, cells may divide uncontrollably and form a tumour: this is <b>cancer</b>."
+      ],
+      "ex": [
+        {"t": "Healing a cut", "s": ["Skin cells near the cut receive signals to divide.", "They copy their DNA (S phase) and divide by mitosis.", "New identical cells fill the gap."], "a": "Mitosis repairs damaged tissue with identical cells."},
+        {"t": "Identifying a phase", "s": ["Under the microscope, chromosomes are lined up across the middle of the cell.", "Spindle fibres attach to each chromosome."], "a": "The cell is in metaphase."}
+      ],
+      "gp": {"i": "Answer each question.", "q": ["In which stage is DNA copied?", "In which phase do sister chromatids separate?", "How many chromosomes does a human skin cell have after mitosis?", "Name one reason organisms need mitosis."], "a": ["S phase of interphase", "Anaphase", "46", "Growth, repair or asexual reproduction"]},
+      "act": {"t": "Pipe-cleaner mitosis", "m": "Pipe cleaners or string in two colours, paper plates, beads for centromeres", "s": ["Build two pairs of chromosomes; copy each one (S phase) and join copies with a bead.", "Act out each phase of mitosis on paper plates, taking a photo or sketch of each.", "Label the phases in order.", "If possible, observe an onion root tip slide and count cells in each phase."]},
+      "hw": {"q": ["List the phases of mitosis in order and describe one event in each.", "Why must DNA be copied before mitosis?", "What is the difference between mitosis and cytokinesis?", "Why does an onion root tip show many dividing cells?", "Explain in two sentences how cancer is related to the cell cycle."], "a": ["Prophase: chromosomes condense; metaphase: line up; anaphase: chromatids pulled apart; telophase: new nuclei form", "So each daughter cell gets a complete copy of the DNA", "Mitosis divides the nucleus; cytokinesis divides the cytoplasm", "Root tips grow quickly, so many cells are dividing", "Cancer happens when cells ignore the signals and checkpoints that control division. They divide uncontrollably and form tumours."]},
+      "quiz": [
+        {"q": "During which phase do chromosomes line up in the middle of the cell?", "o": ["Prophase", "Metaphase", "Telophase"], "c": 1, "e": "In metaphase, chromosomes line up along the middle of the cell."},
+        {"q": "Mitosis produces…", "o": ["Two identical cells", "Four different cells", "One larger cell"], "c": 0, "e": "Mitosis gives two genetically identical daughter cells."},
+        {"q": "Cells spend most of their life in interphase.", "tf": true, "c": 0, "e": "True. Mitosis is a relatively short part of the cell cycle."},
+        {"q": "When is DNA replicated?", "o": ["Anaphase", "S phase", "Cytokinesis"], "c": 1, "e": "DNA is copied during the S (synthesis) phase of interphase."},
+        {"q": "Cancer can result from…", "o": ["Cells dividing too slowly", "Uncontrolled cell division", "Too many chloroplasts"], "c": 1, "e": "Cancer involves cells dividing without the normal controls."}
+      ],
+      "notes": ["Students confuse chromosomes, chromatids and chromatin; use the pipe-cleaner model to show each.", "Handle the cancer topic sensitively; some students may have family members affected.", "Onion root tip slides are ideal for counting cells in each phase."],
+      "parent": "Your teen learned how cells divide to help us grow and heal (mitosis), and how uncontrolled division relates to cancer. This topic can be personal for some families, so follow your teen's lead.",
+      "res": [["OpenStax Biology 2e (chapter: Cell reproduction)", "https://openstax.org/details/books/biology-2e"], ["Khan Academy: High school biology", "https://www.khanacademy.org/science/high-school-biology"]]
+    },
+    {
+      "n": 8, "t": "Meiosis and Sexual Reproduction", "dur": 55, "diff": "intermediate",
+      "obj": ["Explain why sexual reproduction needs cells with half the chromosomes", "Describe the main events of meiosis I and meiosis II", "Explain how crossing over and independent assortment create variation"],
+      "sum": "Students learn how meiosis makes sex cells and creates genetic variety.",
+      "learn": [
+        "Body cells are <b>diploid</b> (2n): they have two sets of chromosomes, one from each parent (46 in humans, as 23 pairs).",
+        "Sex cells (gametes: sperm and eggs) are <b>haploid</b> (n): they have one set (23 in humans). When an egg and sperm join at <b>fertilisation</b>, the zygote is diploid again.",
+        "<b>Meiosis</b> makes gametes in two divisions. In <b>meiosis I</b>, homologous chromosome pairs separate. In <b>meiosis II</b>, sister chromatids separate. The result is <b>four haploid cells</b>, all genetically different.",
+        "<b>Crossing over</b>: in prophase I, homologous chromosomes swap pieces, making new combinations of alleles.",
+        "<b>Independent assortment</b>: in metaphase I, each pair lines up randomly, so many different combinations of chromosomes reach the gametes (over 8 million in humans, before crossing over).",
+        "Variation is important because it helps populations survive changing environments."
+      ],
+      "ex": [
+        {"t": "Counting chromosomes", "s": ["A dog's body cells have 78 chromosomes.", "Gametes are haploid: 78 ÷ 2 = 39."], "a": "Dog sperm and egg cells have 39 chromosomes; the puppy's cells have 78."},
+        {"t": "Mitosis versus meiosis", "s": ["Mitosis: 1 division, 2 identical diploid cells, for growth and repair.", "Meiosis: 2 divisions, 4 different haploid cells, for making gametes."], "a": "Meiosis halves the chromosome number and creates variation; mitosis keeps it the same."}
+      ],
+      "gp": {"i": "Answer each question.", "q": ["How many chromosomes are in a human egg cell?", "How many cells does meiosis produce from one cell?", "What separates in meiosis I?", "Name two sources of variation from meiosis."], "a": ["23", "4", "Homologous chromosome pairs", "Crossing over and independent assortment (also random fertilisation)"]},
+      "act": {"t": "Sock chromosome shuffle", "m": "Pairs of socks in different colours (or paper strips), labels for alleles", "s": ["Each pair of socks represents a homologous pair; label alleles on them.", "Act out crossing over by swapping a sticky label between socks in a pair.", "Line up pairs randomly and separate them into two piles (meiosis I), then split each pile again (meiosis II).", "Compare the four “gametes” produced by different groups."]},
+      "hw": {"q": ["Define haploid and diploid.", "Why would there be a problem if gametes were diploid?", "Make a table comparing mitosis and meiosis (divisions, number of cells, identical or different, purpose).", "Explain crossing over in your own words.", "A plant has a diploid number of 20. How many chromosomes are in its pollen grains?"], "a": ["Haploid: one set of chromosomes (n); diploid: two sets (2n)", "The chromosome number would double every generation", "Mitosis: 1 division, 2 cells, identical, growth/repair. Meiosis: 2 divisions, 4 cells, different, gametes.", "Homologous chromosomes swap pieces during prophase I, mixing alleles from both parents", "10"]},
+      "quiz": [
+        {"q": "Gametes are…", "o": ["Diploid", "Haploid", "Triploid"], "c": 1, "e": "Gametes have one set of chromosomes: they are haploid."},
+        {"q": "Meiosis produces how many cells?", "o": ["2", "4", "8"], "c": 1, "e": "Two divisions produce four haploid cells."},
+        {"q": "The cells made by meiosis are genetically identical.", "tf": true, "c": 1, "e": "False. Crossing over and independent assortment make each one different."},
+        {"q": "Crossing over happens during…", "o": ["Prophase I", "Anaphase II", "Interphase"], "c": 0, "e": "Homologous chromosomes swap segments in prophase I."},
+        {"q": "A cat's body cells have 38 chromosomes. How many are in its sperm cells?", "o": ["38", "19", "76"], "c": 1, "e": "Gametes are haploid: 38 ÷ 2 = 19."}
+      ],
+      "notes": ["The sock model helps distinguish homologous chromosomes from sister chromatids.", "Keep the focus on cellular processes; questions about human reproduction should follow your school's policy.", "Nondisjunction (for example trisomy 21) is a good extension for strong students."],
+      "parent": "Your teen learned how meiosis makes sex cells with half the chromosomes, and why children resemble but differ from their parents. Ask them why siblings (who aren't twins) look different.",
+      "res": [["OpenStax Biology 2e (chapter: Meiosis and sexual reproduction)", "https://openstax.org/details/books/biology-2e"], ["Khan Academy: High school biology", "https://www.khanacademy.org/science/high-school-biology"]]
+    },
+    {
+      "n": 9, "t": "Mendelian Genetics", "dur": 55, "diff": "intermediate",
+      "obj": ["Use the terms gene, allele, dominant, recessive, genotype and phenotype", "Predict offspring using Punnett squares", "Describe exceptions such as incomplete dominance and codominance"],
+      "sum": "Students predict inheritance patterns with Punnett squares.",
+      "learn": [
+        "Gregor Mendel studied pea plants and found that traits are passed on by units we now call <b>genes</b>. Different versions of a gene are <b>alleles</b>.",
+        "Each individual has two alleles for each gene, one from each parent. A <b>dominant</b> allele (capital letter, T) shows its trait even with one copy. A <b>recessive</b> allele (lower case, t) shows only when there are two copies.",
+        "The <b>genotype</b> is the allele combination (TT, Tt or tt). The <b>phenotype</b> is the trait you can observe (tall or short). TT and tt are <b>homozygous</b>; Tt is <b>heterozygous</b>.",
+        "A <b>Punnett square</b> shows possible offspring. Crossing Tt × Tt gives TT : Tt : tt in a 1 : 2 : 1 ratio, so 3 tall : 1 short.",
+        "<b>Incomplete dominance</b>: the heterozygote is in between (red × white flowers → pink). <b>Codominance</b>: both alleles show (AB blood type).",
+        "Many human traits, like height and skin colour, are controlled by many genes and the environment, so they don't follow simple ratios."
+      ],
+      "ex": [
+        {"t": "Tt × Tt cross", "s": ["Each parent can pass T or t.", "Punnett square: TT, Tt, Tt, tt.", "Tall (TT or Tt): 3 of 4. Short (tt): 1 of 4."], "a": "Genotypes 1 TT : 2 Tt : 1 tt; phenotypes 3 tall : 1 short (75% tall)."},
+        {"t": "Test cross", "s": ["A purple-flowered plant (P_) could be PP or Pp.", "Cross it with a white plant (pp).", "If any offspring are white, the purple parent must be Pp."], "a": "A test cross reveals an unknown genotype."}
+      ],
+      "gp": {"i": "Use Punnett squares.", "q": ["Cross TT × tt. What fraction of offspring are tall?", "Cross Tt × tt. Give the phenotype ratio.", "In snapdragons (incomplete dominance), what colour are the offspring of red × white?", "A person with blood type AB and a person with type O have a child. What types are possible?"], "a": ["All of them (100% Tt, tall)", "1 tall : 1 short", "Pink", "A or B (genotypes IAi or IBi)"]},
+      "act": {"t": "Coin-toss babies", "m": "Two coins per pair (heads = dominant allele, tails = recessive allele), a trait sheet", "s": ["Both partners are heterozygous for each trait on the sheet (for example dimples, freckles).", "Toss coins to decide which allele each parent passes on for each trait.", "Record the baby's genotype and phenotype for each trait and draw the baby.", "Combine class results and compare with the 3 : 1 ratio predicted by Punnett squares."]},
+      "hw": {"q": ["Define genotype and phenotype, with an example of each.", "Cross Bb × Bb (B = brown eyes, b = blue). What is the chance of a blue-eyed child?", "Two tall plants produce a short plant. What are the parents' genotypes?", "Explain the difference between incomplete dominance and codominance.", "Why don't real families always show exact 3 : 1 ratios?"], "a": ["Genotype: allele combination (Bb); phenotype: observed trait (brown eyes)", "1/4 (25%)", "Both Tt", "Incomplete dominance blends the traits (pink); codominance shows both fully (AB blood)", "Each child is an independent chance event, families are small, and many traits involve several genes"]},
+      "quiz": [
+        {"q": "Which genotype is heterozygous?", "o": ["TT", "Tt", "tt"], "c": 1, "e": "Heterozygous means two different alleles: Tt."},
+        {"q": "In a Tt × Tt cross, what fraction of offspring show the recessive trait?", "o": ["1/4", "1/2", "3/4"], "c": 0, "e": "Only tt (1 of 4 boxes) shows the recessive trait."},
+        {"q": "A recessive trait appears only when two recessive alleles are present.", "tf": true, "c": 0, "e": "True. One dominant allele hides the recessive one."},
+        {"q": "Red and white flowers produce pink offspring. This is…", "o": ["Codominance", "Incomplete dominance", "Mutation"], "c": 1, "e": "A blended, in-between phenotype is incomplete dominance."},
+        {"q": "The physical trait you can observe is called the…", "o": ["Genotype", "Phenotype", "Allele"], "c": 1, "e": "The phenotype is the observable trait."}
+      ],
+      "notes": ["Use real examples carefully; many “simple” human traits (like eye colour) are actually polygenic.", "Avoid tasks that require students to reveal family genetics; they can be sensitive (adoption, donor conception).", "Probability is per child: a 1/4 chance doesn't mean exactly one in four children."],
+      "parent": "Your teen learned how traits are inherited using Punnett squares. Try the coin-toss activity together to see how chance decides which genes are passed on.",
+      "res": [["OpenStax Biology 2e (chapter: Mendel's experiments and heredity)", "https://openstax.org/details/books/biology-2e"], ["Khan Academy: High school biology", "https://www.khanacademy.org/science/high-school-biology"]]
+    },
+    {
+      "n": 10, "t": "DNA Structure and Protein Synthesis", "dur": 60, "diff": "advanced",
+      "obj": ["Describe the double-helix structure of DNA and base pairing", "Explain how DNA replicates", "Describe transcription and translation, and how mutations can affect proteins"],
+      "sum": "Students learn how DNA stores information and how cells use it to build proteins.",
+      "learn": [
+        "<b>DNA</b> is a double helix made of nucleotides. Each nucleotide has a sugar, a phosphate and a base: <b>A</b> (adenine), <b>T</b> (thymine), <b>C</b> (cytosine) or <b>G</b> (guanine).",
+        "Bases pair up across the two strands: <b>A with T</b> and <b>C with G</b>. So if one strand reads ATGC, the other reads TACG.",
+        "<b>Replication</b>: the strands unzip and each serves as a template for a new strand. Each new DNA molecule has one old and one new strand (semi-conservative).",
+        "<b>Transcription</b> (in the nucleus): a gene is copied into <b>messenger RNA</b> (mRNA). RNA uses <b>U</b> (uracil) instead of T.",
+        "<b>Translation</b> (at ribosomes): the mRNA is read three bases at a time (a <b>codon</b>). Transfer RNA brings the matching amino acid for each codon, and the amino acids are joined into a protein. AUG is the start codon.",
+        "A <b>mutation</b> is a change in the DNA sequence. A substitution may change one amino acid (or none); an insertion or deletion shifts the reading frame and usually changes the whole protein after it."
+      ],
+      "ex": [
+        {"t": "Complementary strand", "s": ["One DNA strand: A T T G C A.", "Pair A–T and C–G."], "a": "The complementary strand is T A A C G T."},
+        {"t": "From DNA to protein", "s": ["DNA template: T A C G G A.", "mRNA: A U G C C U.", "Codons: AUG (methionine, start), CCU (proline)."], "a": "The protein begins Met–Pro."}
+      ],
+      "gp": {"i": "Answer each question.", "q": ["Write the complementary DNA strand for G C A T T A.", "Transcribe the DNA template T A C C A T into mRNA.", "How many bases make one codon?", "What is the difference between a substitution and a deletion mutation?"], "a": ["C G T A A T", "A U G G U A", "3", "A substitution swaps one base; a deletion removes one, shifting every codon after it"]},
+      "act": {"t": "Protein builder relay", "m": "Cards with DNA sequences, a codon table (genetic code chart), paper beads labelled with amino acids", "s": ["Team member 1 transcribes a DNA card into mRNA.", "Team member 2 splits the mRNA into codons and reads the codon table.", "Team member 3 threads the matching amino acid beads in order.", "Then introduce a mutation card (substitution or deletion) and rebuild. Compare the two proteins."]},
+      "hw": {"q": ["Draw a short section of DNA and label sugar, phosphate and bases.", "Why is DNA replication called semi-conservative?", "Where do transcription and translation each take place in a eukaryotic cell?", "The mRNA codon UGG codes for tryptophan. What was the DNA template sequence?", "Explain why a deletion is often more harmful than a substitution."], "a": ["Two strands with sugar-phosphate backbones and paired bases A–T, C–G", "Each new molecule keeps one original strand and gains one new strand", "Transcription: nucleus; translation: ribosomes in the cytoplasm", "ACC", "A deletion shifts the reading frame, changing every following codon; a substitution changes at most one amino acid"]},
+      "quiz": [
+        {"q": "In DNA, adenine pairs with…", "o": ["Cytosine", "Thymine", "Uracil"], "c": 1, "e": "A pairs with T; C pairs with G."},
+        {"q": "Which base is found in RNA but not DNA?", "o": ["Uracil", "Thymine", "Guanine"], "c": 0, "e": "RNA uses uracil (U) instead of thymine (T)."},
+        {"q": "Translation takes place at the ribosomes.", "tf": true, "c": 0, "e": "True. Ribosomes read mRNA and join amino acids into proteins."},
+        {"q": "A codon is made of how many bases?", "o": ["2", "3", "4"], "c": 1, "e": "Each codon is three bases long."},
+        {"q": "What is the mRNA made from the DNA template A C G?", "o": ["U G C", "T G C", "A C G"], "c": 0, "e": "A pairs with U in RNA, C with G, and G with C: UGC."}
+      ],
+      "notes": ["Distinguish the template strand from the coding strand if students are ready; otherwise keep to “template”.", "Provide a codon table for all activities and assessments.", "This lesson ties together the course: nucleic acids (Lesson 2), ribosomes (Lesson 3), replication (Lesson 7) and genes (Lesson 9)."],
+      "parent": "Your teen learned how DNA carries genetic instructions and how cells read them to make proteins. Ask them to explain how a small change in DNA (a mutation) can change a protein.",
+      "res": [["OpenStax Biology 2e (chapters: DNA structure and function; Genes and proteins)", "https://openstax.org/details/books/biology-2e"], ["Khan Academy: High school biology", "https://www.khanacademy.org/science/high-school-biology"], ["CK-12: free science practice", "https://www.ck12.org/student/"]]
+    }
+  ]
+}

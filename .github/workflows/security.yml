@@ -51,6 +51,11 @@ jobs:
         run: cd tests/ui && AXE_PATH=/tmp/axe/node_modules/axe-core/axe.min.js QA_OUT=/tmp/ python test_studio.py
       - name: Live PDF teaching and blackboard (tutor, students, parent in one meeting)
         run: cd tests/ui && AXE_PATH=/tmp/axe/node_modules/axe-core/axe.min.js QA_OUT=/tmp/ python test_live_pdf.py
+      - name: Course library (curriculum checks, then browser tests)
+        run: |
+          python curriculum/build.py
+          git diff --exit-code -- curriculum/build/seed-*.json curriculum/build/SHA256SUMS supabase/migrations/0020_course_library_*.sql
+          cd tests/ui && AXE_PATH=/tmp/axe/node_modules/axe-core/axe.min.js QA_OUT=/tmp/ python test_course_library.py
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: ui-screenshots, path: /tmp/*.png, if-no-files-found: ignore }

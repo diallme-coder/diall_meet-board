@@ -1,0 +1,309 @@
+{
+  "id": "college-statistics",
+  "title": "Introductory College Statistics",
+  "level": "college",
+  "grade": "college",
+  "subject": "Statistics",
+  "difficulty": "intermediate",
+  "language": "en",
+  "description": "A ten-lesson introduction to statistics: data and sampling, graphs, measures of center and spread, probability, the normal distribution, sampling distributions and the Central Limit Theorem, confidence intervals, hypothesis tests, and correlation and regression.",
+  "resources": [
+    ["OpenStax Introductory Statistics 2e (free open textbook)", "https://openstax.org/details/books/introductory-statistics-2e"],
+    ["OpenIntro Statistics (free open textbook)", "https://www.openintro.org/book/os/"],
+    ["OER Commons: open educational resources", "https://www.oercommons.org/"]
+  ],
+  "lessons": [
+    {
+      "n": 1, "t": "Data, Variables and Sampling", "dur": 60, "diff": "beginner",
+      "obj": ["Distinguish populations from samples and parameters from statistics", "Classify variables as categorical or quantitative", "Describe sampling methods and identify sources of bias", "Distinguish observational studies from experiments"],
+      "sum": "Students learn where data come from and why the way we collect it matters.",
+      "learn": [
+        "A <b>population</b> is the whole group we want to know about. A <b>sample</b> is the part we actually measure. A number that describes a population is a <b>parameter</b>; a number calculated from a sample is a <b>statistic</b>.",
+        "<b>Categorical</b> variables place individuals in groups (major, blood type). <b>Quantitative</b> variables are numbers we can average (height, income). Quantitative variables can be discrete (counts) or continuous (measurements).",
+        "<b>Simple random sampling</b> gives every possible sample of size n the same chance. Other methods: <b>stratified</b> (random samples within groups), <b>cluster</b> (randomly choose whole groups), and <b>systematic</b> (every k-th individual).",
+        "<b>Bias</b> is a systematic error. Common types: <b>convenience</b> sampling, <b>voluntary response</b> (only people with strong opinions reply), <b>undercoverage</b> (some groups left out), <b>nonresponse</b>, and <b>response bias</b> from leading questions.",
+        "In an <b>observational study</b> we measure without intervening; it can show association but not causation. In an <b>experiment</b> we randomly assign treatments; with a control group and randomisation, it can support cause and effect.",
+        "Confounding variables are related to both the explanatory and response variables and can make an association misleading."
+      ],
+      "ex": [
+        {"t": "Campus survey", "s": ["A student asks 50 people in the gym how many hours a week they exercise and concludes the average student exercises 8 hours.", "Population: all students. Sample: 50 gym-goers.", "The sample isn't random: gym users exercise more than typical students."], "a": "Convenience sampling biases the estimate upward. A random sample from the student list would be better."},
+        {"t": "Coffee and grades", "s": ["An observational study finds that students who drink more coffee have lower GPAs.", "A possible confounder: hours of paid work (more work → more coffee and less study time)."], "a": "We can't conclude coffee causes lower grades. Only a randomised experiment could test causation."}
+      ],
+      "gp": {"i": "Classify or identify.", "q": ["Is “number of siblings” categorical or quantitative? Discrete or continuous?", "A pollster randomly samples 100 voters from each of 5 regions. What kind of sampling is this?", "A website asks visitors to vote in a poll. What bias is likely?", "Researchers randomly assign 200 volunteers to a new drug or placebo. Observational study or experiment?"], "a": ["Quantitative, discrete", "Stratified random sampling", "Voluntary response bias", "Experiment (randomised, with a placebo control)"]},
+      "act": {"t": "Sampling the class", "m": "A numbered list of 100 fictional students with their weekly study hours, random number generator", "s": ["Each pair picks a convenience sample of the first 10 students on the list and finds the mean.", "Then each pair takes a simple random sample of 10 using random numbers and finds the mean.", "Plot all pairs' means for both methods on the board.", "Compare with the true population mean; discuss which method is biased and which varies more."]},
+      "hw": {"q": ["Define parameter and statistic, with an example of each.", "Give one categorical and one quantitative variable you could collect about cars.", "Explain why a phone survey during working hours could be biased.", "Describe how you would choose a stratified sample of 60 students from first-, second- and third-year classes.", "Why does random assignment allow causal conclusions?"], "a": ["Parameter: true mean height of all students; statistic: mean height of 40 sampled students", "Categorical: colour or brand; quantitative: engine size or mileage", "People who work during the day are under-represented (undercoverage/nonresponse)", "Randomly select 20 students from each year group (or proportional to year sizes)", "It balances confounding variables between groups on average, so differences in outcome can be attributed to the treatment"]},
+      "quiz": [
+        {"q": "The average income of all adults in a country is a…", "o": ["Statistic", "Parameter", "Sample"], "c": 1, "e": "A number describing the whole population is a parameter."},
+        {"q": "Which variable is categorical?", "o": ["Weight in kg", "Favourite music genre", "Number of courses taken"], "c": 1, "e": "Music genre places people into groups; the others are numbers."},
+        {"q": "Online polls where anyone can vote often suffer from voluntary response bias.", "tf": true, "c": 0, "e": "True. People with strong opinions are more likely to respond."},
+        {"q": "Which design can show cause and effect?", "o": ["An observational study", "A randomised experiment", "A convenience sample"], "c": 1, "e": "Random assignment of treatments supports causal conclusions."},
+        {"q": "Randomly selecting 10 entire classrooms and surveying every student in them is…", "o": ["Stratified sampling", "Cluster sampling", "Systematic sampling"], "c": 1, "e": "Selecting whole groups at random is cluster sampling."}
+      ],
+      "notes": ["Students often confuse stratified and cluster sampling: strata are sampled within; clusters are sampled whole.", "Ask students to bring a news headline that implies causation from observational data.", "Larger samples reduce variability but do not fix bias."],
+      "res": [["OpenStax Introductory Statistics 2e (chapter: Sampling and data)", "https://openstax.org/details/books/introductory-statistics-2e"], ["OpenIntro Statistics", "https://www.openintro.org/book/os/"]]
+    },
+    {
+      "n": 2, "t": "Displaying Data with Graphs", "dur": 55, "diff": "beginner",
+      "obj": ["Choose an appropriate graph for categorical or quantitative data", "Build and read histograms, dot plots and stem-and-leaf plots", "Describe a distribution by shape, center, spread and outliers"],
+      "sum": "Students choose graphs that fit their data and describe distributions.",
+      "learn": [
+        "For <b>categorical</b> data, use <b>bar charts</b> (counts or percentages per category) or <b>pie charts</b> (parts of a whole). Bar charts are usually easier to compare.",
+        "For <b>quantitative</b> data, use <b>dot plots</b> (small data sets), <b>stem-and-leaf plots</b> (keep the actual values), <b>histograms</b> (counts in equal-width bins) and <b>box plots</b> (five-number summary, Lesson 4).",
+        "Describe a distribution with <b>SOCS</b>: <b>Shape</b> (symmetric, skewed right with a long right tail, skewed left, unimodal or bimodal), <b>Outliers</b> (values far from the rest), <b>Center</b> (a typical value) and <b>Spread</b> (how variable).",
+        "Good graphs have a title, labelled axes with units, equal bin widths and a scale that starts at zero for bar heights.",
+        "Misleading graphs often truncate the vertical axis, use 3-D effects or pictograms that change area, or have unequal intervals."
+      ],
+      "ex": [
+        {"t": "Choosing a graph", "s": ["Data: the transport mode of 200 commuters (car, bus, bike, walk).", "This is categorical with four groups."], "a": "A bar chart (or pie chart) of counts or percentages."},
+        {"t": "Describing a histogram", "s": ["A histogram of household incomes shows most households between $30k and $70k, with a long tail up to $400k.", "Shape: unimodal, skewed right.", "There may be high outliers."], "a": "Skewed right with high outliers; the median describes the center better than the mean (Lesson 3)."}
+      ],
+      "gp": {"i": "Answer each question.", "q": ["Which graph would you use for the ages of 30 people in a club?", "What shape would you expect for exam scores where most students did well and a few did very badly?", "A bar chart's vertical axis starts at 95 instead of 0. Why is this misleading?", "Make a stem-and-leaf plot for 12, 15, 21, 23, 23, 28, 34."], "a": ["Dot plot, stem-and-leaf plot or histogram", "Skewed left", "Small differences look huge because bar heights are no longer proportional", "1 | 2 5; 2 | 1 3 3 8; 3 | 4 (key: 1 | 2 = 12)"]},
+      "act": {"t": "Class data graphs", "m": "Spreadsheet software or graph paper; class data on sleep hours and favourite study location", "s": ["Collect two variables from the class: hours slept last night (quantitative) and favourite study place (categorical).", "Make an appropriate graph for each.", "Write a SOCS description of the sleep distribution.", "Swap graphs with another group and critique them using the good-graph checklist."]},
+      "hw": {"q": ["Explain why a pie chart is not suitable for the heights of students.", "Describe the shape of a distribution with a long tail on the left.", "Draw a dot plot for 2, 3, 3, 4, 4, 4, 5, 9 and identify any outlier.", "Find a misleading graph online or in the news and explain what's wrong.", "Why must histogram bins be equal widths?"], "a": ["Height is quantitative and doesn't divide a whole into categories", "Skewed left", "9 is an outlier; most values are between 2 and 5", "Answers vary; for example a truncated axis or distorted pictogram", "So bar heights (or areas) can be compared fairly"]},
+      "quiz": [
+        {"q": "Which graph is best for categorical data?", "o": ["Histogram", "Bar chart", "Stem-and-leaf plot"], "c": 1, "e": "Bar charts display counts for categories."},
+        {"q": "A distribution with a long tail to the right is…", "o": ["Skewed left", "Skewed right", "Symmetric"], "c": 1, "e": "The skew is named after the direction of the long tail."},
+        {"q": "A stem-and-leaf plot keeps the original data values.", "tf": true, "c": 0, "e": "True. Each leaf shows the last digit of an actual value."},
+        {"q": "Which is a common way graphs mislead?", "o": ["Labelling axes", "Starting the vertical axis far above zero", "Using equal bin widths"], "c": 1, "e": "A truncated axis exaggerates differences."},
+        {"q": "What does the S in SOCS stand for (first letter)?", "o": ["Shape", "Sample", "Statistic"], "c": 0, "e": "Shape, Outliers, Center, Spread."}
+      ],
+      "notes": ["Encourage software (spreadsheets, free tools) once students understand how graphs are built by hand.", "Histograms vs bar charts: histograms have no gaps between bars because the variable is continuous.", "Always describe distributions in context (“household income is skewed right”)."],
+      "res": [["OpenStax Introductory Statistics 2e (chapter: Descriptive statistics)", "https://openstax.org/details/books/introductory-statistics-2e"], ["OpenIntro Statistics", "https://www.openintro.org/book/os/"]]
+    },
+    {
+      "n": 3, "t": "Measures of Center", "dur": 50, "diff": "beginner",
+      "obj": ["Calculate the mean, median and mode", "Explain how outliers and skewness affect the mean and median", "Choose an appropriate measure of center"],
+      "sum": "Students calculate and compare the mean, median and mode.",
+      "learn": [
+        "The <b>mean</b> is the sum of the values divided by the number of values.",
+        "$\\bar{x}=\\frac{\\sum x}{n}",
+        "The <b>median</b> is the middle value when the data are ordered. With an even number of values, it is the mean of the two middle values.",
+        "The <b>mode</b> is the most frequent value; it is the only measure of center for categorical data.",
+        "The mean is pulled toward outliers and long tails; the median is <b>resistant</b>. In a right-skewed distribution, mean &gt; median; in a left-skewed one, mean &lt; median; in a symmetric one they are about equal.",
+        "Use the median for skewed data or data with outliers (incomes, house prices); use the mean for roughly symmetric data."
+      ],
+      "ex": [
+        {"t": "Seven quiz scores", "s": ["Data: 3, 7, 7, 2, 9, 10, 4. Ordered: 2, 3, 4, 7, 7, 9, 10.", "Mean: 42 ÷ 7 = 6.", "Median: the 4th value, 7. Mode: 7."], "a": "Mean 6, median 7, mode 7."},
+        {"t": "An outlier", "s": ["Weekly hours worked: 5, 6, 6, 7, 8, 30.", "Mean: 62 ÷ 6 ≈ 10.33.", "Median: (6 + 7) ÷ 2 = 6.5."], "a": "The outlier 30 pulls the mean up to 10.33; the median 6.5 better describes a typical student."}
+      ],
+      "gp": {"i": "Calculate and interpret.", "q": ["Find the mean and median of 12, 15, 11, 18, 14.", "Add the value 60 to the data in question 1. How do the mean and median change?", "Which measure would you report for typical house prices in a city?", "What is the mode of: red, blue, red, green, red, blue?"], "a": ["Mean 14, median 14", "Mean becomes 130 ÷ 6 ≈ 21.67; median becomes (14 + 15) ÷ 2 = 14.5", "Median (prices are usually skewed right)", "Red"]},
+      "act": {"t": "Salary negotiation", "m": "A table of 10 fictional salaries at a small company, including the owner's very high salary", "s": ["Half the groups act as management, half as staff.", "Each side chooses the measure of center that supports its argument about “typical pay”.", "Present your figure and justify it.", "Discuss which measure is the most honest summary and why."]},
+      "hw": {"q": ["Find the mean, median and mode of 4, 8, 6, 5, 7.", "A distribution's mean is 52 and median 45. What shape is it probably?", "The mean of 5 numbers is 20. Four of them are 18, 22, 25 and 15. Find the fifth.", "Explain what “resistant” means for the median.", "Give a real situation where the mode is the most useful measure."], "a": ["Mean 6, median 6, no mode (every value appears once)", "Skewed right", "20 (total 100 − 80)", "Extreme values have little effect on it", "For example the most common shoe size a shop should stock"]},
+      "quiz": [
+        {"q": "What is the median of 3, 9, 1, 7, 5?", "o": ["5", "7", "25"], "c": 0, "e": "Ordered: 1, 3, 5, 7, 9. The middle value is 5."},
+        {"q": "What is the mean of 10, 20, 30, 40?", "o": ["20", "25", "30"], "c": 1, "e": "Sum 100 ÷ 4 = 25."},
+        {"q": "The median is more affected by outliers than the mean.", "tf": true, "c": 1, "e": "False. The median is resistant; the mean is pulled toward outliers."},
+        {"q": "In a right-skewed distribution, usually…", "o": ["The mean is greater than the median", "The mean is less than the median", "The mean equals the median"], "c": 0, "e": "The long right tail pulls the mean above the median."},
+        {"q": "Which measure of center can be used for categorical data?", "o": ["Mean", "Median", "Mode"], "c": 2, "e": "Only the mode makes sense for categories."}
+      ],
+      "notes": ["Have students compute by hand first, then check with a calculator or spreadsheet.", "The “skew pulls the mean” rule is a tendency, not a law; mention exceptions for discrete data.", "Weighted means (like GPA) are a good extension."],
+      "res": [["OpenStax Introductory Statistics 2e (chapter: Descriptive statistics)", "https://openstax.org/details/books/introductory-statistics-2e"], ["OpenIntro Statistics", "https://www.openintro.org/book/os/"]]
+    },
+    {
+      "n": 4, "t": "Measures of Spread", "dur": 55, "diff": "intermediate",
+      "obj": ["Calculate the range, quartiles and interquartile range", "Calculate and interpret the standard deviation", "Draw box plots and identify outliers with the 1.5 × IQR rule"],
+      "sum": "Students measure how spread out data are.",
+      "learn": [
+        "The <b>range</b> is maximum − minimum. It is easy but sensitive to outliers.",
+        "<b>Quartiles</b> split ordered data into four parts: Q1 (25th percentile), the median (Q2) and Q3 (75th percentile). The <b>interquartile range</b> IQR = Q3 − Q1 is the spread of the middle 50% and is resistant.",
+        "The <b>five-number summary</b> (min, Q1, median, Q3, max) makes a <b>box plot</b>. Values below Q1 − 1.5 × IQR or above Q3 + 1.5 × IQR are flagged as outliers.",
+        "The <b>standard deviation</b> measures the typical distance of values from the mean. For a sample:",
+        "$s=\\sqrt{\\frac{\\sum(x-\\bar{x})^2}{n-1}}",
+        "The square of the standard deviation is the <b>variance</b>. We divide by n − 1 for samples so the estimate isn't too small on average. A standard deviation of 0 means all values are equal."
+      ],
+      "ex": [
+        {"t": "Standard deviation by hand", "s": ["Data: 4, 8, 6, 5, 7. Mean = 6.", "Deviations: −2, 2, 0, −1, 1. Squares: 4, 4, 0, 1, 1. Sum = 10.", "Variance = 10 ÷ (5 − 1) = 2.5. s = √2.5 ≈ 1.58."], "a": "s ≈ 1.58: values are typically about 1.6 away from the mean."},
+        {"t": "Outlier check", "s": ["Q1 = 20, Q3 = 30, so IQR = 10.", "Fences: 20 − 15 = 5 and 30 + 15 = 45.", "Is 48 an outlier?"], "a": "Yes: 48 is above the upper fence of 45."}
+      ],
+      "gp": {"i": "Calculate.", "q": ["Find the range of 12, 15, 11, 18, 14.", "Find the sample standard deviation of 10, 12, 14, 16, 18.", "Q1 = 40 and Q3 = 56. Find the IQR and the outlier fences.", "Two classes both have a mean of 70. Class A has s = 4 and class B has s = 15. Describe the difference."], "a": ["7", "Mean 14; squared deviations 16, 4, 0, 4, 16 sum to 40; variance 10; s ≈ 3.16", "IQR 16; fences 16 and 80", "Class B's scores are much more spread out; class A's are clustered near 70"]},
+      "act": {"t": "Reaction time box plots", "m": "A ruler-drop reaction test (or an online reaction-time game), spreadsheet", "s": ["Each student measures their reaction time 5 times and records the median.", "Pool the class data and compute the five-number summary.", "Draw a box plot and check for outliers.", "Compute the standard deviation with a spreadsheet and compare it with the IQR."]},
+      "hw": {"q": ["Find the five-number summary of 2, 4, 4, 5, 6, 7, 8, 9, 12.", "Using your answer, is 12 an outlier?", "Find the sample standard deviation of 2, 4, 4, 4, 5, 5, 7, 9 (you may use a calculator).", "Why is the IQR preferred over the standard deviation for skewed data?", "Can the standard deviation be negative? Explain."], "a": ["Min 2, Q1 4, median 6, Q3 8.5, max 12 (using the median-of-halves method)", "IQR 4.5; upper fence 8.5 + 6.75 = 15.25, so 12 is not an outlier", "s ≈ 2.14", "The IQR is resistant to extreme values; the standard deviation is pulled by them", "No: it is a square root of an average of squared distances, so it is always 0 or more"]},
+      "quiz": [
+        {"q": "The IQR measures the spread of…", "o": ["All the data", "The middle 50% of the data", "The top 25%"], "c": 1, "e": "IQR = Q3 − Q1, the range of the middle half."},
+        {"q": "Which measure of spread is resistant to outliers?", "o": ["Range", "Standard deviation", "IQR"], "c": 2, "e": "Quartiles aren't affected much by extreme values."},
+        {"q": "If every value in a data set is the same, the standard deviation is 0.", "tf": true, "c": 0, "e": "True. There is no distance from the mean."},
+        {"q": "Q1 = 10 and Q3 = 18. What is the upper outlier fence?", "o": ["26", "30", "18"], "c": 1, "e": "IQR = 8; 18 + 1.5 × 8 = 30."},
+        {"q": "The variance of a data set is 9. What is the standard deviation?", "o": ["3", "81", "4.5"], "c": 0, "e": "Standard deviation = √variance = 3."}
+      ],
+      "notes": ["Different textbooks and software compute quartiles slightly differently; tell students which method you use.", "Stress interpretation in context, not just calculation.", "Population SD divides by N; sample SD by n − 1. Calculators show both (σx and sx)."],
+      "res": [["OpenStax Introductory Statistics 2e (chapter: Descriptive statistics)", "https://openstax.org/details/books/introductory-statistics-2e"], ["OpenIntro Statistics", "https://www.openintro.org/book/os/"]]
+    },
+    {
+      "n": 5, "t": "Probability Basics", "dur": 60, "diff": "intermediate",
+      "obj": ["Use sample spaces to find probabilities", "Apply the complement, addition and multiplication rules", "Distinguish independent events and compute conditional probabilities"],
+      "sum": "Students learn the rules of probability and conditional probability.",
+      "learn": [
+        "<b>Probability</b> measures how likely an event is, from 0 (impossible) to 1 (certain). With equally likely outcomes:",
+        "$P(A)=\\frac{\\text{outcomes in A}}{\\text{total outcomes}}",
+        "<b>Complement:</b> P(not A) = 1 − P(A).",
+        "<b>Addition rule:</b> P(A or B) = P(A) + P(B) − P(A and B). If A and B can't happen together (mutually exclusive), P(A and B) = 0.",
+        "<b>Conditional probability:</b> P(A | B) = P(A and B) / P(B), the probability of A given that B happened.",
+        "<b>Independent</b> events don't affect each other: P(A | B) = P(A), and then P(A and B) = P(A) × P(B). Coin flips are independent; drawing cards without replacement is not."
+      ],
+      "ex": [
+        {"t": "Hearts or kings", "s": ["One card is drawn from a standard 52-card deck.", "P(heart) = 13/52, P(king) = 4/52, P(king of hearts) = 1/52.", "P(heart or king) = 13/52 + 4/52 − 1/52 = 16/52."], "a": "16/52 = 4/13 ≈ 0.308."},
+        {"t": "Two-way table", "s": ["Of 200 students, 120 own a car; 80 work part-time; 50 do both.", "P(works | owns car) = 50/120.", "P(works) = 80/200 = 0.40."], "a": "P(works | car) ≈ 0.417 ≠ 0.40, so working and owning a car are not independent (though the association is weak)."}
+      ],
+      "gp": {"i": "Find each probability.", "q": ["A fair die is rolled. P(number greater than 4)?", "P(not rolling a 6)?", "Two fair coins are flipped. P(two heads)?", "A bag has 5 red and 3 blue marbles. Two are drawn without replacement. P(both red)?"], "a": ["2/6 = 1/3", "5/6", "1/4", "(5/8)(4/7) = 20/56 = 5/14 ≈ 0.357"]},
+      "act": {"t": "Simulation vs theory", "m": "Coins, dice, or a random number generator in a spreadsheet", "s": ["Predict the probability that two dice sum to 7.", "Each group rolls two dice 50 times and records how often the sum is 7.", "Combine class results to get hundreds of trials.", "Compare the combined relative frequency with the theoretical value 6/36 ≈ 0.167 (law of large numbers)."]},
+      "hw": {"q": ["A spinner has 4 equal sections: red, blue, green, yellow. P(not red)?", "P(A) = 0.5, P(B) = 0.4, P(A and B) = 0.2. Find P(A or B).", "Are A and B in question 2 independent? Explain.", "A test is taken by 1,000 people. 100 have a condition; 90 of them test positive. 45 of the 900 without the condition also test positive. Find P(condition | positive).", "Explain the difference between mutually exclusive and independent events."], "a": ["3/4", "0.7", "Yes: P(A) × P(B) = 0.2 = P(A and B)", "90 / (90 + 45) = 90/135 ≈ 0.667", "Mutually exclusive events can't happen together; independent events don't affect each other's probability (events with nonzero probability can't be both)"]},
+      "quiz": [
+        {"q": "A fair coin is flipped 3 times. What is P(three heads)?", "o": ["1/3", "1/8", "1/6"], "c": 1, "e": "Independent flips: (1/2)³ = 1/8."},
+        {"q": "If P(A) = 0.3, what is P(not A)?", "o": ["0.3", "0.7", "1.3"], "c": 1, "e": "Complement rule: 1 − 0.3 = 0.7."},
+        {"q": "Drawing two cards without replacement gives independent events.", "tf": true, "c": 1, "e": "False. The first card changes what's left, so the draws are dependent."},
+        {"q": "P(A) = 0.6, P(B) = 0.5 and A and B are independent. Find P(A and B).", "o": ["0.3", "1.1", "0.1"], "c": 0, "e": "For independent events, multiply: 0.6 × 0.5 = 0.3."},
+        {"q": "P(A and B) = 0.12 and P(B) = 0.4. Find P(A | B).", "o": ["0.048", "0.3", "0.52"], "c": 1, "e": "P(A | B) = 0.12 ÷ 0.4 = 0.3."}
+      ],
+      "notes": ["Two-way tables make conditional probability concrete; use them before formulas.", "The medical-testing homework problem previews Bayes' theorem; many students are surprised by the answer.", "Watch for the gambler's fallacy: past independent results don't change future probabilities."],
+      "res": [["OpenStax Introductory Statistics 2e (chapter: Probability topics)", "https://openstax.org/details/books/introductory-statistics-2e"], ["OpenIntro Statistics", "https://www.openintro.org/book/os/"]]
+    },
+    {
+      "n": 6, "t": "The Normal Distribution", "dur": 60, "diff": "intermediate",
+      "obj": ["Describe the properties of normal distributions", "Use the 68–95–99.7 rule", "Calculate and interpret z-scores and find normal probabilities"],
+      "sum": "Students use the normal model, z-scores and the empirical rule.",
+      "learn": [
+        "A <b>normal distribution</b> is symmetric, bell-shaped and described by its mean μ and standard deviation σ. Many measurements (heights, test scores, measurement errors) are roughly normal.",
+        "<b>Empirical rule:</b> about 68% of values lie within 1σ of the mean, 95% within 2σ, and 99.7% within 3σ.",
+        "A <b>z-score</b> tells how many standard deviations a value is from the mean:",
+        "$z=\\frac{x-\\mu}{\\sigma}",
+        "Positive z is above the mean; negative z is below. z-scores let us compare values from different distributions.",
+        "To find probabilities, convert to z and use a standard normal table or software: for example P(Z &lt; 1) ≈ 0.8413 and P(Z &gt; 2) ≈ 0.0228."
+      ],
+      "ex": [
+        {"t": "Comparing scores", "s": ["Ana scored 85 on a test with μ = 70, σ = 10: z = (85 − 70)/10 = 1.5.", "Ben scored 30 on a test with μ = 24, σ = 3: z = (30 − 24)/3 = 2.0."], "a": "Ben did relatively better (2 standard deviations above the mean vs 1.5)."},
+        {"t": "Tall people", "s": ["Adult male heights: μ = 175 cm, σ = 7.5 cm.", "z for 190 cm: (190 − 175)/7.5 = 2.", "P(Z > 2) ≈ 0.0228."], "a": "About 2.3% of men are taller than 190 cm."}
+      ],
+      "gp": {"i": "Use the empirical rule or z-scores.", "q": ["IQ scores: μ = 100, σ = 15. What percent of people score between 85 and 115?", "What IQ score has z = −2?", "What percent of IQ scores are above 130?", "Find the z-score of 62 when μ = 50 and σ = 8."], "a": ["About 68%", "70", "About 2.5% (half of the 5% outside ±2σ)", "1.5"]},
+      "act": {"t": "Is it normal?", "m": "A data set of 100 heights or birth weights, spreadsheet", "s": ["Make a histogram of the data and describe its shape.", "Compute the mean and standard deviation.", "Count what percent of values lie within 1, 2 and 3 standard deviations.", "Compare with 68–95–99.7 and decide whether a normal model is reasonable."]},
+      "hw": {"q": ["Battery life is normal with μ = 40 hours, σ = 4 hours. What percent last between 32 and 48 hours?", "Find the z-score for a battery lasting 46 hours.", "Using a table or software, find P(Z < 1.5).", "What battery life is the 84th percentile (approximately)?", "Why can't we use the empirical rule for strongly skewed data?"], "a": ["About 95%", "1.5", "≈ 0.9332", "About 44 hours (μ + 1σ)", "The rule describes normal (bell-shaped) distributions; skewed data don't follow those percentages"]},
+      "quiz": [
+        {"q": "In a normal distribution, about what percent of values lie within 2 standard deviations of the mean?", "o": ["68%", "95%", "99.7%"], "c": 1, "e": "Empirical rule: 68% within 1σ, 95% within 2σ, 99.7% within 3σ."},
+        {"q": "A value has z = 0. What does that mean?", "o": ["It equals the mean", "It is an outlier", "It is the minimum"], "c": 0, "e": "z = 0 means zero standard deviations from the mean."},
+        {"q": "Scores have μ = 60 and σ = 5. What is the z-score of 70?", "o": ["1", "2", "10"], "c": 1, "e": "(70 − 60) ÷ 5 = 2."},
+        {"q": "The normal distribution is symmetric about its mean.", "tf": true, "c": 0, "e": "True. The mean, median and mode are equal."},
+        {"q": "About what percent of a normal distribution lies above z = 1?", "o": ["16%", "34%", "50%"], "c": 0, "e": "68% lie between −1 and 1, so 32% lie outside, half above: 16%."}
+      ],
+      "notes": ["Sketch a normal curve and shade the area for every probability question.", "Decide which technology students will use (tables, calculator, spreadsheet NORM.DIST) and practise it.", "Normal models are approximations; check with a histogram."],
+      "res": [["OpenStax Introductory Statistics 2e (chapter: The normal distribution)", "https://openstax.org/details/books/introductory-statistics-2e"], ["OpenIntro Statistics", "https://www.openintro.org/book/os/"]]
+    },
+    {
+      "n": 7, "t": "Sampling Distributions and the Central Limit Theorem", "dur": 60, "diff": "advanced",
+      "obj": ["Explain what a sampling distribution is", "Calculate the standard error of a sample mean and a sample proportion", "State and apply the Central Limit Theorem"],
+      "sum": "Students learn how sample statistics vary from sample to sample.",
+      "learn": [
+        "If we took many random samples of the same size and calculated the mean of each, those means would form a <b>sampling distribution</b>.",
+        "The sampling distribution of the sample mean is centred at the population mean μ, and its spread, the <b>standard error</b>, gets smaller as n grows:",
+        "$SE(\\bar{x})=\\frac{\\sigma}{\\sqrt{n}}",
+        "<b>Central Limit Theorem (CLT):</b> for a large enough sample (often n ≥ 30), the sampling distribution of the mean is approximately normal, <b>whatever the shape of the population</b>.",
+        "For a sample proportion p̂, the center is p and the standard error is √(p(1 − p)/n). It is approximately normal when np ≥ 10 and n(1 − p) ≥ 10.",
+        "Quadrupling the sample size halves the standard error, because of the square root."
+      ],
+      "ex": [
+        {"t": "Sample means", "s": ["Population: μ = 100, σ = 15. Samples of n = 25.", "SE = 15/√25 = 3.", "P(x̄ > 106): z = (106 − 100)/3 = 2, so P ≈ 0.0228."], "a": "Only about 2.3% of samples of 25 would have a mean above 106."},
+        {"t": "Skewed population", "s": ["Waiting times are strongly skewed right with μ = 8 min, σ = 6 min.", "For n = 36, SE = 6/6 = 1 minute.", "By the CLT, x̄ is approximately normal."], "a": "Sample means of 36 waits are approximately normal with mean 8 and SE 1, even though single waits are skewed."}
+      ],
+      "gp": {"i": "Calculate.", "q": ["σ = 20, n = 100. Find the standard error of x̄.", "What happens to the SE if n increases from 100 to 400?", "p = 0.5, n = 100. Find the standard error of p̂.", "Why is the CLT useful when the population isn't normal?"], "a": ["2", "It halves (to 1)", "√(0.25/100) = 0.05", "It lets us use normal calculations for sample means when n is large enough"]},
+      "act": {"t": "Sampling simulation", "m": "Spreadsheet or a free online sampling-distribution simulator; a skewed population (for example incomes)", "s": ["Draw 200 samples of size 5 from the skewed population and plot the sample means.", "Repeat with samples of size 30.", "Compare the shapes and spreads of the two histograms.", "Check that the spread is close to σ/√n in each case."]},
+      "hw": {"q": ["Define sampling distribution in your own words.", "Exam scores: μ = 72, σ = 10. For samples of 100 students, find the SE.", "In question 2, what is P(x̄ > 74)?", "p = 0.3, n = 50. Is the normal approximation for p̂ reasonable? Check the conditions.", "Explain why a larger sample gives a more precise estimate."], "a": ["The distribution of a statistic over all possible random samples of the same size", "1", "z = 2, P ≈ 0.0228", "np = 15 ≥ 10 and n(1 − p) = 35 ≥ 10, so yes", "The standard error σ/√n decreases as n increases, so sample means cluster more closely around μ"]},
+      "quiz": [
+        {"q": "The standard error of the mean equals…", "o": ["σ × n", "σ / √n", "σ / n²"], "c": 1, "e": "SE(x̄) = σ/√n."},
+        {"q": "The CLT says the distribution of sample means is approximately normal when…", "o": ["The population is normal only", "The sample size is large enough", "The sample size is 1"], "c": 1, "e": "For large n, the sampling distribution of x̄ is approximately normal regardless of population shape."},
+        {"q": "Increasing the sample size reduces the standard error.", "tf": true, "c": 0, "e": "True. n is in the denominator under a square root."},
+        {"q": "σ = 12 and n = 36. What is the SE?", "o": ["2", "3", "0.33"], "c": 0, "e": "12/√36 = 12/6 = 2."},
+        {"q": "The mean of the sampling distribution of x̄ equals…", "o": ["The sample mean", "The population mean μ", "Zero"], "c": 1, "e": "x̄ is an unbiased estimator: its sampling distribution is centred at μ."}
+      ],
+      "notes": ["This is the most abstract lesson of the course; simulation is essential.", "Distinguish three distributions: the population, one sample, and the sampling distribution.", "n ≥ 30 is a guideline; strongly skewed populations may need more."],
+      "res": [["OpenStax Introductory Statistics 2e (chapter: The Central Limit Theorem)", "https://openstax.org/details/books/introductory-statistics-2e"], ["OpenIntro Statistics", "https://www.openintro.org/book/os/"]]
+    },
+    {
+      "n": 8, "t": "Confidence Intervals", "dur": 60, "diff": "advanced",
+      "obj": ["Construct confidence intervals for a mean and a proportion", "Interpret a confidence interval and its confidence level correctly", "Explain how sample size and confidence level affect the margin of error"],
+      "sum": "Students estimate parameters with confidence intervals.",
+      "learn": [
+        "A <b>confidence interval</b> gives a range of plausible values for a parameter: estimate ± margin of error.",
+        "For a mean with known σ (or a large sample): ",
+        "$\\bar{x}\\pm z^*\\frac{\\sigma}{\\sqrt{n}}",
+        "For 95% confidence, z* = 1.96 (90%: 1.645; 99%: 2.576). When σ is unknown, we use s and a t* value from the t-distribution with n − 1 degrees of freedom.",
+        "For a proportion: p̂ ± z* √(p̂(1 − p̂)/n).",
+        "<b>Interpretation:</b> “We are 95% confident the true mean is between … and ….” The 95% refers to the method: about 95% of intervals made this way capture the true parameter. It does not mean there's a 95% chance this particular interval is right after the fact, or that 95% of the data lie inside.",
+        "Higher confidence → wider interval. Larger n → narrower interval."
+      ],
+      "ex": [
+        {"t": "Mean commute time", "s": ["A sample of 100 commuters has x̄ = 72 minutes per week; σ = 10.", "SE = 10/√100 = 1. Margin = 1.96 × 1 = 1.96.", "Interval: 72 ± 1.96 = (70.04, 73.96)."], "a": "We're 95% confident the mean weekly commute is between about 70.0 and 74.0 minutes."},
+        {"t": "Poll proportion", "s": ["In a poll of 400 voters, 60% support a measure.", "SE = √(0.6 × 0.4 / 400) ≈ 0.0245. Margin = 1.96 × 0.0245 ≈ 0.048.", "Interval: 0.60 ± 0.048 = (0.552, 0.648)."], "a": "We're 95% confident between 55.2% and 64.8% of voters support it."}
+      ],
+      "gp": {"i": "Construct or interpret.", "q": ["x̄ = 52, σ = 8, n = 64. Build a 95% interval.", "Would a 99% interval be wider or narrower?", "A poll's margin of error is ±3%. How could they make it ±1.5%?", "Is this correct? “95% of students commute between 70 and 74 minutes.”"], "a": ["52 ± 1.96(1) = (50.04, 53.96)", "Wider", "Use a sample about four times larger", "No. The interval is about the mean, not individual students"]},
+      "act": {"t": "Capture the parameter", "m": "A bag of 1,000 beads with a known proportion of red (for example 40%), or a simulator", "s": ["Each student draws a random sample of 50 and builds a 90% confidence interval for the proportion of red.", "Draw everyone's intervals as horizontal lines on the board.", "Reveal the true proportion and count how many intervals capture it.", "Discuss why about 90% (not all) do."]},
+      "hw": {"q": ["A sample of 49 laptops has mean battery life 6.2 hours; σ = 0.7. Build a 95% interval.", "Interpret your interval in context.", "In a random sample of 200 students, 46 cycle to campus. Build a 95% interval for the proportion who cycle.", "Name two ways to reduce the margin of error.", "Why do we use t* instead of z* when σ is unknown?"], "a": ["6.2 ± 1.96 × 0.1 = (6.004, 6.396) hours", "We are 95% confident the mean battery life of all laptops of this model is between about 6.0 and 6.4 hours", "p̂ = 0.23; SE ≈ 0.0298; 0.23 ± 0.058 = (0.172, 0.288)", "Increase the sample size or lower the confidence level", "Using s adds uncertainty; the t-distribution has heavier tails to account for it"]},
+      "quiz": [
+        {"q": "Which z* is used for a 95% confidence interval?", "o": ["1.645", "1.96", "2.576"], "c": 1, "e": "95% confidence uses z* = 1.96."},
+        {"q": "Increasing the sample size makes the confidence interval…", "o": ["Wider", "Narrower", "Unchanged"], "c": 1, "e": "Larger n means a smaller standard error and a smaller margin of error."},
+        {"q": "A 95% confidence interval contains 95% of the individual data values.", "tf": true, "c": 1, "e": "False. It gives plausible values for the parameter (for example the mean), not the data."},
+        {"q": "x̄ = 20, SE = 2, z* = 1.96. What is the margin of error?", "o": ["1.96", "3.92", "2"], "c": 1, "e": "Margin = z* × SE = 1.96 × 2 = 3.92."},
+        {"q": "Which statement best interprets a 95% CI of (12, 18) for a mean?", "o": ["We are 95% confident the population mean is between 12 and 18", "95% of samples have means between 12 and 18", "The sample mean is between 12 and 18 with 95% chance"], "c": 0, "e": "The confidence is about the method capturing the population mean."}
+      ],
+      "notes": ["Interpretation errors are more common than calculation errors; grade interpretation explicitly.", "Introduce the t-distribution briefly; tables or software both work.", "Check conditions: random sample, independence (sample < 10% of population), and approximate normality or large n."],
+      "res": [["OpenStax Introductory Statistics 2e (chapter: Confidence intervals)", "https://openstax.org/details/books/introductory-statistics-2e"], ["OpenIntro Statistics", "https://www.openintro.org/book/os/"]]
+    },
+    {
+      "n": 9, "t": "Hypothesis Testing", "dur": 65, "diff": "advanced",
+      "obj": ["Write null and alternative hypotheses", "Calculate a test statistic and p-value for a mean or proportion", "Make and interpret a decision using a significance level", "Describe Type I and Type II errors"],
+      "sum": "Students learn to test claims about populations with data.",
+      "learn": [
+        "A <b>hypothesis test</b> asks whether data give convincing evidence against a claim.",
+        "The <b>null hypothesis</b> H₀ is the “no effect / no change” claim (for example μ = 100). The <b>alternative</b> Hₐ is what we suspect (μ ≠ 100, μ &gt; 100 or μ &lt; 100).",
+        "The <b>test statistic</b> measures how far the sample result is from H₀ in standard errors:",
+        "$z=\\frac{\\bar{x}-\\mu_0}{\\sigma/\\sqrt{n}}",
+        "The <b>p-value</b> is the probability, assuming H₀ is true, of getting a result at least as extreme as ours. A small p-value means our data would be surprising if H₀ were true.",
+        "Compare with the <b>significance level</b> α (often 0.05). If p ≤ α, <b>reject H₀</b>; otherwise <b>fail to reject H₀</b> (we never “accept” it).",
+        "<b>Type I error:</b> rejecting a true H₀ (probability α). <b>Type II error:</b> failing to reject a false H₀. Statistical significance isn't the same as practical importance."
+      ],
+      "ex": [
+        {"t": "A new teaching method", "s": ["Usual scores: μ = 100, σ = 15. A class of 25 using a new method averages 106.", "H₀: μ = 100; Hₐ: μ ≠ 100.", "z = (106 − 100)/(15/5) = 2.0. Two-sided p-value ≈ 0.0455."], "a": "p ≈ 0.046 < 0.05, so reject H₀: there's evidence the mean differs from 100."},
+        {"t": "A coin claim", "s": ["A coin lands heads 58 times in 100 flips. Is it biased toward heads?", "H₀: p = 0.5; Hₐ: p > 0.5. SE = √(0.25/100) = 0.05.", "z = (0.58 − 0.50)/0.05 = 1.6. One-sided p ≈ 0.0548."], "a": "p ≈ 0.055 > 0.05, so we fail to reject H₀: not convincing evidence of bias."}
+      ],
+      "gp": {"i": "Answer each question.", "q": ["A company claims its bulbs last 1,000 hours on average. You suspect less. Write H₀ and Hₐ.", "A test gives p = 0.003 with α = 0.05. What is the decision?", "A test gives p = 0.21. What is the decision and conclusion?", "In a drug trial, what would a Type I error mean?"], "a": ["H₀: μ = 1000; Hₐ: μ < 1000", "Reject H₀ (strong evidence for Hₐ)", "Fail to reject H₀: not enough evidence for Hₐ", "Concluding the drug works when it actually doesn't"]},
+      "act": {"t": "The lady tasting tea", "m": "Cards or cups for a blind taste test (for example two brands of cola or water)", "s": ["A volunteer claims they can tell two drinks apart. State H₀ (guessing, p = 0.5) and Hₐ (p > 0.5).", "Run 10 blind trials and count correct answers.", "Use a simulation (coin flips) or a binomial calculator to find the p-value.", "Decide and discuss: would more trials change your conclusion?"]},
+      "hw": {"q": ["Write hypotheses: is the average sleep of students different from 7 hours?", "A sample of 36 students sleeps 6.6 hours on average; σ = 1.2. Find z.", "Find the two-sided p-value for question 2 and make a decision at α = 0.05.", "Explain why “fail to reject H₀” is not the same as proving H₀ true.", "A huge study finds a statistically significant but tiny effect. Why might it not matter in practice?"], "a": ["H₀: μ = 7; Hₐ: μ ≠ 7", "z = (6.6 − 7)/(1.2/6) = −2.0", "p ≈ 0.0455 < 0.05, reject H₀: evidence students' mean sleep differs from 7 hours", "The data may simply be too few or too variable to detect a real difference; absence of evidence isn't evidence of absence", "With very large samples, even trivial differences are significant; the effect size may be too small to matter"]},
+      "quiz": [
+        {"q": "The null hypothesis usually states…", "o": ["There is an effect", "There is no effect or no difference", "The sample mean is wrong"], "c": 1, "e": "H₀ is the no-change or no-effect claim we test against."},
+        {"q": "If p = 0.02 and α = 0.05, we should…", "o": ["Reject H₀", "Fail to reject H₀", "Accept H₀"], "c": 0, "e": "p ≤ α, so reject H₀."},
+        {"q": "The p-value is the probability that H₀ is true.", "tf": true, "c": 1, "e": "False. It is the probability of data this extreme, assuming H₀ is true."},
+        {"q": "Rejecting a true null hypothesis is a…", "o": ["Type I error", "Type II error", "Correct decision"], "c": 0, "e": "A Type I error is a false positive."},
+        {"q": "μ₀ = 50, x̄ = 53, σ = 6, n = 16. What is z?", "o": ["0.5", "2", "3"], "c": 1, "e": "SE = 6/4 = 1.5; z = 3/1.5 = 2."}
+      ],
+      "notes": ["Have students write the conclusion in context every time, not just “reject H₀”.", "Link to Lesson 8: a 95% CI that excludes μ₀ corresponds to rejecting H₀ at α = 0.05 (two-sided).", "Discuss p-hacking and the ASA statement on p-values for strong classes."],
+      "res": [["OpenStax Introductory Statistics 2e (chapter: Hypothesis testing with one sample)", "https://openstax.org/details/books/introductory-statistics-2e"], ["OpenIntro Statistics", "https://www.openintro.org/book/os/"]]
+    },
+    {
+      "n": 10, "t": "Correlation and Linear Regression", "dur": 65, "diff": "advanced",
+      "obj": ["Describe relationships in scatterplots", "Interpret the correlation coefficient r", "Find and use a least-squares regression line, including slope, intercept and residuals", "Explain why correlation does not imply causation"],
+      "sum": "Students describe and model relationships between two quantitative variables.",
+      "learn": [
+        "A <b>scatterplot</b> shows two quantitative variables: the <b>explanatory</b> variable x on the horizontal axis and the <b>response</b> y on the vertical axis. Describe <b>direction</b> (positive or negative), <b>form</b> (linear or curved), <b>strength</b> and <b>unusual points</b>.",
+        "The <b>correlation coefficient</b> r measures the strength and direction of a <b>linear</b> relationship, from −1 to 1. r near ±1 is strong; near 0 is weak or no linear relationship. r has no units and is sensitive to outliers.",
+        "The <b>least-squares regression line</b> minimises the sum of squared residuals:",
+        "$\\hat{y}=b_0+b_1x",
+        "The <b>slope</b> b₁ is the predicted change in y for each 1-unit increase in x. The <b>intercept</b> b₀ is the predicted y when x = 0 (only meaningful if x = 0 makes sense).",
+        "A <b>residual</b> = observed y − predicted ŷ. A residual plot with no pattern suggests a linear model fits. r² is the proportion of the variation in y explained by the line.",
+        "<b>Correlation is not causation.</b> A lurking variable may drive both. Don't <b>extrapolate</b> far beyond the data."
+      ],
+      "ex": [
+        {"t": "Fitting a line", "s": ["Data (x, y): (3, 2), (5, 4), (7, 5), (9, 8), (11, 11). Means: x̄ = 7, ȳ = 6.", "Slope b₁ = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)² = 44/40 = 1.1. Intercept b₀ = 6 − 1.1 × 7 = −1.7.", "Line: ŷ = −1.7 + 1.1x; r ≈ 0.984."], "a": "A strong positive linear relationship. For x = 6, ŷ = −1.7 + 6.6 = 4.9."},
+        {"t": "Ice cream and drownings", "s": ["Monthly ice-cream sales and drownings are strongly correlated (r = 0.8).", "Both rise in hot weather: temperature is a lurking variable."], "a": "Ice cream doesn't cause drowning; correlation alone can't establish causation."}
+      ],
+      "gp": {"i": "Interpret.", "q": ["r = −0.9 between hours of TV and exam score. Describe the relationship.", "ŷ = 20 + 3x, where x is hours studied and y is score. Interpret the slope.", "Predict the score for 5 hours of study using that line.", "A student scored 41 after 5 hours. What is the residual?", "Can we use the line to predict for 40 hours of study?"], "a": ["Strong, negative, linear: more TV is associated with lower scores", "Each extra hour of study is associated with a predicted 3-point increase in score", "35", "41 − 35 = 6 (the student scored 6 points above the prediction)", "No: that's extrapolation far beyond the data"]},
+      "act": {"t": "Arm span vs height", "m": "Tape measures, spreadsheet", "s": ["Measure the height and arm span of each student (with consent; anyone may opt out).", "Make a scatterplot and estimate r by eye, then compute it.", "Find the regression line with software and interpret the slope.", "Plot the residuals and discuss whether a linear model fits."]},
+      "hw": {"q": ["Describe a scatterplot where r ≈ 0 but there is a clear relationship.", "The regression of fuel efficiency (mpg) on car weight (thousands of lb) is ŷ = 45 − 5x. Interpret the slope.", "Predict mpg for a 3,000 lb car.", "If r = 0.7, what is r² and what does it mean?", "Give an example of two correlated variables with a lurking variable."], "a": ["A U-shaped (curved) pattern: strong relationship but not linear", "Each extra 1,000 lb is associated with a predicted 5 mpg decrease", "30 mpg", "r² = 0.49: about 49% of the variation in y is explained by the linear relationship with x", "For example shoe size and reading ability in children (lurking variable: age)"]},
+      "quiz": [
+        {"q": "Which r shows the strongest linear relationship?", "o": ["0.45", "−0.92", "0.80"], "c": 1, "e": "Strength depends on the absolute value; |−0.92| is largest."},
+        {"q": "In ŷ = 10 + 2x, what is the predicted y when x = 4?", "o": ["18", "12", "24"], "c": 0, "e": "10 + 2(4) = 18."},
+        {"q": "A strong correlation proves that x causes y.", "tf": true, "c": 1, "e": "False. A lurking variable or coincidence may explain the association."},
+        {"q": "A residual is…", "o": ["Predicted minus observed", "Observed minus predicted", "The slope times x"], "c": 1, "e": "Residual = y − ŷ."},
+        {"q": "r = 0.6. What fraction of the variation in y is explained by the line?", "o": ["0.6", "0.36", "0.77"], "c": 1, "e": "r² = 0.6² = 0.36, or 36%."}
+      ],
+      "notes": ["Make sure students check the scatterplot before computing r; r only measures linear association.", "The arm span activity involves personal measurements; allow anyone to opt out or use provided data.", "This lesson connects back to Lesson 1 (observational studies and confounding) to close the course."],
+      "res": [["OpenStax Introductory Statistics 2e (chapter: Linear regression and correlation)", "https://openstax.org/details/books/introductory-statistics-2e"], ["OpenIntro Statistics", "https://www.openintro.org/book/os/"], ["OER Commons", "https://www.oercommons.org/"]]
+    }
+  ]
+}

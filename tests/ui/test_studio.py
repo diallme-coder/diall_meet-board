@@ -160,7 +160,7 @@ async def main():
         check("tutor menu has Teaching Studio", "Teaching Studio" in await pg.inner_text("#side-nav"))
         prim = await pg.inner_text(".studio-primary")
         check("four primary buttons", all(x in prim for x in ["Create Lesson", "Prepare With AI", "Upload Resources", "Publish"]), prim)
-        check("all 11 workspace sections in the nav", await pg.locator("#studio-nav-list li").count() == 11)
+        check("all 12 workspace sections in the nav", await pg.locator("#studio-nav-list li").count() == 12)
         check("empty state shows the steps", "Create" in await pg.inner_text(".stepper") and await pg.locator(".studio-welcome").count() == 1)
         await pg.click("[data-studio-nav]"); await pg.wait_for_timeout(100)
         check("navigation collapses", await pg.get_attribute("[data-studio-nav]", "aria-expanded") == "false" and await pg.is_hidden("#studio-nav-list"))

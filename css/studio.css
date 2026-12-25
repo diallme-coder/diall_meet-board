@@ -228,3 +228,32 @@ math { font-size: 1.1em; }
 .app-body .lesson-view .lv-section > h2 { font-size: 1.35rem; }
 .app-body .lesson-view .lv-section > h3, .app-body .lesson-view .lv-heading { font-size: 1.12rem; }
 .app-body .sp-device .lv-title { font-size: 1.3rem; }
+
+/* ---------------------------------------------------------------- Course library */
+.cl-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; align-items: end; margin: 16px 0 8px; }
+.cl-filters .cl-search { grid-column: 1 / -1; }
+.cl-filters .cl-clear { align-self: end; }
+.cl-course-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cl-course { padding: 16px; }
+.cl-course h3 { margin: 0 0 8px; }
+.cl-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.cl-lessons { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cl-lesson { display: flex; justify-content: space-between; gap: 16px; padding: 14px 16px; align-items: flex-start; }
+.cl-lesson h3 { margin: 0 0 4px; }
+.cl-objectives { margin: 6px 0 0; padding-left: 1.2em; }
+.cl-crumbs { margin-bottom: 8px; }
+.cl-body { display: grid; gap: 14px; }
+.cl-sec { border: 1px solid var(--line, #d6dbe4); border-radius: 12px; padding: 14px 18px; background: var(--surface, #fff); }
+.cl-sec > h3 { margin: 0 0 10px; }
+.cl-label { font-weight: 700; margin: 0 0 4px; }
+.cl-note { border-left: 4px solid var(--warn-fg, #7a4a00); background: var(--warn-bg, #fff5e0); color: var(--fg, #0f1b2d); padding: 8px 12px; border-radius: 6px; margin: 8px 0; }
+.cl-pre { white-space: pre-line; margin: 0; }
+.cl-q { border-top: 1px dashed var(--line, #d6dbe4); padding-top: 10px; margin-top: 10px; }
+.cl-qprompt { font-weight: 600; margin: 0 0 6px; }
+.cl-qopts { margin: 0 0 6px; padding-left: 1.4em; list-style: upper-alpha; }
+.cl-qopts li.correct, .cl-correct { font-weight: 700; color: var(--ok-fg, #0f6b3c); }
+.cl-expl { margin: 0 0 4px; }
+.cl-math { overflow-x: auto; }
+.cl-progress { width: 90px; height: 10px; vertical-align: middle; }
+.cl-pager { justify-content: space-between; }
+@media (max-width: 640px) { .cl-lesson { flex-direction: column; } }
