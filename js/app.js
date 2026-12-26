@@ -31,8 +31,8 @@
     student_kid: [["home", "My day"], ["lessons", "My lessons"], ["learn", "Lesson materials"], ["circles", "My groups"], ["assignments", "My work"], ["quizzes", "My quizzes"], ["grades", "My grades"], ["homework", "Homework"], ["ai", "Homework helper"], ["progress", "My progress"], ["family", "My parents"]],
     parent: [["home", "Overview"], ["calendar", "Calendar"], ["children", "My children"], ["circles", "Study Circles"], ["learn", "Lesson materials"], ["messages", "Messages"], ["progress", "Progress"], ["grades", "Grades"], ["payments", "Payments"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
     tutor: [["home", "Overview"], ["calendar", "Calendar"], ["studio", "Teaching Studio"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["quizzes", "Quiz center"], ["bank", "Question bank"], ["gradebook", "Gradebook"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["messages", "Circle messages"], ["payments", "Invoices & payments"], ["announcements", "Announcements"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
-    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["billing", "Billing support"], ["security", "Security Center"], ["audit", "Audit log"]],
-    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["billing", "Billing & pricing"], ["subscriptions", "Plans & subscriptions"], ["security", "Security Center"], ["settings", "Platform settings"], ["audit", "Audit log"]],
+    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["billing", "Billing support"], ["ai", "AI Tutor & costs"], ["security", "Security Center"], ["audit", "Audit log"]],
+    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["billing", "Billing & pricing"], ["ai", "AI Tutor & costs"], ["subscriptions", "Plans & subscriptions"], ["security", "Security Center"], ["settings", "Platform settings"], ["audit", "Audit log"]],
     applicant: [["home", "Application status"]],
     none: [["home", "Overview"], ["apply", "Become a professional"]]
   };
@@ -86,7 +86,7 @@
     }
     // Admins see only the tools in their assigned scopes (when scopes are switched on).
     if (role === "admin" && state.sec && state.sec.scopes_enforced) {
-      const need = { users: "users", approvals: "users", support: "support", billing: "support", reports: "reports", operations: "reports", security: "security", audit: "security" };
+      const need = { users: "users", approvals: "users", support: "support", billing: "support", ai: "reports", reports: "reports", operations: "reports", security: "security", audit: "security" };
       return MENUS.admin.filter(function (m) { return !need[m[0]] || (state.sec.admin_scopes || []).indexOf(need[m[0]]) >= 0; });
     }
     return MENUS[role];

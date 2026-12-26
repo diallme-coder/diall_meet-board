@@ -12,7 +12,9 @@ COPY docker/clamd.conf /etc/clamav/clamd.conf
 COPY docker/freshclam.conf /etc/clamav/freshclam.conf
 
 WORKDIR /app
-COPY server.js package.json ./
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
+COPY server.js ./
 COPY lib ./lib
 COPY js ./js
 COPY css ./css

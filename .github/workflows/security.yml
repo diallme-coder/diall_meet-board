@@ -19,6 +19,7 @@ jobs:
         with: { node-version: 22 }
       - name: Install ClamAV (scanner test)
         run: sudo apt-get update && sudo apt-get install -y clamav-daemon
+      - run: npm ci --no-audit --no-fund
       - run: npm test
 
   ui-tests:
@@ -35,6 +36,7 @@ jobs:
           pip install playwright==1.49.1
           python -m playwright install --with-deps chromium
           mkdir -p /tmp/axe && npm install --prefix /tmp/axe axe-core@4 --no-audit --no-fund
+          npm ci --omit=dev --no-audit --no-fund
       - name: Start the server
         run: (PORT=8080 node server.js > /tmp/server.log 2>&1 &) && sleep 2
       - name: Security and navigation UI
@@ -58,6 +60,8 @@ jobs:
           cd tests/ui && AXE_PATH=/tmp/axe/node_modules/axe-core/axe.min.js QA_OUT=/tmp/ python test_course_library.py
       - name: Family plans (parent billing, Super Admin pricing, support lookup)
         run: cd tests/ui && AXE_PATH=/tmp/axe/node_modules/axe-core/axe.min.js QA_OUT=/tmp/ python test_billing.py
+      - name: AI Tutor in the student dashboard, staff AI status and costs
+        run: cd tests/ui && AXE_PATH=/tmp/axe/node_modules/axe-core/axe.min.js QA_OUT=/tmp/ python test_ai_tutor.py
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: ui-screenshots, path: /tmp/*.png, if-no-files-found: ignore }
@@ -115,7 +119,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: npm audit (server has no runtime dependencies)
+      - name: npm audit (runtime dependencies: the Anthropic SDK)
         run: npm audit --audit-level=high --omit=dev || (echo "Check the advisories above" && exit 1)
       - name: Scan the Docker image definition and files (Trivy)
         run: |

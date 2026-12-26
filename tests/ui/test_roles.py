@@ -255,7 +255,7 @@ async def stage5(br, errs):
     calls = []; pg = await open_as(br, "student", errs, calls)
     await pg.goto(B + "app.html#student/ai"); await pg.wait_for_selector("#view h1"); await pg.wait_for_timeout(500)
     print("\n[stage5 student] menu:", await nav(pg))
-    print("  announcement:", await pg.inner_text(".announce"), "| ai h1:", await pg.inner_text("#view h1"), "| meter:", await pg.get_attribute("progress.meter", "value"), "/", await pg.get_attribute("progress.meter", "max"))
+    print("  announcement:", await pg.inner_text(".announce"), "| ai h1:", await pg.inner_text("#view h1"), "| AI page:", (await pg.inner_text("#view .card")).split("\n")[1][:80])
     await pg.goto(B + "app.html#student/messages"); await pg.wait_for_timeout(600)
     print("  messages:", await pg.locator(".msg").count(), "| post form:", await pg.locator("form[data-form=circle-message]").count(), "| note:", await pg.inner_text("#view .card p.hint"))
     await pg.goto(B + "app.html#student/support"); await pg.wait_for_timeout(600)
