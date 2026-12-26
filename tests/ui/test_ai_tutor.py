@@ -138,8 +138,9 @@ async def main():
         check("model, SDK, budget, pricing and costs are shown", all(x in v for x in ["claude-haiku-5-5", "@anthropic-ai/sdk 1.25.0", "$5.00", "$0.1 in / $0.5 out", "Homework tutor", "$0.0123", "$0.2250"]), [x for x in ["claude-haiku-5-5", "@anthropic-ai/sdk 1.25.0", "$5.00", "$0.1 in / $0.5 out", "Homework tutor", "$0.0123", "$0.2250"] if x not in v])
         check("the key itself never appears", "sk-ant" not in await pg.content())
         await pg.click("[data-action=ai-check]")
-        try: await pg.wait_for_function("document.querySelector('.ai-status') && document.querySelector('.ai-status').textContent.includes('Connected')", timeout=10000)
-        except Exception: pass
+        for _ in range(50):  # up to 10 s on slow machines
+            if await pg.locator(".ai-status:has-text('Connected')").count(): break
+            await pg.wait_for_timeout(200)
         check("Test the connection asks the server to check again", {"check": True} in SENT and "Connected" in await pg.inner_text(".ai-status"))
         await pg.context.close()
         pg = await open_s(br, "adult", errs)
