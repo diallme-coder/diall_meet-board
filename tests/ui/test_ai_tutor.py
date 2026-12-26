@@ -34,7 +34,8 @@ async def routes(pg, ai=True, fail=None):
                  "by_feature": [{"feature": "tutor", "requests": 800, "errors": 3, "input_tokens": 900000, "output_tokens": 220000, "cost_usd": 0.2}], "students_today": 12, "questions_today": 40}
         if route.request.method == "POST": SENT.append({"check": True}); ADMIN["mode"] = "ready"; server["status"] = "ready"; server["message"] = None
         await route.fulfill(status=200, content_type="application/json", body=json.dumps({"server": server, "usage": usage}))
-    await pg.route("**/api/ai/admin**", admin)
+    await pg.route("**/api/ai/admin", admin)
+    await pg.route("**/api/ai/admin/check", admin)
 
 async def open_s(br, persona, errs, width=1280, **kw):
     pg = await open2(br, persona, errs, [], width=width, onboarding=SEEN)
@@ -141,7 +142,7 @@ async def main():
         for _ in range(50):  # up to 10 s on slow machines
             if await pg.locator(".ai-status:has-text('Connected')").count(): break
             await pg.wait_for_timeout(200)
-        check("Test the connection asks the server to check again", {"check": True} in SENT and "Connected" in await pg.inner_text(".ai-status"))
+        check("Test the connection asks the server to check again", {"check": True} in SENT and "Connected" in await pg.inner_text(".ai-status"), [SENT[-3:], await pg.inner_text(".ai-status")])
         await pg.context.close()
         pg = await open_s(br, "adult", errs)
         await pg.goto(B + "app.html#super_admin/ai"); await pg.wait_for_timeout(600)
