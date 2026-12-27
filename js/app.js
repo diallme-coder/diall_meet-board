@@ -1525,12 +1525,12 @@
     const rows = await DB.rpc("admin_list_users", { _search: state.userQuery || "" });
     state.lastUsers = rows;
     const editable = isSuper() ? ["student", "parent", "tutor", "admin", "super_admin"] : ["student", "parent", "tutor"];
-    return '<div class="table-wrap"><table class="users-table"><caption class="sr-only">Users</caption><thead><tr><th scope="col">User</th><th scope="col">Roles</th><th scope="col">Account</th><th scope="col">Security</th></tr></thead><tbody>' +
+    return '<div class="table-wrap users-wrap"><table class="users-table"><caption class="sr-only">Users</caption><thead><tr><th scope="col">User</th><th scope="col">Roles</th><th scope="col">Account</th><th scope="col">Security</th></tr></thead><tbody>' +
       rows.map(function (u) {
         const self = u.id === state.me.id;
         const staffTarget = (u.roles || []).some(function (r) { return r === "admin" || r === "super_admin"; });
         const locked = self ? "You can't change your own account" : (staffTarget && !isSuper() ? "Only a super admin can change administrators" : "");
-        return '<tr class="' + (u.status === "suspended" ? "suspended" : "") + '"><td><span class="u-name">' + esc(u.full_name || "—") + '</span><span class="u-email">' + esc(u.email) + "</span>" + (u.pending_tutor ? '<br><span class="pill warn">professional application</span>' : "") + "</td>" +
+        return '<tr class="' + (u.status === "suspended" ? "suspended" : "") + '"><td><div class="u-who"><span class="u-av" aria-hidden="true">' + esc(initials(u.full_name || u.email)) + '</span><div><span class="u-name">' + esc(u.full_name || "—") + '</span><span class="u-email">' + esc(u.email) + "</span></div></div>" + (u.pending_tutor ? '<br><span class="pill warn">professional application</span>' : "") + "</td>" +
           "<td>" + editable.map(function (r) {
             const on = (u.roles || []).indexOf(r) >= 0;
             const why = locked || (r === "tutor" && !on && !u.pending_tutor ? "Professionals are added by approving an application" : "") || (r === "tutor" && !on && u.pending_tutor ? "Approve the application in Professional approvals" : "");

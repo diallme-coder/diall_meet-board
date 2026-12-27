@@ -79,3 +79,33 @@
 .bento .bento-card .btn-primary, .bento .bento-card .btn-primary:visited { color: var(--bn-accent-fg); }
 .bento .bento-card .bento-ring-label strong { color: var(--bn-fg); }
 .bento .bento-card .bento-ring-label span { color: var(--bn-muted); }
+
+/* Admin user table, styled after the dark "User Management Table" reference (Dmitry Sergushkin on Dribbble). */
+html .app-body .users-wrap {
+  --bn-bg: #15161d; --bn-card: #1d1f29; --bn-line: #2c2f3d; --bn-fg: #f2f2f6; --bn-muted: #b2b6c4;
+  --bn-accent: #8b7cf6; --bn-accent-fg: #ffffff; --bn-ok: #6fd6ae; --bn-focus: #c7bfff;
+  background: var(--bn-bg); border: 1px solid var(--bn-line); border-radius: 14px; overflow-x: auto; color: var(--bn-fg);
+}
+html .app-body .users-wrap .users-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .92rem; }
+html .app-body .users-wrap .users-table thead th { text-align: left; font-size: .78rem; font-weight: 600; color: var(--bn-muted); padding: 12px 16px; border-bottom: 1px solid var(--bn-line); background: var(--bn-card); white-space: nowrap; }
+html .app-body .users-wrap .users-table tbody td { padding: 14px 16px; border-bottom: 1px solid var(--bn-line); vertical-align: middle; color: var(--bn-fg); background: transparent; }
+html .app-body .users-wrap .users-table tbody tr:last-child td { border-bottom: 0; }
+html .app-body .users-wrap .users-table tbody tr:hover td { background: #191b25; }
+html .app-body .users-wrap .users-table tr.suspended td { opacity: .6; }
+html .app-body .users-wrap .u-who { display: flex; align-items: center; gap: 12px; }
+html .app-body .users-wrap .u-av { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #2a2d3c; color: var(--bn-fg); font-size: .78rem; font-weight: 700; }
+html .app-body .users-wrap .u-name { display: block; font-weight: 600; color: var(--bn-fg); }
+html .app-body .users-wrap .u-email { display: block; font-size: .82rem; color: var(--bn-muted); word-break: break-all; text-decoration: underline; text-decoration-color: #3a3e52; text-underline-offset: 3px; }
+html .app-body .users-wrap .rt { color: var(--bn-fg); }
+html .app-body .users-wrap .rt span { color: var(--bn-fg); }
+html .app-body .users-wrap .role-chip { background: #252834; color: var(--bn-fg); }
+html .app-body .users-wrap .hint { color: var(--bn-muted); }
+html .app-body .users-wrap .pill { border-radius: 999px; }
+html .app-body .users-wrap .pill.ok { background: rgba(111,214,174,.14); color: var(--bn-ok); border-color: rgba(111,214,174,.35); }
+html .app-body .users-wrap .pill.warn { background: rgba(245,188,87,.14); color: #f5bc57; border-color: rgba(245,188,87,.35); }
+html .app-body .users-wrap .pill.bad { background: rgba(255,112,112,.14); color: #ff8a8a; border-color: rgba(255,112,112,.35); }
+html .app-body .users-wrap .pill:not(.ok):not(.warn):not(.bad) { background: #252834; color: var(--bn-muted); border-color: var(--bn-line); }
+html .app-body .users-wrap .btn-outline { background: transparent; color: var(--bn-fg); border-color: #3a3e52; }
+html .app-body .users-wrap .btn-outline:hover { background: #252834; }
+html .app-body .users-wrap .btn-outline:focus-visible, .users-wrap input:focus-visible { outline: 2px solid var(--bn-focus); outline-offset: 2px; }
+html .app-body .users-wrap .empty { color: var(--bn-muted); }
