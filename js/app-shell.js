@@ -7,25 +7,112 @@
   if (!APP) return;
   const $ = function (id) { return document.getElementById(id); };
 
-  // ---------------- collapsible menu ----------------
-  const wide = window.matchMedia("(min-width: 900px)");
-  const side = $("app-side");
+  // ---------------- sidebar: icon rail (desktop and tablet) and slide-out drawer (phones) ----------------
+  // Wide screens: full sidebar, or an icon rail the person chooses (remembered). Tablets start as a rail.
+  // Phones: the menu button opens a drawer over the page, with a scrim; Escape, the scrim or a link close it.
+  const wide = window.matchMedia("(min-width: 900px)"), tablet = window.matchMedia("(min-width: 900px) and (max-width: 1199px)");
+  const side = $("app-side"), menuBtn = $("menu-btn");
   const toggle = document.createElement("button");
   toggle.type = "button"; toggle.className = "side-collapse"; toggle.id = "side-collapse";
   toggle.setAttribute("aria-controls", "app-side");
-  toggle.setAttribute("aria-label", "Hide menu");
-  toggle.title = "Hide menu";
-  toggle.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15.5 10 13.5 12l2 2"/></svg>';
   (side.querySelector(".side-head") || side).appendChild(toggle);
-  function setHidden(h) {
-    document.body.classList.toggle("side-hidden", h);
-    toggle.setAttribute("aria-expanded", String(!h));
-    $("menu-btn").setAttribute("aria-expanded", String(!h));
-    SSC.store("sideHidden", h ? "1" : "");
+  function setRail(on, remember) {
+    document.body.classList.toggle("side-rail", on);
+    toggle.setAttribute("aria-expanded", String(!on));
+    toggle.setAttribute("aria-label", on ? "Expand sidebar" : "Collapse sidebar to icons");
+    toggle.title = on ? "Expand sidebar" : "Collapse sidebar";
+    toggle.innerHTML = APP.icon(on ? "expand" : "collapse");
+    if (remember) SSC.store("sideRail", on ? "1" : "0");
   }
-  toggle.addEventListener("click", function () { setHidden(true); $("menu-btn").focus(); });
-  $("menu-btn").addEventListener("click", function () { if (wide.matches) { setHidden(!document.body.classList.contains("side-hidden")); } });
-  setHidden(wide.matches && SSC.store("sideHidden") === "1");
+  function initialRail() { const s = SSC.store("sideRail"); return s === "1" || (s !== "0" && tablet.matches); }
+  toggle.addEventListener("click", function () { setRail(!document.body.classList.contains("side-rail"), true); });
+  setRail(wide.matches && initialRail(), false);
+  tablet.addEventListener("change", function () { if (wide.matches) setRail(initialRail(), false); });
+  wide.addEventListener("change", function () { closeDrawer(false); setRail(wide.matches && initialRail(), false); });
+  // In the rail, labels show as a tooltip on hover and keyboard focus; the link's name stays its label.
+  const tip = document.createElement("div"); tip.className = "nav-tip"; tip.setAttribute("aria-hidden", "true"); tip.hidden = true; document.body.appendChild(tip);
+  function showTip(a) {
+    if (!document.body.classList.contains("side-rail") || !a || !a.dataset.tip) return;
+    const r = a.getBoundingClientRect();
+    tip.textContent = a.dataset.tip; tip.hidden = false;
+    tip.style.top = Math.round(r.top + r.height / 2) + "px"; tip.style.left = Math.round(r.right + 10) + "px";
+  }
+  side.addEventListener("mouseover", function (e) { showTip(e.target.closest("a[data-tip]")); });
+  side.addEventListener("focusin", function (e) { showTip(e.target.closest("a[data-tip]")); });
+  side.addEventListener("mouseout", function () { tip.hidden = true; });
+  side.addEventListener("focusout", function () { tip.hidden = true; });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") tip.hidden = true; });
+
+  const scrim = document.createElement("div"); scrim.className = "side-scrim"; scrim.hidden = true; document.body.appendChild(scrim);
+  const main = document.querySelector(".app-col");
+  function openDrawer() {
+    side.classList.add("open"); scrim.hidden = false; menuBtn.setAttribute("aria-expanded", "true");
+    if (main) main.inert = true;
+    const f = side.querySelector('[aria-current="page"]') || side.querySelector("a, button"); if (f) f.focus();
+  }
+  function closeDrawer(focusBtn) {
+    if (!side.classList.contains("open") && scrim.hidden) return;
+    side.classList.remove("open"); scrim.hidden = true; menuBtn.setAttribute("aria-expanded", "false");
+    if (main) main.inert = false;
+    if (focusBtn) menuBtn.focus();
+  }
+  // Replaces the older toggle: on phones the button opens the drawer; on wide screens it switches the rail.
+  menuBtn.replaceWith(menuBtn.cloneNode(true));
+  const mb = $("menu-btn");
+  mb.setAttribute("aria-label", "Open menu");
+  mb.addEventListener("click", function () {
+    if (wide.matches) { setRail(!document.body.classList.contains("side-rail"), true); return; }
+    if (side.classList.contains("open")) closeDrawer(true); else openDrawer();
+  });
+  scrim.addEventListener("click", function () { closeDrawer(true); });
+  side.addEventListener("keydown", function (e) {
+    if (wide.matches || !side.classList.contains("open")) return;
+    if (e.key === "Escape") { e.preventDefault(); closeDrawer(true); return; }
+    if (e.key === "Tab") {  // keep focus inside the open drawer
+      const f = Array.from(side.querySelectorAll("a[href], button:not([disabled]), input")).filter(function (x) { return x.offsetParent !== null; });
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    }
+  });
+  side.addEventListener("click", function (e) { if (!wide.matches && e.target.closest("a[href^='#']")) closeDrawer(false); });
+  APP.hooks.afterNav.push(function () { if (!wide.matches) closeDrawer(false); });
+  Object.defineProperty(window, "SSCDrawer", { value: { open: openDrawer, close: closeDrawer } });
+
+  // ---------------- sidebar search (filters the menu; Enter opens the first match) ----------------
+  const filterBox = document.createElement("div");
+  filterBox.className = "nav-search";
+  filterBox.innerHTML = '<label class="sr-only" for="nav-filter">Search the menu</label>' + APP.icon("search") +
+    '<input id="nav-filter" type="search" placeholder="Search menu" autocomplete="off" spellcheck="false" aria-describedby="nav-filter-status">' +
+    '<span class="sr-only" id="nav-filter-status" role="status" aria-live="polite"></span>';
+  side.insertBefore(filterBox, $("side-role"));
+  const filter = $("nav-filter");
+  function applyFilter() {
+    const q = filter.value.trim().toLowerCase();
+    let shown = 0;
+    side.querySelectorAll("#side-nav .nav-group").forEach(function (g) {
+      let any = false;
+      g.querySelectorAll(".nav-items > li").forEach(function (li) {
+        const hit = !q || li.textContent.toLowerCase().indexOf(q) >= 0;
+        li.hidden = !hit; if (hit) { any = true; shown++; }
+      });
+      g.hidden = !any;
+      const ul = g.querySelector(".nav-items");
+      if (q) ul.hidden = false; else ul.hidden = g.querySelector(".nav-group-btn").getAttribute("aria-expanded") !== "true";
+    });
+    side.querySelectorAll("#side-nav .nav-quick").forEach(function (x) { x.hidden = !!q; });
+    $("nav-filter-status").textContent = q ? (shown ? shown + " matching page" + (shown > 1 ? "s" : "") : "No matching pages. Press Enter to search everything.") : "";
+  }
+  filter.addEventListener("input", applyFilter);
+  filter.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const first = side.querySelector("#side-nav .nav-items > li:not([hidden]) a");
+      if (first) { location.hash = first.getAttribute("href"); filter.value = ""; applyFilter(); }
+      else { const q = filter.value; filter.value = ""; applyFilter(); $("search-btn").click(); const pq = $("pal-q"); if (pq) { pq.value = q; pq.dispatchEvent(new Event("input")); } }
+    } else if (e.key === "Escape" && filter.value) { e.stopPropagation(); filter.value = ""; applyFilter(); }
+  });
+  APP.hooks.afterNav.push(function () { if (filter.value) applyFilter(); });
 
   // ---------------- search palette ----------------
   const ACCOUNT = [["account", "Account & security", "Profile, password, email"], ["account/sessions", "Signed-in devices", "See and sign out sessions"], ["account/mfa", "Two-factor authentication", "Authenticator app"],

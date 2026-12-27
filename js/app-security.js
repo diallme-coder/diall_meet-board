@@ -246,6 +246,10 @@
   }
   S["super_admin.security"] = APP.staffGuard(center);
   S["admin.security"] = APP.staffGuard(center);
+  // Roles & Permissions: who holds which administrator scopes (Super Admins change them; the list is read-only for others).
+  S["super_admin.roles"] = APP.staffGuard(async function () {
+    return head("Roles & Permissions", "Which tools each administrator can use. Changes are written to the audit trail.") + (await scopes());
+  });
   // Clicking a tab shouldn't jump the page to an element with the same name.
   APP.hooks.afterRender.push(function (view, s) {
     if (s.section !== "security") return;

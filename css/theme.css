@@ -18,7 +18,7 @@ html[data-theme="light"] .app-body {
   color-scheme: light;
   --bg: #f7f7f8; --side: #ffffff; --surface: #ffffff; --surface-2: #f4f4f5; --surface-3: #e9e9ec; --pop: #ffffff; --input: #ffffff;
   --line: #e4e4e7; --line-strong: #d4d4d8;
-  --fg: #18181b; --fg-2: #3f3f46; --muted: #52525b; --faint: #6b6b74;
+  --fg: #18181b; --fg-2: #3f3f46; --muted: #52525b; --faint: #5c5c66;
   --accent: #2f55c8; --accent-strong: #1f3f9f; --accent-bg: #eef2fd; --accent-line: #c9d5f6;
   --primary-bg: #18181b; --primary-bg-hover: #000000; --primary-fg: #ffffff;
   --ok-fg: #12693b; --ok-bg: #e6f6ec; --warn-fg: #7a4a00; --warn-bg: #fff4dc;
@@ -296,3 +296,159 @@ html[data-theme="light"] .app-body {
 .app-body .checks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px 14px; }
 .app-body .checks-grid .check-row { display: flex; gap: 8px; align-items: center; border: 0; padding: 4px 0; }
 .app-body .checks-grid input { width: 18px; height: 18px; }
+
+/* ---------- sidebar (grouped, role-based) ----------
+   Dark theme: deep navy with a royal-blue active bar. Light theme: white with the same blue.
+   Tokens are local to the sidebar so its menus and the account card follow it. */
+html[data-theme="dark"] .app-body .app-side {
+  --side: #0b1533; --surface-2: #132150; --surface-3: #1a2b63; --pop: #101c44; --line: #1e2d5c; --line-strong: #2a3b72;
+  --fg: #f5f7fc; --fg-2: #dfe5f4; --muted: #b3bfdd; --faint: #93a2c8; --nav-active: #3d6bff; --nav-active-bg: rgba(61, 107, 255, .2);
+}
+.app-body .app-side { gap: 4px; transition: width .18s ease; }
+.nav-search { position: relative; margin: 0 2px 4px; }
+.nav-search .ico { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
+.app-body .nav-search input {
+  width: 100%; height: 36px; margin: 0; padding: 0 10px 0 34px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--fg); font-size: .88rem;
+}
+.app-body .nav-search input::placeholder { color: var(--faint); opacity: 1; }
+.app-body .nav-search input:focus-visible { outline: 2px solid var(--nav-active); outline-offset: 1px; }
+.app-body .side-nav { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; }
+.app-body .side-nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.app-body .side-nav li { margin: 0; }
+.app-body .side-nav a { position: relative; display: flex; align-items: center; min-height: 36px; border-radius: 9px; transition: background-color .12s ease, color .12s ease; }
+.app-body .side-nav a .nav-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-body .side-nav a[aria-current="page"] { background: var(--nav-active-bg); color: var(--fg); font-weight: 600; }
+.app-body .side-nav a[aria-current="page"] .ico { color: var(--nav-active); }
+html[data-theme="dark"] .app-body .side-nav a[aria-current="page"] .ico { color: #a9c0ff; }
+.app-body .side-nav a[aria-current="page"]::before {
+  content: ""; position: absolute; left: -2px; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--nav-active);
+}
+.app-body .side-nav a:focus-visible, .nav-group-btn:focus-visible, .nav-chip:focus-visible, .side-collapse:focus-visible { outline: 2px solid var(--nav-active); outline-offset: 1px; }
+html[data-theme="dark"] .app-body .side-nav a:focus-visible, html[data-theme="dark"] .nav-group-btn:focus-visible,
+html[data-theme="dark"] .nav-chip:focus-visible, html[data-theme="dark"] .side-collapse:focus-visible { outline-color: #a9c0ff; }
+.app-body .side-nav .count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: inline-grid; place-items: center; font-size: .72rem; font-weight: 700; line-height: 1; }
+.nav-group { margin-top: 6px; }
+.nav-group-h { margin: 0; font-size: inherit; }
+.app-body .nav-group-btn {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0; padding: 6px 10px;
+  min-height: 30px; border: 0; border-radius: 8px; background: none; color: var(--faint); font: inherit; font-size: .76rem;
+  font-weight: 600; letter-spacing: .02em; cursor: pointer; text-align: left;
+}
+.app-body .nav-group-btn:hover { color: var(--fg-2); background: var(--surface-2); }
+.nav-group-btn .ico { width: 16px; height: 16px; transition: transform .15s ease; transform: rotate(-90deg); }
+.nav-group.open .nav-group-btn .ico { transform: none; }
+.nav-quick { padding: 2px 2px 4px; }
+.nav-quick-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.nav-quick-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.app-body .nav-chip {
+  display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--fg-2); font-size: .8rem; font-weight: 600; text-decoration: none; overflow: hidden;
+}
+.app-body .nav-chip:hover { background: var(--surface-3); color: var(--fg); }
+.nav-chip .ico { width: 16px; height: 16px; flex: none; color: var(--nav-active); }
+html[data-theme="dark"] .nav-chip .ico { color: #a9c0ff; }
+.nav-chip .nav-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nav-recent .ico { color: var(--faint); }
+.side-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 65; }
+.nav-tip {
+  position: fixed; z-index: 90; transform: translateY(-50%); padding: 5px 9px; border-radius: 7px; background: #0b1533; color: #f5f7fc;
+  font-size: .8rem; font-weight: 600; white-space: nowrap; box-shadow: var(--shadow-pop); pointer-events: none;
+}
+@media (min-width: 900px) {
+  .app-body .app-shell { transition: grid-template-columns .18s ease; }
+  body.app-body.side-rail .app-shell { grid-template-columns: 72px minmax(0, 1fr); }
+  body.side-rail .app-side { padding: 14px 10px 12px; }
+  body.side-rail .side-head { flex-direction: column; padding-bottom: 6px; }
+  body.side-rail .side-head .brand > :not(.brand-mark), body.side-rail .side-role, body.side-rail .nav-search,
+  body.side-rail .nav-quick, body.side-rail .acct-chev { display: none !important; }
+  /* Labels stay in the page for screen readers; sighted people get the tooltip. */
+  body.side-rail .nav-label, body.side-rail .acct-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  body.side-rail .side-nav a { justify-content: center; padding: 8px; }
+  body.side-rail .side-nav .count { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; font-size: .62rem; padding: 0 4px; }
+  body.side-rail .nav-group { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+  body.side-rail .nav-group:first-of-type { border-top: 0; }
+  body.side-rail .nav-group-btn { display: none; }
+  body.side-rail .nav-items[hidden] { display: flex !important; }
+  body.side-rail .acct-card { justify-content: center; padding: 6px; }
+  body.side-rail .acct-menu { left: calc(100% + 8px); bottom: 0; }
+}
+@media (max-width: 899px) { .nav-tip { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .app-body .app-shell, .app-body .app-side, .app-body .side-nav a, .nav-group-btn .ico { transition: none; }
+}
+@media (forced-colors: active) { .app-body .side-nav a[aria-current="page"]::before { background: Highlight; } }
+
+/* ---------- warehouse-style dashboard (light theme) ----------
+   Near-black sidebar with light text and an icon rail with flyout labels, a warm off-white
+   content area, white cards, and one red-orange accent for the current page and key actions.
+   Dark theme keeps the navy sidebar above. */
+html[data-theme="light"] .app-body {
+  --bg: #efebe8; --surface: #ffffff; --surface-2: #f7f5f3; --surface-3: #ece8e4; --line: #e4dfda; --line-strong: #d3cdc7;
+  --fg: #141414; --fg-2: #3b3838; --muted: #6d6766; --faint: #958f8d;
+  --accent: #d93212; --accent-strong: #b82810; --accent-bg: #fdeee9; --accent-line: #f6c2b5;
+}
+html[data-theme="light"] .app-body .app-side {
+  --side: #0f0f10; --surface-2: #222224; --surface-3: #2c2c2f; --pop: #1a1a1c; --line: #26262a; --line-strong: #37373c;
+  --fg: #f7f5f3; --fg-2: #d6d2cf; --muted: #aaa5a2; --faint: #8a8583; --nav-active: #f8452a; --nav-active-bg: #2a2a2e;
+  background: var(--side); border-right: 0; color: var(--fg);
+}
+html[data-theme="light"] .app-body .app-side .role-name { color: #8a8583; }
+html[data-theme="light"] .app-body .app-side .brand { color: #f7f5f3; }
+html[data-theme="light"] .app-body .app-side .brand-mark { background: #f8452a; border-color: #f8452a; color: #ffffff; }
+html[data-theme="light"] .app-body .side-nav a { color: #d6d2cf; font-weight: 500; }
+html[data-theme="light"] .app-body .side-nav a .ico { color: #aaa5a2; }
+html[data-theme="light"] .app-body .side-nav a:hover { background: #1f1f22; color: #ffffff; }
+html[data-theme="light"] .app-body .side-nav a:hover .ico { color: #ffffff; }
+html[data-theme="light"] .app-body .side-nav a[aria-current="page"] { background: var(--nav-active-bg); color: #ffffff; font-weight: 600; }
+html[data-theme="light"] .app-body .side-nav a[aria-current="page"] .ico { color: #f8452a; }
+html[data-theme="light"] .app-body .side-nav a[aria-current="page"]::before { display: none; }
+html[data-theme="light"] .app-body .side-nav .count { background: #f8452a; color: #ffffff; }
+html[data-theme="light"] .app-body .nav-group-btn { color: #8a8583; }
+html[data-theme="light"] .app-body .nav-group-btn:hover { background: #1f1f22; color: #d6d2cf; }
+html[data-theme="light"] .app-body .nav-chip { background: #1f1f22; border-color: #2c2c2f; color: #f7f5f3; }
+html[data-theme="light"] .app-body .nav-chip:hover { background: #2c2c2f; }
+html[data-theme="light"] .app-body .nav-chip .ico { color: #f8452a; }
+html[data-theme="light"] .app-body .side-foot { border-top-color: #26262a; }
+html[data-theme="light"] .app-body .acct-card { background: #1a1a1c; border-color: #2c2c2f; color: #f7f5f3; }
+html[data-theme="light"] .app-body .acct-card:hover { background: #222224; }
+html[data-theme="light"] .app-body .nav-search input { background: #1a1a1c; border-color: #2c2c2f; color: #f7f5f3; }
+html[data-theme="light"] .nav-tip { background: #f8452a; color: #ffffff; }
+@media (min-width: 900px) {
+  html[data-theme="light"] body.app-body.side-rail .side-nav a { justify-content: center; }
+}
+
+/* top bar and page */
+html[data-theme="light"] .app-body .app-top { background: #ffffff; border-bottom: 1px solid #e4dfda; }
+html[data-theme="light"] .app-body .app-main h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; }
+
+/* cards: white, 14px radius, hairline border */
+html[data-theme="light"] .app-body .card { background: #ffffff; border: 1px solid #e4dfda; border-radius: 14px; box-shadow: none; }
+html[data-theme="light"] .app-body .card-head h3 { font-size: 1rem; font-weight: 600; }
+html[data-theme="light"] .app-body .stat { padding: 16px 18px; }
+html[data-theme="light"] .app-body .stat .num { color: #141414; font-size: 1.6rem; font-weight: 700; }
+html[data-theme="light"] .app-body .stat .lbl { color: #6d6766; font-size: .82rem; font-weight: 500; }
+
+/* tables: warm grey header row */
+html[data-theme="light"] .app-body table thead th { background: #f7f5f3; color: #6d6766; font-size: .78rem; font-weight: 600; border-bottom: 1px solid #e4dfda; }
+html[data-theme="light"] .app-body table td { border-bottom: 1px solid #f0ece8; }
+
+/* status pills: soft fill with a dot */
+html[data-theme="light"] .app-body .pill { background: #f1eeeb; color: #3b3838; font-weight: 600; font-size: .74rem; padding: 3px 9px 3px 20px; position: relative; }
+html[data-theme="light"] .app-body .pill::before { content: ""; position: absolute; left: 8px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #958f8d; }
+html[data-theme="light"] .app-body .pill.ok, html[data-theme="light"] .app-body .pill.good { background: #e8f6ee; color: #17703f; }
+html[data-theme="light"] .app-body .pill.ok::before, html[data-theme="light"] .app-body .pill.good::before { background: #22a861; }
+html[data-theme="light"] .app-body .pill.warn { background: #fdf2e6; color: #92500a; }
+html[data-theme="light"] .app-body .pill.warn::before { background: #f59e0b; }
+html[data-theme="light"] .app-body .pill.bad { background: #fdecea; color: #b42318; }
+html[data-theme="light"] .app-body .pill.bad::before { background: #ef4444; }
+
+/* primary buttons: near-black, as the reference's "Get in touch"; links and focus use the accent */
+html[data-theme="light"] .app-body .btn-primary { background: #141414; color: #ffffff; border-radius: 10px; }
+html[data-theme="light"] .app-body .btn-primary:hover { background: #000000; }
+html[data-theme="light"] .app-body a { color: #b82810; }
+html[data-theme="light"] .app-body .side-nav .sep { background: #26262a; }
+
+/* Step lists: inactive steps use the stronger text ink so they pass AA on the warm surfaces. */
+html[data-theme="light"] .stepper li { color: #52525b; }
+html[data-theme="light"] .stepper li.now { color: #18181b; }

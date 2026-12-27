@@ -177,9 +177,10 @@ async def main():
         await pg.keyboard.press("Escape"); await pg.wait_for_timeout(100)
         check("Escape closes and returns focus", not await pg.is_visible("#acct-menu") and await pg.evaluate("document.activeElement.id") == "acct-btn")
         await pg.click("#acct-btn"); await pg.click("#acct-menu [data-theme-toggle]"); await pg.wait_for_timeout(100)
-        check("theme switches to light and is remembered", await pg.evaluate("document.documentElement.dataset.theme") == "light" and await pg.evaluate("localStorage.getItem('ssc.theme')") == "light")
-        await pg.screenshot(path=OUT + "s10_light_menu.png")
+        check("theme switches to dark and is remembered", await pg.evaluate("document.documentElement.dataset.theme") == "dark" and await pg.evaluate("localStorage.getItem('ssc.theme')") == "dark")
+        await pg.screenshot(path=OUT + "s10_dark_menu.png")
         await pg.click("#acct-menu [data-theme-toggle]"); await pg.wait_for_timeout(100)
+        check("theme switches back to light", await pg.evaluate("document.documentElement.dataset.theme") == "light")
         roles = await pg.eval_on_selector_all("#acct-menu [data-role]", "els => els.map(e => e.dataset.role)")
         other = [r for r in roles if r != "super_admin"]
         if other:
@@ -229,9 +230,9 @@ async def main():
         check("contextual help", "Security Center lists" in await pg.inner_text("#modal-body"))
         await pg.keyboard.press("Escape")
         await pg.click("#side-collapse"); await pg.wait_for_timeout(200)
-        check("menu collapses", await pg.evaluate("document.body.classList.contains('side-hidden') && getComputedStyle(document.getElementById('app-side')).display === 'none'"))
-        await pg.click("#menu-btn"); await pg.wait_for_timeout(200)
-        check("menu reopens", await pg.evaluate("!document.body.classList.contains('side-hidden')"))
+        check("menu collapses to icons", await pg.evaluate("document.body.classList.contains('side-rail') && getComputedStyle(document.getElementById('app-side')).display !== 'none'"))
+        await pg.click("#side-collapse"); await pg.wait_for_timeout(200)
+        check("menu expands again", await pg.evaluate("!document.body.classList.contains('side-rail')"))
         await pg.context.close()
 
         # ---------- First-visit tour ----------
@@ -301,7 +302,7 @@ async def main():
         calls = []; pg = await open2(br, "admin", errs, calls, onboarding=SEEN)
         await pg.goto(B + "app.html#admin/home"); await pg.wait_for_timeout(700)
         menu = await nav(pg)
-        check("admin sees only assigned tools", "Support" in menu and "Users" not in menu and "Security Center" not in menu, menu)
+        check("admin sees only assigned tools", any(x.startswith("Support") for x in menu) and "Users" not in menu and "Security Center" not in menu, menu)
         await pg.goto(B + "app.html#admin/security"); await pg.wait_for_timeout(500)
         check("unassigned page falls back to overview", "admin/security" not in await pg.inner_text(".crumbs") and "Security Center" not in await pg.inner_text("#view h1"))
         await pg.context.close()

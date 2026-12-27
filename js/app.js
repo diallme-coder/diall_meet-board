@@ -22,20 +22,80 @@
   const ROLE_ORDER = ["super_admin", "admin", "tutor", "parent", "student"];
 
   // Menus per role. [section id, label]
+  // Every page a role may open (the address bar can only reach these). The sidebar (NAV below) shows the
+  // main ones; the rest are opened from inside related pages and from search. The server and the database
+  // still check every request: hiding a link is never the protection.
   const MENUS = {
-    student: [["home", "Overview"], ["calendar", "Calendar"], ["find", "Find a professional"], ["requests", "My requests"], ["circles", "My Study Circles"], ["lessons", "My lessons"], ["learn", "Lesson materials"], ["assignments", "Assignments"], ["quizzes", "Quizzes"], ["grades", "Grades"], ["homework", "Homework"], ["progress", "My progress"], ["ai", "AI tutor"], ["messages", "Circle messages"], ["payments", "Payments"], ["meetings", "My meetings"], ["family", "My parents"], ["apply", "Become a professional"]],
+    student: [["home", "Dashboard"], ["lessons", "My Lessons"], ["learn", "Lesson materials"], ["assignments", "Homework & Assignments"], ["homework", "Homework help"], ["quizzes", "Quizzes & Exams"], ["ai", "AI Tutor"],
+      ["circles", "My Study Circles"], ["live", "Live Classroom"], ["messages", "Messages"], ["grades", "Grades & Results"], ["progress", "Learning Progress"], ["calendar", "Calendar"],
+      ["find", "Find a professional"], ["requests", "My tutoring requests"], ["meetings", "Invited meetings"], ["payments", "Payments"], ["family", "My parents"], ["apply", "Become a professional"]],
     // Students under 18: tutoring only inside parent-approved circles and lessons.
-    student_minor: [["home", "Overview"], ["calendar", "Calendar"], ["circles", "My Study Circles"], ["messages", "Circle messages"], ["lessons", "My lessons"], ["learn", "Lesson materials"], ["assignments", "Assignments"], ["quizzes", "Quizzes"], ["grades", "Grades"], ["homework", "Homework"], ["progress", "My progress"], ["ai", "AI tutor"], ["family", "My parents"]],
-    student_locked: [["home", "Overview"], ["family", "My parents"]],
+    student_minor: [["home", "Dashboard"], ["lessons", "My Lessons"], ["learn", "Lesson materials"], ["assignments", "Homework & Assignments"], ["homework", "Homework help"], ["quizzes", "Quizzes & Exams"], ["ai", "AI Tutor"],
+      ["circles", "My Study Circles"], ["live", "Live Classroom"], ["messages", "Messages"], ["grades", "Grades & Results"], ["progress", "Learning Progress"], ["calendar", "Calendar"], ["family", "My parents"]],
+    student_locked: [["home", "Dashboard"], ["family", "My parents"]],
     // Elementary-school children: fewer, friendlier items.
-    student_kid: [["home", "My day"], ["lessons", "My lessons"], ["learn", "Lesson materials"], ["circles", "My groups"], ["assignments", "My work"], ["quizzes", "My quizzes"], ["grades", "My grades"], ["homework", "Homework"], ["ai", "Homework helper"], ["progress", "My progress"], ["family", "My parents"]],
-    parent: [["home", "Overview"], ["calendar", "Calendar"], ["children", "My children"], ["circles", "Study Circles"], ["learn", "Lesson materials"], ["messages", "Messages"], ["progress", "Progress"], ["grades", "Grades"], ["payments", "Payments"], ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "My meetings"]],
-    tutor: [["home", "Overview"], ["calendar", "Calendar"], ["studio", "Teaching Studio"], ["circles", "Study Circles"], ["requests", "Tutoring requests"], ["lessons", "My lessons"], ["quizzes", "Quiz center"], ["bank", "Question bank"], ["gradebook", "Gradebook"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["messages", "Circle messages"], ["payments", "Invoices & payments"], ["announcements", "Announcements"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
-    admin: [["home", "Overview"], ["users", "Users"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["billing", "Billing support"], ["ai", "AI Tutor & costs"], ["security", "Security Center"], ["audit", "Audit log"]],
-    super_admin: [["home", "Overview"], ["users", "Users"], ["admins", "Admins"], ["approvals", "Professional approvals"], ["support", "Support"], ["reports", "Reports"], ["operations", "Operations"], ["billing", "Billing & pricing"], ["ai", "AI Tutor & costs"], ["subscriptions", "Plans & subscriptions"], ["security", "Security Center"], ["settings", "Platform settings"], ["audit", "Audit log"]],
+    student_kid: [["home", "My day"], ["lessons", "My lessons"], ["learn", "Lesson materials"], ["assignments", "My work"], ["homework", "Homework"], ["quizzes", "My quizzes"], ["ai", "Homework helper"],
+      ["circles", "My groups"], ["live", "Live class"], ["grades", "My grades"], ["progress", "My progress"], ["family", "My parents"]],
+    parent: [["home", "Dashboard"], ["children", "My Children"], ["circles", "Study Circles"], ["tutors", "Tutors"], ["live", "Live Sessions"], ["progress", "Academic Progress"], ["grades", "Homework & Grades"],
+      ["learn", "Lesson materials"], ["calendar", "Calendar"], ["messages", "Messages"], ["payments", "Subscription & Billing"], ["controls", "Parental Controls"],
+      ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "Invited meetings"]],
+    tutor: [["home", "Dashboard"], ["lessons", "My Lessons"], ["studio", "Teaching Studio"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["quizzes", "Quiz Builder"], ["bank", "Question bank"],
+      ["circles", "My Study Circles"], ["live", "Live Classroom"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["students", "Students"], ["calendar", "Calendar"],
+      ["gradebook", "Gradebook"], ["progress", "Student Progress"], ["messages", "Messages"],
+      ["requests", "Tutoring requests"], ["announcements", "Announcements"], ["payments", "Invoices & payments"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
+    admin: [["home", "Dashboard"], ["curriculum", "Curriculum Library"], ["assign", "Assign to Tutors"], ["approvals", "Tutor Approvals"], ["users", "User Management"], 
+      ["distribution", "Distribution Reports"], ["support", "Support Center"], ["reports", "Reports"], ["operations", "Operations"], ["billing", "Billing support"], ["ai", "AI Tutor & costs"],
+      ["security", "Security Center"], ["audit", "Audit log"]],
+    super_admin: [["home", "Overview"], ["users", "User Management"], ["admins", "Admin Management"], ["roles", "Roles & Permissions"], ["billing", "Billing & pricing"], ["subscriptions", "Billing & Revenue"],
+      ["analytics", "Analytics"], ["security", "Security Center"], ["audit", "Audit Logs"], ["settings", "Platform Settings"],
+      ["approvals", "Tutor approvals"], ["support", "Support Center"], ["reports", "Reports"], ["operations", "Operations"], ["ai", "AI Tutor & costs"], ["curriculum", "Curriculum Library"],
+      ["assign", "Assign to Tutors"], ["distribution", "Distribution Reports"], ],
     applicant: [["home", "Application status"]],
     none: [["home", "Overview"], ["apply", "Become a professional"]]
   };
+  // The sidebar: groups of the main pages, per role. [key, label, icon]; items the role can't open are dropped.
+  const NAV = {
+    student: [["learning", "Learning", [["home", "Dashboard", "home"], ["lessons", "My Lessons", "lessons"], ["assignments", "Homework & Assignments", "assignments"], ["quizzes", "Quizzes & Exams", "quizzes"], ["ai", "AI Tutor", "ai"]]],
+      ["collab", "Collaboration", [["circles", "My Study Circles", "circles"], ["live", "Live Classroom", "live"], ["messages", "Messages", "messages"]]],
+      ["myprogress", "My progress", [["grades", "Grades & Results", "grades"], ["progress", "Learning Progress", "progress"], ["calendar", "Calendar", "calendar"]]]],
+    student_kid: [["learning", "Learning", [["home", "My day", "home"], ["lessons", "My lessons", "lessons"], ["assignments", "My work", "assignments"], ["quizzes", "My quizzes", "quizzes"], ["ai", "Homework helper", "ai"]]],
+      ["collab", "Together", [["circles", "My groups", "circles"], ["live", "Live class", "live"]]],
+      ["myprogress", "My progress", [["grades", "My grades", "grades"], ["progress", "My progress", "progress"]]]],
+    student_locked: [["learning", "Getting started", [["home", "Dashboard", "home"], ["family", "My parents", "family"]]]],
+    parent: [["family", "My family", [["home", "Dashboard", "home"], ["children", "My Children", "children"], ["circles", "Study Circles", "circles"], ["tutors", "Tutors", "tutors"]]],
+      ["monitoring", "Learning monitoring", [["live", "Live Sessions", "live"], ["progress", "Academic Progress", "progress"], ["grades", "Homework & Grades", "grades"], ["calendar", "Calendar", "calendar"]]],
+      ["communication", "Communication", [["messages", "Messages", "messages"], ["@notifications", "Notifications", "notifications"]]],
+      ["account", "Account", [["payments", "Subscription & Billing", "payments"], ["controls", "Parental Controls", "controls"]]]],
+    tutor: [["teaching", "Teaching", [["home", "Dashboard", "home"], ["lessons", "My Lessons", "lessons"], ["studio", "Teaching Studio", "studio"], ["assignments", "Assignments", "assignments"], ["quizzes", "Quiz Builder", "quizzes"], ["studio/library", "Resource Library", "library"]]],
+      ["classroom", "Classroom", [["circles", "My Study Circles", "circles"], ["live", "Live Classroom", "live"], ["students", "Students", "students"], ["calendar", "Calendar", "calendar"]]],
+      ["performance", "Performance", [["gradebook", "Gradebook", "gradebook"], ["progress", "Student Progress", "progress"], ["messages", "Messages", "messages"]]]],
+    admin: [["management", "Management", [["home", "Dashboard", "home"], ["curriculum", "Curriculum Library", "curriculum"], ["assign", "Assign to Tutors", "assign"], ["approvals", "Tutor Approvals", "approvals"]]],
+      ["operations", "Operations", [["users", "User Management", "users"],  ["distribution", "Distribution Reports", "distribution"], ["support", "Support Center", "support"]]]],
+    super_admin: [["platform", "Platform", [["home", "Overview", "home"], ["users", "User Management", "users"], ["admins", "Admin Management", "admins"], ["roles", "Roles & Permissions", "roles"]]],
+      ["business", "Business", [["billing", "Billing & pricing", "billing"], ["subscriptions", "Billing & Revenue", "subscriptions"], ["analytics", "Analytics", "analytics"]]],
+      ["security", "Security", [["security", "Security Center", "security"], ["audit", "Audit Logs", "audit"], ["settings", "Platform Settings", "settings"]]]],
+    applicant: [["main", "Application", [["home", "Application status", "home"]]]],
+    none: [["main", "Getting started", [["home", "Overview", "home"], ["apply", "Become a professional", "apply"]]]]
+  };
+  NAV.student_minor = NAV.student;
+  // Pages opened from inside another page light up that page's menu item.
+  const NAV_PARENT = {
+    student: { learn: "lessons", homework: "assignments", takequiz: "quizzes", meetings: "live", find: "home", requests: "home", payments: "home", family: "home", apply: "home" },
+    parent: { learn: "grades", find: "tutors", requests: "tutors", family: "children", meetings: "live" },
+    tutor: { homework: "assignments", bank: "quizzes", quizedit: "quizzes", quizresults: "quizzes", asgedit: "assignments", host: "live", recordings: "live", meetings: "live",
+      requests: "students", announcements: "circles", payments: "home", profile: "home" },
+    admin: { reports: "distribution", operations: "home", billing: "support", ai: "home", security: "home", audit: "home" },
+    super_admin: { approvals: "users", support: "users", reports: "analytics", operations: "analytics", ai: "analytics", curriculum: "analytics", assign: "analytics", distribution: "analytics", circles: "users" }
+  };
+  // One-tap shortcuts at the top of the sidebar for each role's most common task.
+  const QUICK = {
+    student: [["#student/ai", "Ask the AI Tutor", "ai"], ["#student/live", "Join a class", "live"]],
+    parent: [["#parent/progress", "Academic progress", "progress"], ["#parent/live", "Watch live", "live"]],
+    tutor: [["#tutor/studio/new", "Create lesson", "plus"], ["#tutor/live", "Start a class", "live"]],
+    admin: [["#admin/assign", "Assign curriculum", "assign"], ["#admin/approvals", "Review tutors", "approvals"]],
+    super_admin: [["#super_admin/billing", "Edit plans", "billing"], ["#super_admin/security", "Security", "security"]]
+  };
+
 
   const state = { me: null, profile: null, roles: [], role: null, section: "home", pendingApp: null, family: [], childId: SSC.store("child") || null };
 
@@ -86,10 +146,25 @@
     }
     // Admins see only the tools in their assigned scopes (when scopes are switched on).
     if (role === "admin" && state.sec && state.sec.scopes_enforced) {
-      const need = { users: "users", approvals: "users", support: "support", billing: "support", ai: "reports", reports: "reports", operations: "reports", security: "security", audit: "security" };
+      const need = { users: "users", approvals: "users", support: "support", billing: "support", ai: "reports", reports: "reports", operations: "reports", security: "security", audit: "security",
+        curriculum: "curriculum", assign: "curriculum", distribution: "curriculum", circles: "families" };
       return MENUS.admin.filter(function (m) { return !need[m[0]] || (state.sec.admin_scopes || []).indexOf(need[m[0]]) >= 0; });
     }
     return MENUS[role];
+  }
+  // Which NAV set applies (students have age-based variants).
+  function navVariant(role) {
+    if (role === "student" && isMinor()) {
+      if (!parentsOf().length || needsConsent()) return "student_locked";
+      return levelFor(state.profile) === "elementary" ? "student_kid" : "student_minor";
+    }
+    return role;
+  }
+  function navFor(role) {
+    const allowed = {}; (menuFor(role) || []).forEach(function (m) { allowed[m[0]] = true; });
+    return (NAV[navVariant(role)] || []).map(function (g) {
+      return { id: g[0], label: g[1], items: g[2].filter(function (it) { return it[0].charAt(0) === "@" || allowed[it[0].split("/")[0]]; }) };
+    }).filter(function (g) { return g.items.length; });
   }
   function toast(msg) { SSC.toast(msg); }
   // Privileged actions may ask for a fresh passkey check (error hint "stepup"): confirm, then try once more.
@@ -280,6 +355,7 @@
     state.family = (has("parent") || has("student")) ? await DB.rpc("my_family", {}).catch(function () { return []; }) : [];
     state.privacy = (has("parent") || has("student")) ? await DB.rpc("family_privacy", {}).catch(function () { return []; }) : [];
     state.sec = await DB.rpc("my_security_state", {}).catch(function () { return {}; }) || {};
+    state.navRaw = await DB.rpc("nav_badges", {}).catch(function () { return {}; }) || {};
     await loadSettings();
     const name = state.profile.full_name || state.me.email;
     $("user-chip").innerHTML = '<span class="avatar" aria-hidden="true">' + esc(initials(name)) + '</span><span class="u-text">' + esc(name) + "</span>";
@@ -318,72 +394,141 @@
       const role = state.available.find(function (r) { return r === want; }) || state.available[0];
       state.role = role;
       const menu = menuFor(role);
-      const hidden = { tutor: ["quizedit", "quizresults", "asgedit"], student: ["takequiz"] }[role] || [];
+      const hidden = { tutor: ["quizedit", "quizresults", "asgedit"], student: ["takequiz"] }[role] || [];  // opened from inside other pages
       section = ["support"].concat(hidden, menu.map(function (m) { return m[0]; })).find(function (k) { return k === wantSection; }) || "home";
     }
     state.section = section;
     $("role-switch").value = state.role;
+    rememberVisit();
     renderNav();
     $("app-side").classList.remove("open");
     $("menu-btn").setAttribute("aria-expanded", "false");
     render();
   }
-  // Simple line icons for the menu (24×24, drawn with the text colour).
+  // Lucide icons (lucide-static 1.96.0, ISC licence), drawn with the text colour.
   const ICONS = {
-    home: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
-    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.6 3.1 2.3 3.5 5.2"/>',
-    admins: '<path d="M12 3 20 6v6c0 4.5-3.4 7.9-8 9-4.6-1.1-8-4.5-8-9V6z"/><circle cx="12" cy="10" r="2.5"/><path d="M8 16.5c.9-1.6 2.3-2.5 4-2.5s3.1.9 4 2.5"/>',
-    approvals: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/>',
-    support: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="m5.6 5.6 3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/>',
-    reports: '<path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/>',
-    operations: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
-    subscriptions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
-    billing: '<path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"/>',
-    security: '<path d="M12 3 20 6v6c0 4.5-3.4 7.9-8 9-4.6-1.1-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/>',
-    settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M2.5 12h3M18.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/>',
-    audit: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
-    children: '<circle cx="8" cy="9" r="2.5"/><circle cx="16" cy="9" r="2.5"/><path d="M3.5 19c.6-2.8 2.3-4.5 4.5-4.5s3.9 1.7 4.5 4.5M11.5 19c.6-2.8 2.3-4.5 4.5-4.5s3.9 1.7 4.5 4.5"/>',
-    family: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M12 17.5s-3-1.8-3-3.6a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 1.8-3 3.6-3 3.6z"/>',
-    circles: '<circle cx="12" cy="7.5" r="3.5"/><circle cx="7" cy="16" r="3.5"/><circle cx="17" cy="16" r="3.5"/>',
-    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-    messages: '<path d="M4 5h16v11H9l-5 4z"/>',
-    assignments: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
-    studio: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4M3 3h7M3 7h4"/>',
-    learn: '<path d="M3 8 12 4l9 4-9 4z"/><path d="M7 10v5c1.5 1.5 3 2 5 2s3.5-.5 5-2v-5M21 8v6"/>',
-    quizzes: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',
-    lessons: '<path d="M4 5.5C6 4.5 9 4.3 12 6c3-1.7 6-1.5 8-.5V19c-2-1-5-1.2-8 .5-3-1.7-6-1.5-8-.5z"/><path d="M12 6v13.5"/>',
-    homework: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 17v-6M9.5 13.5 12 11l2.5 2.5"/>',
-    host: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
-    meetings: '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
-    recordings: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>',
-    announcements: '<path d="M4 10v4h3l7 4V6L7 10z"/><path d="M18 9a4 4 0 0 1 0 6"/>',
-    ai: '<path d="M12 3c.6 3.9 2.1 5.4 6 6-3.9.6-5.4 2.1-6 6-.6-3.9-2.1-5.4-6-6 3.9-.6 5.4-2.1 6-6z"/><path d="M18.5 15c.3 1.8 1 2.5 2.5 2.8-1.5.3-2.2 1-2.5 2.7-.3-1.7-1-2.4-2.5-2.7 1.5-.3 2.2-1 2.5-2.8z"/>',
-    find: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
-    gradebook: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/>',
-    grades: '<circle cx="12" cy="9" r="6"/><path d="m8.5 13.5-1.5 7.5 5-3 5 3-1.5-7.5"/>',
-    bank: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
-    progress: '<path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-    payments: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
-    profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/>',
-    requests: '<path d="M3 13h5l1.5 3h5l1.5-3h5"/><path d="M5 13 7.5 5h9L19 13v6H5z"/>',
-    apply: '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 11v6M9 14h6"/>',
-    notifications: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
-    account: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.2-6 8-6s7 2 8 6"/>',
-    devices: '<rect x="3" y="4" width="14" height="10" rx="1.5"/><path d="M7 18h6M10 14v4"/><rect x="17" y="9" width="4" height="11" rx="1"/>',
-    site: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/>',
-    theme: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
-    signout: '<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>'
+    home: "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/>",
+    lessons: "<path d=\"M12 5v16\"/><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"/>",
+    assignments: "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>",
+    quizzes: "<path d=\"M13 5h8\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/>",
+    ai: "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\"/><path d=\"M20 2v4\"/><path d=\"M22 4h-4\"/><circle cx=\"4\" cy=\"20\" r=\"2\"/>",
+    circles: "<path d=\"M18 21a8 8 0 0 0-16 0\"/><circle cx=\"10\" cy=\"8\" r=\"5\"/><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"/>",
+    live: "<path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"/><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"/>",
+    messages: "<path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/>",
+    grades: "<path d=\"m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526\"/><circle cx=\"12\" cy=\"8\" r=\"6\"/>",
+    progress: "<path d=\"M16 7h6v6\"/><path d=\"m22 7-8.5 8.5-5-5L2 17\"/>",
+    calendar: "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>",
+    children: "<path d=\"M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5\"/><path d=\"M15 12h.01\"/><path d=\"M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1\"/><path d=\"M9 12h.01\"/>",
+    tutors: "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\"/><path d=\"M22 10v6\"/><path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\"/>",
+    notifications: "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>",
+    payments: "<rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"2\"/><line x1=\"2\" x2=\"22\" y1=\"10\" y2=\"10\"/><path d=\"M6 14h2\"/>",
+    controls: "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>",
+    studio: "<path d=\"M13 7 8.7 2.7a2.41 2.41 0 0 0-3.4 0L2.7 5.3a2.41 2.41 0 0 0 0 3.4L7 13\"/><path d=\"m8 6 2-2\"/><path d=\"m18 16 2-2\"/><path d=\"m17 11 4.3 4.3c.94.94.94 2.46 0 3.4l-2.6 2.6c-.94.94-2.46.94-3.4 0L11 17\"/><path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>",
+    library: "<path d=\"m16 6 4 14\"/><path d=\"M12 6v14\"/><path d=\"M8 8v12\"/><path d=\"M4 4v16\"/>",
+    students: "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>",
+    gradebook: "<path d=\"M3 9h18\"/><path d=\"M9 3v18\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/>",
+    curriculum: "<rect width=\"8\" height=\"18\" x=\"3\" y=\"3\" rx=\"1\"/><path d=\"M7 3v18\"/><path d=\"M20.4 18.9c.2.5-.1 1.1-.6 1.3l-1.9.7c-.5.2-1.1-.1-1.3-.6L11.1 5.1c-.2-.5.1-1.1.6-1.3l1.9-.7c.5-.2 1.1.1 1.3.6Z\"/>",
+    assign: "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\"/><path d=\"M20.7 3.3 9.34 14.66\"/>",
+    approvals: "<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76\"/><path d=\"m16 9-5.5 5.5L8 12\"/>",
+    users: "<path d=\"M10 15H6a4 4 0 0 0-4 4v2\"/><path d=\"m14.305 16.53.923-.382\"/><path d=\"m15.228 13.852-.923-.383\"/><path d=\"m16.852 12.228-.383-.923\"/><path d=\"m16.852 17.772-.383.924\"/><path d=\"m19.148 12.228.383-.923\"/><path d=\"m19.53 18.696-.382-.924\"/><path d=\"m20.772 13.852.924-.383\"/><path d=\"m20.772 16.148.924.383\"/><circle cx=\"18\" cy=\"15\" r=\"3\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>",
+    distribution: "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>",
+    support: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.93 4.93 4.24 4.24\"/><path d=\"m14.83 9.17 4.24-4.24\"/><path d=\"m14.83 14.83 4.24 4.24\"/><path d=\"m9.17 14.83-4.24 4.24\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/>",
+    admins: "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"M6.376 18.91a6 6 0 0 1 11.249.003\"/><circle cx=\"12\" cy=\"11\" r=\"4\"/>",
+    roles: "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>",
+    billing: "<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76\"/><path d=\"M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8\"/><path d=\"M12 18V6\"/>",
+    subscriptions: "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>",
+    analytics: "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"m19 9-5 5-4-4-3 3\"/>",
+    security: "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>",
+    audit: "<path d=\"M15 12h-5\"/><path d=\"M15 8h-5\"/><path d=\"M19 17V5a2 2 0 0 0-2-2H4\"/><path d=\"M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 1 0-4 0v2a1 1 0 0 0 1 1h3\"/>",
+    settings: "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
+    search: "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>",
+    chevron: "<path d=\"m6 9 6 6 6-6\"/>",
+    collapse: "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/><path d=\"m16 15-3-3 3-3\"/>",
+    expand: "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/><path d=\"m14 9 3 3-3 3\"/>",
+    recent: "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>",
+    menu: "<path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/>",
+    close: "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>",
+    plus: "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>",
+    help: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\"/><path d=\"M12 17h.01\"/>",
+    find: "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>",
+    requests: "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\"/><path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\"/>",
+    family: "<path d=\"M8.62 13.8A2.25 2.25 0 1 1 12 10.836a2.25 2.25 0 1 1 3.38 2.966l-2.626 2.856a.998.998 0 0 1-1.507 0z\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>",
+    apply: "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M9 15h6\"/><path d=\"M12 18v-6\"/>",
+    meetings: "<path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"/><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"/>",
+    host: "<path d=\"M2 3h20\"/><path d=\"M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3\"/><path d=\"m7 21 5-5 5 5\"/>",
+    recordings: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M6 12c0-1.7.7-3.2 1.8-4.2\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M18 12c0 1.7-.7 3.2-1.8 4.2\"/>",
+    announcements: "<path d=\"M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z\"/><path d=\"M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14\"/><path d=\"M8 6v8\"/>",
+    bank: "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5v14a9 3 0 0 0 18 0V5\"/><path d=\"M3 12a9 3 0 0 0 18 0\"/>",
+    profile: "<circle cx=\"12\" cy=\"8\" r=\"5\"/><path d=\"M20 21a8 8 0 0 0-16 0\"/>",
+    reports: "<path d=\"M5 21v-6\"/><path d=\"M12 21V3\"/><path d=\"M19 21V9\"/>",
+    operations: "<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>",
+    learn: "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/>",
+    homework: "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M12 12v6\"/><path d=\"m15 15-3-3-3 3\"/>",
+    account: "<circle cx=\"12\" cy=\"8\" r=\"5\"/><path d=\"M20 21a8 8 0 0 0-16 0\"/>",
+    devices: "<path d=\"M10 14v4\"/><path d=\"M18 5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7\"/><path d=\"M7 18h4\"/><rect x=\"15\" y=\"9\" width=\"7\" height=\"12\" rx=\"2\"/>",
+    site: "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>",
+    theme: "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>",
+    signout: "<path d=\"m16 17 5-5-5-5\"/><path d=\"M21 12H9\"/><path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/>",
+    zap: "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\"/>",
+    star: "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/>",
+    pin: "<path d=\"M12 17v5\"/><path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\"/>"
   };
-  function icon(k) { return '<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[k] || '<circle cx="12" cy="12" r="3"/>') + "</svg>"; }
+
+  function icon(k) { return '<svg class="ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[k] || '<circle cx="12" cy="12" r="3"/>') + "</svg>"; }
+  // ---------- Sidebar ----------
+  const navStore = function (k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem("ssc.nav." + k) || "null"); localStorage.setItem("ssc.nav." + k, JSON.stringify(v)); } catch (e) { return null; } };
+  function activeKey(r) { return (NAV_PARENT[r] && NAV_PARENT[r][state.section]) || state.section; }
+  function navHref(r, key) { return key.charAt(0) === "@" ? "#" + key.slice(1) : "#" + r + "/" + key; }
+  function isCurrent(r, key) {
+    if (key.charAt(0) === "@") return state.section === key.slice(1);
+    if (key.indexOf("/") > 0) return state.section === key.split("/")[0] && state.sub === key.split("/")[1];
+    if (key === "studio" && state.section === "studio" && state.sub === "library") return false;
+    return activeKey(r) === key;
+  }
+  // Sidebar counts come from nav_badges(); each count only shows on a page the person can open.
+  function navBadgesFor(r) {
+    const raw = state.navRaw || {}, out = {};
+    if (r === "admin" || r === "super_admin") { out.approvals = raw.approvals; out.support = raw.support; }
+    if (r === "tutor") { out.lessons = raw.curriculum; }
+    if (r === "student") { out.assignments = raw.due; }
+    if (r === "parent") { out.circles = raw.circle_approvals; }
+    return out;
+  }
   function renderNav() {
     const r = state.role;
     $("side-role").innerHTML = '<div class="role-name">' + esc(ROLE_INFO[r].label) + '</div><div class="role-sub">' + esc(ROLE_INFO[r].sub) + "</div>";
-    const link = function (href, key, label, cur) { return '<li><a href="' + href + '"' + (cur ? ' aria-current="page"' : "") + ">" + icon(key) + "<span>" + label + "</span></a></li>"; };
-    const cur = { quizedit: "quizzes", quizresults: "quizzes", takequiz: "quizzes", asgedit: "assignments" }[state.section] || state.section;
-    $("side-nav").innerHTML = menuFor(r).map(function (m) { return link("#" + r + "/" + m[0], m[0], esc(m[1]), cur === m[0]); }).join("") +
-      '<li class="sep" aria-hidden="true"></li>' +
-      (isStaff() && (r === "admin" || r === "super_admin") ? "" : link("#" + r + "/support", "support", "Help &amp; support", state.section === "support")) +
-      link("#notifications", "notifications", "Notifications", state.section === "notifications");
+    const groups = navFor(r), closed = navStore("closed") || {}, badges = navBadgesFor(r);
+    const labels = {}; (menuFor(r) || []).forEach(function (m) { labels[m[0]] = m[1]; });
+    const item = function (key, label, ico) {
+      const cur = isCurrent(r, key), b = badges[key];
+      return '<li><a href="' + navHref(r, key) + '" data-nav-key="' + esc(key) + '"' + (cur ? ' aria-current="page"' : "") + ' data-tip="' + esc(label) + '">' + icon(ico) +
+        '<span class="nav-label">' + esc(label) + "</span>" + (b ? '<span class="count" aria-label="' + esc(b + " new") + '">' + esc(b > 99 ? "99+" : b) + "</span>" : "") + "</a></li>";
+    };
+    let html = "";
+    // Quick actions
+    const quick = (QUICK[navVariant(r)] || QUICK[r] || []).filter(function (q) { const k = q[0].split("/")[1]; return labels[k]; });
+    if (quick.length && navVariant(r) !== "student_locked") {
+      html += '<li class="nav-quick"><span class="nav-quick-label" id="nq-l">Quick actions</span><div class="nav-quick-row" role="group" aria-labelledby="nq-l">' +
+        quick.map(function (q) { return '<a class="nav-chip" href="' + q[0] + '" data-tip="' + esc(q[1]) + '">' + icon(q[2]) + '<span class="nav-label">' + esc(q[1]) + "</span></a>"; }).join("") + "</div></li>";
+    }
+    groups.forEach(function (g) {
+      const hasCur = g.items.some(function (it) { return isCurrent(r, it[0]); });
+      const open = hasCur || !closed[r + ":" + g.id];
+      html += '<li class="nav-group' + (open ? " open" : "") + '" data-group="' + esc(g.id) + '"><div class="nav-group-h"><button type="button" class="nav-group-btn" aria-expanded="' + open + '" aria-controls="ng-' + esc(g.id) + '">' +
+        '<span class="nav-group-t">' + esc(g.label) + "</span>" + icon("chevron") + '</button></div><ul class="nav-items" id="ng-' + esc(g.id) + '"' + (open ? "" : " hidden") + ">" +
+        g.items.map(function (it) { return item(it[0], it[1], it[2]); }).join("") + "</ul></li>";
+    });
+    // Recently visited (this browser only), excluding pages already on screen in the menu above as current.
+    const recent = (navStore("recent:" + state.me.id + ":" + r) || []).filter(function (k) { return labels[k.split("/")[0]] && !isCurrent(r, k); }).slice(0, 3);
+    if (recent.length) {
+      const open = !closed[r + ":recent"];
+      html += '<li class="nav-group nav-recent' + (open ? " open" : "") + '" data-group="recent"><div class="nav-group-h"><button type="button" class="nav-group-btn" aria-expanded="' + open + '" aria-controls="ng-recent">' +
+        '<span class="nav-group-t">Recent</span>' + icon("chevron") + '</button></div><ul class="nav-items" id="ng-recent"' + (open ? "" : " hidden") + ">" +
+        recent.map(function (k) { return item(k, labels[k.split("/")[0]] || k, "recent"); }).join("") + "</ul></li>";
+    }
+    html += '<li class="sep" aria-hidden="true"></li>' +
+      (isStaff() && (r === "admin" || r === "super_admin") ? "" : item("support", "Help & support", "help"));
+    $("side-nav").innerHTML = html;
     // Accessibility contact in the footer: the support email from Platform settings, plus the in-app form.
     const sup = state.settings && state.settings.support_email;
     const supHref = "#" + r + "/support";
@@ -391,6 +536,22 @@
       '<a href="' + supHref + '">use Help &amp; support</a>';
     hooks.afterNav.forEach(function (h) { try { h(state); } catch (e) { console.warn(e); } });
   }
+  // Remember the last pages opened from the menu, for "Recent".
+  function rememberVisit() {
+    if (!state.me || ["home", "support", "account", "notifications"].indexOf(state.section) >= 0) return;
+    const key = state.section + (state.section === "studio" && state.sub === "library" ? "/library" : "");
+    const id = "recent:" + state.me.id + ":" + state.role;
+    const list = (navStore(id) || []).filter(function (k) { return k !== key; });
+    list.unshift(key); navStore(id, list.slice(0, 6));
+  }
+  $("side-nav").addEventListener("click", function (e) {
+    const b = e.target.closest(".nav-group-btn");
+    if (!b) return;
+    const li = b.closest(".nav-group"), open = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", String(open)); li.classList.toggle("open", open);
+    document.getElementById(b.getAttribute("aria-controls")).hidden = !open;
+    const closed = navStore("closed") || {}; closed[state.role + ":" + li.dataset.group] = !open; navStore("closed", closed);
+  });
   async function render() {
     if (state.cleanup) { const c = state.cleanup; state.cleanup = null; try { c(); } catch (e) {} }
     view.innerHTML = '<p class="app-loading">Loading…</p>';
@@ -3536,7 +3697,7 @@
   });
   window.SSCApp = {
     sections: sections, FORMS: FORMS, hooks: hooks, state: state, ROLE_INFO: ROLE_INFO, LEVELS: LEVELS,
-    menuFor: menuFor, icon: icon, initials: initials, has: has, isStaff: isStaff, isSuper: isSuper, canHost: canHost, isMinor: isMinor,
+    menuFor: menuFor, navFor: navFor, navVariant: navVariant, renderNav: function () { renderNav(); }, icon: icon, initials: initials, has: has, isStaff: isStaff, isSuper: isSuper, canHost: canHost, isMinor: isMinor,
     head: head, card: card, empty: empty, pill: pill, stat: stat, fmt: fmt, fmtDay: fmtDay, names: names, esc: esc,
     openModal: openModal, closeModal: closeModal, ask: ask, enhanceForms: enhanceForms, rerender: rerender, route: route, toast: toast, act: act,
     staffGuard: staffGuard, circles: circles, uuid: uuid, safeFileName: safeFileName, sectionLabel: sectionLabel,
