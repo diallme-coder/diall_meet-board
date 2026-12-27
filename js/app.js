@@ -139,7 +139,15 @@
   function privacyOf(id) { return (state.privacy || []).find(function (x) { return x.id === id; }) || {}; }
   // Under 13 (or no birth date) and no parent permission yet.
   function needsConsent() { const pv = privacyOf(state.me.id); return isMinor() && !!pv.needs_consent && !pv.consented; }
+  // Super Admin can hide menu items per role (students, tutors, parents). Hidden items leave the sidebar only.
+  function hiddenNav(role) { const h = (state.settings && state.settings.nav_hidden) || {}; return Array.isArray(h[role]) ? h[role] : []; }
   function menuFor(role) {
+    const list = menuForBase(role);
+    if (role !== "student" && role !== "tutor" && role !== "parent") return list;
+    const hid = hiddenNav(role);
+    return hid.length ? list.filter(function (m) { return hid.indexOf(m[0]) < 0; }) : list;
+  }
+  function menuForBase(role) {
     if (role === "student" && isMinor()) {
       if (!parentsOf().length || needsConsent()) return MENUS.student_locked;
       return MENUS[levelFor(state.profile) === "elementary" ? "student_kid" : "student_minor"];
@@ -2490,6 +2498,13 @@
           [["choice", "Let each person choose"], ["full", "Full sidebar"], ["rail", "Icon rail"], ["compact", "Compact dark"]].map(function (o) { return '<option value="' + o[0] + '"' + ((s.sidebar_style || "choice") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
         '<div class="field"><label for="st-theme">Colour theme</label><select class="input" id="st-theme" name="site_theme">' +
           [["choice", "Let each person choose"], ["light", "Light"], ["dark", "Dark"]].map(function (o) { return '<option value="' + o[0] + '"' + ((s.site_theme || "choice") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div></div>") +
+      card("Sidebar menus", '<p class="hint">Tick the pages each role sees in the sidebar. Unticked pages are hidden from the sidebar for everyone in that role.</p>' +
+        [["student", "Students"], ["tutor", "Tutors"], ["parent", "Parents"]].map(function (r) {
+          const hid = hiddenNav(r[0]);
+          return '<fieldset class="nav-set"><legend>' + r[1] + "</legend><div class=\"toggle-list\">" + (MENUS[r[0]] || []).map(function (m) {
+            return '<label class="check"><input type="checkbox" name="nav_' + r[0] + "_" + m[0] + '"' + (hid.indexOf(m[0]) < 0 ? " checked" : "") + "> " + esc(m[1]) + "</label>";
+          }).join("") + "</div></fieldset>";
+        }).join("")) +
       card("Features", '<div class="toggle-list">' +
         tog("tutor_applications_open", "New professional applications", "Let people apply to become professionals (tutors).") +
         tog("ai_tutor_enabled", "AI tutor", "Homework help with AI. Parents can still switch it off for their children.") +
@@ -2597,6 +2612,14 @@
       const wantSidebar = f.sidebar_style || "choice", wantTheme = f.site_theme || "choice";
       if (wantSidebar !== (state.settings.sidebar_style || "choice") || wantTheme !== (state.settings.site_theme || "choice")) {
         await DB.rpc("set_site_appearance", { _sidebar: wantSidebar, _theme: wantTheme });
+      }
+      const navHidden = {};
+      ["student", "tutor", "parent"].forEach(function (r) {
+        const off = (MENUS[r] || []).map(function (m) { return m[0]; }).filter(function (k) { return !f["nav_" + r + "_" + k]; });
+        if (off.length) navHidden[r] = off;
+      });
+      if (JSON.stringify(navHidden) !== JSON.stringify((state.settings && state.settings.nav_hidden) || {})) {
+        await DB.rpc("set_nav_hidden", { _hidden: navHidden });
       }
       await DB.rpc("update_platform_settings", { _s: {
         announcement: f.announcement || "", tutor_applications_open: box("tutor_applications_open"), ai_tutor_enabled: box("ai_tutor_enabled"),
