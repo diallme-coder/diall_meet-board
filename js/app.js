@@ -627,18 +627,48 @@
     if (isMinor() && (!parentsOf().length || needsConsent())) return hi + notices;
     const lvl = levelFor(state.profile);
     if (lvl === "elementary" && isMinor()) return kidHome(lessons, hw, n, notices);
-    return hi + notices +
-      '<div class="grid grid-3 mb-20">' +
-        stat(reqs.filter(function (r) { return r.status === "open"; }).length, "Open requests") +
-        stat(lessons.length, "Upcoming lessons") +
-        stat(hw.filter(function (h) { return !h.feedback; }).length, "Homework awaiting feedback") +
-      "</div>" +
-      card("Next lesson", next
-        ? '<div class="item"><div><div class="t">' + esc(next.title) + '</div><div class="s">with ' + esc(n[next.tutor_id] || "your tutor") + " · " + esc(fmt(next.starts_at)) + "</div></div>" + (next.meetings ? joinLink(next.meetings.code, "Join lesson") : "") + "</div>"
-        : empty(isMinor() ? "No lessons yet. Your parent can book tutoring for you." : "No lessons yet. Request tutoring to get started.")) +
-      (!isMinor() ? '<div class="mt-20">' + card(lvl === "college" ? "Your independent learning account" : "Your account", '<p>You manage your own learning: book professionals, join Study Circles, ask the AI tutor and pay invoices yourself. No parent controls apply.</p>' +
-        '<div class="row"><a class="btn btn-outline btn-sm" href="#student/find">Find a professional</a><a class="btn btn-outline btn-sm" href="#student/ai">AI tutor</a><a class="btn btn-outline btn-sm" href="#student/payments">Payments &amp; plan</a><a class="btn btn-outline btn-sm" href="#student/progress">My progress</a></div>') + "</div>" : "");
+    return hi + notices + bentoHome(lessons, hw, reqs, n);
   };
+  // Learner dashboard as a bento grid. Only real counts and lessons; no invented figures.
+  function bentoHome(lessons, hw, reqs, n) {
+    const next = lessons[0];
+    const waiting = hw.filter(function (h) { return !h.feedback; }).length;
+    const total = hw.length;
+    const done = total - waiting;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    const C = 2 * Math.PI * 42;
+    const openReq = reqs.filter(function (r) { return r.status === "open"; }).length;
+    const when = function (d) { return d ? fmt(d) : "Time to be confirmed"; };
+    const upcoming = lessons.slice(0, 5).map(function (l) {
+      return '<li class="bento-row"><span class="bento-dot" aria-hidden="true"></span><div class="bento-row-main"><strong>' + esc(l.title) + '</strong><span>with ' + esc(n[l.tutor_id] || "your tutor") + "</span></div>" +
+        '<time class="bento-row-time" datetime="' + esc(l.starts_at || "") + '">' + esc(when(l.starts_at)) + "</time></li>";
+    }).join("");
+    return '<div class="bento" role="region" aria-label="Your learning overview">' +
+      '<section class="bento-card bento-hero span-7" aria-labelledby="bn-next">' +
+        '<p class="bento-eyebrow">Next lesson</p>' +
+        (next
+          ? '<h2 id="bn-next" class="bento-title">' + esc(next.title) + '</h2><p class="bento-sub">with ' + esc(n[next.tutor_id] || "your tutor") + " · " + esc(fmt(next.starts_at)) + "</p>" +
+            '<div class="bento-actions">' + (next.meetings ? joinLink(next.meetings.code, "Join lesson") : '<span class="bento-muted">The join link appears here before the lesson.</span>') + "</div>"
+          : '<h2 id="bn-next" class="bento-title">No lessons booked</h2><p class="bento-sub">' + (isMinor() ? "Your parent can book tutoring for you." : "Request a professional to get started.") + "</p>" +
+            (isMinor() ? "" : '<div class="bento-actions"><a class="btn btn-primary" href="#student/find">Find a professional</a></div>')) +
+      "</section>" +
+      '<section class="bento-card span-5" aria-labelledby="bn-hw"><h2 id="bn-hw" class="bento-h">Homework feedback</h2>' +
+        '<div class="bento-ring-wrap"><svg class="bento-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle cx="50" cy="50" r="42" class="bento-ring-track"/>' +
+        '<circle cx="50" cy="50" r="42" class="bento-ring-fill" stroke-dasharray="' + (C * pct / 100).toFixed(1) + " " + C.toFixed(1) + '" transform="rotate(-90 50 50)"/></svg>' +
+        '<div class="bento-ring-label"><strong>' + esc(total ? pct + "%" : "—") + "</strong><span>" + esc(total ? done + " of " + total + " reviewed" : "No homework yet") + "</span></div></div>" +
+        '<p class="bento-muted">' + esc(waiting ? waiting + " waiting for your teacher's feedback." : total ? "Everything is reviewed." : "Homework you submit shows up here.") + "</p>" +
+        '<a class="btn btn-outline btn-sm" href="#student/homework">Open homework</a></section>' +
+      '<section class="bento-card span-5" aria-labelledby="bn-up"><div class="bento-head"><h2 id="bn-up" class="bento-h">Upcoming lessons</h2><a class="bento-link" href="#student/lessons">All lessons</a></div>' +
+        (upcoming ? '<ul class="bento-list">' + upcoming + "</ul>" : '<p class="bento-muted">Nothing scheduled yet.</p>') + "</section>" +
+      '<div class="bento-side span-3">' +
+        '<section class="bento-card bento-stat" aria-labelledby="bn-req"><h2 id="bn-req" class="bento-eyebrow">Open requests</h2><p class="bento-num">' + esc(openReq) + '</p><a class="bento-link" href="#student/requests">View requests</a></section>' +
+        '<section class="bento-card bento-stat" aria-labelledby="bn-lvl"><h2 id="bn-lvl" class="bento-eyebrow">Upcoming</h2><p class="bento-num">' + esc(lessons.length) + '</p><span class="bento-muted">scheduled lessons</span></section>' +
+      "</div>" +
+      '<section class="bento-card span-4" aria-labelledby="bn-ai"><h2 id="bn-ai" class="bento-h">Stuck on something?</h2><p class="bento-muted">Ask the AI tutor for a hint or an explanation.</p><a class="btn btn-outline btn-sm" href="#student/ai">Ask the AI tutor</a></section>' +
+      '<section class="bento-card span-4" aria-labelledby="bn-go"><h2 id="bn-go" class="bento-h">Quick actions</h2><div class="bento-chips">' +
+        '<a class="bento-chip" href="#student/find">Find a professional</a><a class="bento-chip" href="#student/progress">My progress</a><a class="bento-chip" href="#student/payments">Payments &amp; plan</a></div></section>' +
+    "</div>";
+  }
   // Elementary: big friendly tiles, short words.
   function kidHome(lessons, hw, n, notices) {
     const next = lessons[0];
