@@ -369,6 +369,8 @@
   }
   async function loadSettings() {
     try { state.settings = (await DB.select("platform_settings", "select=*"))[0] || {}; } catch (e) { state.settings = state.settings || {}; }
+    // Before migration 0025 the columns are missing: both values are undefined and nothing is forced.
+    if (window.SSCShell) window.SSCShell.applySite(state.settings.sidebar_style, state.settings.site_theme);
   }
   $("role-switch").addEventListener("change", function (e) { location.hash = "#" + e.target.value + "/home"; });
   $("sign-out").addEventListener("click", async function () {
@@ -2483,6 +2485,11 @@
     return head("Platform settings", "Changes apply to everyone right away and are written to the audit log.") +
       '<form data-form="settings" class="stack">' +
       card("Announcement", '<div class="field"><label for="st-ann">Banner shown at the top of every dashboard</label><input class="input" id="st-ann" name="announcement" maxlength="300" value="' + esc(s.announcement || "") + '" placeholder="e.g. Maintenance on Sunday 9–10 AM"><span class="hint">Leave empty for no banner.</span></div>') +
+      card("Appearance", '<p class="hint">Applies to everyone. "Let each person choose" keeps the current behaviour.</p><div class="form-grid">' +
+        '<div class="field"><label for="st-sidebar">Sidebar</label><select class="input" id="st-sidebar" name="sidebar_style">' +
+          [["choice", "Let each person choose"], ["full", "Full sidebar"], ["rail", "Icon rail"], ["compact", "Compact dark"]].map(function (o) { return '<option value="' + o[0] + '"' + ((s.sidebar_style || "choice") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field"><label for="st-theme">Colour theme</label><select class="input" id="st-theme" name="site_theme">' +
+          [["choice", "Let each person choose"], ["light", "Light"], ["dark", "Dark"]].map(function (o) { return '<option value="' + o[0] + '"' + ((s.site_theme || "choice") === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div></div>") +
       card("Features", '<div class="toggle-list">' +
         tog("tutor_applications_open", "New professional applications", "Let people apply to become professionals (tutors).") +
         tog("ai_tutor_enabled", "AI tutor", "Homework help with AI. Parents can still switch it off for their children.") +
@@ -2586,6 +2593,10 @@
         const pl = plans[plans.length - 1], inc = parseInt(f["plan_included_" + i], 10), mx = parseInt(f["plan_max_" + i], 10);
         const extra = Number(String(f["plan_extra_" + i] || "").replace(/[^0-9.]/g, ""));
         if (inc > 0) { pl.included_children = inc; pl.extra_child_cents = Math.round((extra || 0) * 100); if (mx > 0) pl.max_children = mx; }
+      }
+      const wantSidebar = f.sidebar_style || "choice", wantTheme = f.site_theme || "choice";
+      if (wantSidebar !== (state.settings.sidebar_style || "choice") || wantTheme !== (state.settings.site_theme || "choice")) {
+        await DB.rpc("set_site_appearance", { _sidebar: wantSidebar, _theme: wantTheme });
       }
       await DB.rpc("update_platform_settings", { _s: {
         announcement: f.announcement || "", tutor_applications_open: box("tutor_applications_open"), ai_tutor_enabled: box("ai_tutor_enabled"),

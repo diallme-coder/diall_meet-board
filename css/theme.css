@@ -452,3 +452,13 @@ html[data-theme="light"] .app-body .side-nav .sep { background: #26262a; }
 /* Step lists: inactive steps use the stronger text ink so they pass AA on the warm surfaces. */
 html[data-theme="light"] .stepper li { color: #52525b; }
 html[data-theme="light"] .stepper li.now { color: #18181b; }
+
+/* Site-wide appearance (Platform settings): a locked sidebar hides the collapse button; a locked theme hides the theme switch. */
+body.sidebar-locked #side-collapse { display: none; }
+body.theme-locked [data-theme-toggle] { display: none; }
+/* Compact dark sidebar: narrower and darker than the full sidebar, in either theme. */
+@media (min-width: 900px) {
+  body.sidebar-compact .app-body .app-shell { grid-template-columns: 208px minmax(0, 1fr); }
+  body.sidebar-compact .app-body .app-side { --side: #0b0c12; background: #0b0c12; color: #eef0f6; --fg: #eef0f6; --fg-2: #d7dbe6; --muted: #9aa1b5; --line: #1f2230; --surface-2: #161924; --nav-active: #8b7cf6; --nav-active-bg: rgba(139, 124, 246, .18); border-right-color: #1f2230; padding: 14px 10px 12px; }
+  body.sidebar-compact .app-body .side-nav a { padding: 7px 10px; font-size: .9rem; }
+}

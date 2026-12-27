@@ -25,9 +25,22 @@
     if (remember) SSC.store("sideRail", on ? "1" : "0");
   }
   function initialRail() { const s = SSC.store("sideRail"); return s === "1" || (s !== "0" && tablet.matches); }
+  // Site-wide appearance (set by a super admin in Platform settings). Null means the person chooses.
+  let siteSidebar = null;
+  function applySite(sidebar, theme) {
+    siteSidebar = sidebar && sidebar !== "choice" ? sidebar : null;
+    document.body.classList.toggle("sidebar-locked", !!siteSidebar);
+    document.body.classList.toggle("sidebar-compact", siteSidebar === "compact");
+    if (siteSidebar === "rail") setRail(true, false);
+    else if (siteSidebar) setRail(false, false);
+    const forced = theme === "light" || theme === "dark";
+    document.body.classList.toggle("theme-locked", forced);
+    if (forced) document.documentElement.setAttribute("data-theme", theme);
+  }
+  window.SSCShell = { applySite: applySite };
   toggle.addEventListener("click", function () { setRail(!document.body.classList.contains("side-rail"), true); });
   setRail(wide.matches && initialRail(), false);
-  tablet.addEventListener("change", function () { if (wide.matches) setRail(initialRail(), false); });
+  tablet.addEventListener("change", function () { if (wide.matches && !siteSidebar) setRail(initialRail(), false); });
   wide.addEventListener("change", function () { closeDrawer(false); setRail(wide.matches && initialRail(), false); });
   // In the rail, labels show as a tooltip on hover and keyboard focus; the link's name stays its label.
   const tip = document.createElement("div"); tip.className = "nav-tip"; tip.setAttribute("aria-hidden", "true"); tip.hidden = true; document.body.appendChild(tip);
@@ -356,5 +369,5 @@
     });
   });
 
-  window.SSCShell = { help: help, tour: tour, palette: openPalette, openAccountMenu: openMenu };
+  Object.assign(window.SSCShell, { help: help, tour: tour, palette: openPalette, openAccountMenu: openMenu });
 })();
