@@ -26,11 +26,11 @@
   // main ones; the rest are opened from inside related pages and from search. The server and the database
   // still check every request: hiding a link is never the protection.
   const MENUS = {
-    student: [["home", "Dashboard"], ["lessons", "My Lessons"], ["learn", "Lesson materials"], ["assignments", "Homework & Assignments"], ["homework", "Homework help"], ["quizzes", "Quizzes & Exams"], ["ai", "AI Tutor"],
+    student: [["home", "Dashboard"], ["lessons", "My Lessons"], ["learn", "Lesson materials"], ["assignments", "Homework & Assignments"], ["homework", "Homework help"], ["quizzes", "Quizzes & Exams"], ["ai", "AI Tutor"], ["memory", "SmartMemory"],
       ["circles", "My Study Circles"], ["live", "Live Classroom"], ["messages", "Messages"], ["grades", "Grades & Results"], ["progress", "Learning Progress"], ["calendar", "Calendar"],
       ["find", "Find a professional"], ["requests", "My tutoring requests"], ["meetings", "Invited meetings"], ["payments", "Payments"], ["family", "My parents"], ["apply", "Become a professional"]],
     // Students under 18: tutoring only inside parent-approved circles and lessons.
-    student_minor: [["home", "Dashboard"], ["lessons", "My Lessons"], ["learn", "Lesson materials"], ["assignments", "Homework & Assignments"], ["homework", "Homework help"], ["quizzes", "Quizzes & Exams"], ["ai", "AI Tutor"],
+    student_minor: [["home", "Dashboard"], ["lessons", "My Lessons"], ["learn", "Lesson materials"], ["assignments", "Homework & Assignments"], ["homework", "Homework help"], ["quizzes", "Quizzes & Exams"], ["ai", "AI Tutor"], ["memory", "SmartMemory"],
       ["circles", "My Study Circles"], ["live", "Live Classroom"], ["messages", "Messages"], ["grades", "Grades & Results"], ["progress", "Learning Progress"], ["calendar", "Calendar"], ["family", "My parents"]],
     student_locked: [["home", "Dashboard"], ["family", "My parents"]],
     // Elementary-school children: fewer, friendlier items.
@@ -39,7 +39,7 @@
     parent: [["home", "Dashboard"], ["children", "My Children"], ["circles", "Study Circles"], ["tutors", "Tutors"], ["live", "Live Sessions"], ["progress", "Academic Progress"], ["grades", "Homework & Grades"],
       ["learn", "Lesson materials"], ["calendar", "Calendar"], ["messages", "Messages"], ["payments", "Subscription & Billing"], ["controls", "Parental Controls"],
       ["find", "Find a professional"], ["requests", "Tutoring requests"], ["family", "Link a child"], ["meetings", "Invited meetings"]],
-    tutor: [["home", "Dashboard"], ["lessons", "My Lessons"], ["studio", "Teaching Studio"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["quizzes", "Quiz Builder"], ["bank", "Question bank"],
+    tutor: [["home", "Dashboard"], ["lessons", "My Lessons"], ["studio", "Teaching Studio"], ["assignments", "Assignments"], ["homework", "Students' homework"], ["quizzes", "Quiz Builder"], ["memory", "SmartMemory"], ["bank", "Question bank"],
       ["circles", "My Study Circles"], ["live", "Live Classroom"], ["host", "Meetings & presentations"], ["recordings", "Recordings"], ["students", "Students"], ["calendar", "Calendar"],
       ["gradebook", "Gradebook"], ["progress", "Student Progress"], ["messages", "Messages"],
       ["requests", "Tutoring requests"], ["announcements", "Announcements"], ["payments", "Invoices & payments"], ["meetings", "Invited meetings"], ["profile", "Public profile"]],
@@ -55,7 +55,7 @@
   };
   // The sidebar: groups of the main pages, per role. [key, label, icon]; items the role can't open are dropped.
   const NAV = {
-    student: [["learning", "Learning", [["home", "Dashboard", "home"], ["lessons", "My Lessons", "lessons"], ["assignments", "Homework & Assignments", "assignments"], ["quizzes", "Quizzes & Exams", "quizzes"], ["ai", "AI Tutor", "ai"]]],
+    student: [["learning", "Learning", [["home", "Dashboard", "home"], ["lessons", "My Lessons", "lessons"], ["assignments", "Homework & Assignments", "assignments"], ["quizzes", "Quizzes & Exams", "quizzes"], ["ai", "AI Tutor", "ai"], ["memory", "SmartMemory", "memory"]]],
       ["collab", "Collaboration", [["circles", "My Study Circles", "circles"], ["live", "Live Classroom", "live"], ["messages", "Messages", "messages"]]],
       ["myprogress", "My progress", [["grades", "Grades & Results", "grades"], ["progress", "Learning Progress", "progress"], ["calendar", "Calendar", "calendar"]]]],
     student_kid: [["learning", "Learning", [["home", "My day", "home"], ["lessons", "My lessons", "lessons"], ["assignments", "My work", "assignments"], ["quizzes", "My quizzes", "quizzes"], ["ai", "Homework helper", "ai"]]],
@@ -66,7 +66,7 @@
       ["monitoring", "Learning monitoring", [["live", "Live Sessions", "live"], ["progress", "Academic Progress", "progress"], ["grades", "Homework & Grades", "grades"], ["calendar", "Calendar", "calendar"]]],
       ["communication", "Communication", [["messages", "Messages", "messages"], ["@notifications", "Notifications", "notifications"]]],
       ["account", "Account", [["payments", "Subscription & Billing", "payments"], ["controls", "Parental Controls", "controls"]]]],
-    tutor: [["teaching", "Teaching", [["home", "Dashboard", "home"], ["lessons", "My Lessons", "lessons"], ["studio", "Teaching Studio", "studio"], ["assignments", "Assignments", "assignments"], ["quizzes", "Quiz Builder", "quizzes"], ["studio/library", "Resource Library", "library"]]],
+    tutor: [["teaching", "Teaching", [["home", "Dashboard", "home"], ["lessons", "My Lessons", "lessons"], ["studio", "Teaching Studio", "studio"], ["assignments", "Assignments", "assignments"], ["quizzes", "Quiz Builder", "quizzes"], ["memory", "SmartMemory", "memory"], ["studio/library", "Resource Library", "library"]]],
       ["classroom", "Classroom", [["circles", "My Study Circles", "circles"], ["live", "Live Classroom", "live"], ["students", "Students", "students"], ["calendar", "Calendar", "calendar"]]],
       ["performance", "Performance", [["gradebook", "Gradebook", "gradebook"], ["progress", "Student Progress", "progress"], ["messages", "Messages", "messages"]]]],
     admin: [["management", "Management", [["home", "Dashboard", "home"], ["curriculum", "Curriculum Library", "curriculum"], ["assign", "Assign to Tutors", "assign"], ["approvals", "Tutor Approvals", "approvals"]]],
@@ -3405,6 +3405,62 @@
     location.hash = "#student/takequiz";
     if (state.section === "takequiz") rerender();
   }
+  /* SmartMemory (flashcards with spaced review). Scheduling runs in the database; the page only shows cards and sends the answer. */
+  const SM_LEVELS = [["kindergarten", "Kindergarten"], ["elementary", "Elementary"], ["middle", "Middle school"], ["high", "High school"], ["college", "College"], ["adult", "Adult education"]];
+  const SM_RATINGS = [["again", "Again"], ["hard", "Hard"], ["good", "Good"], ["easy", "Easy"]];
+  function smStat(label, value) { return '<div class="sm-stat"><strong>' + esc(String(value == null ? 0 : value)) + "</strong><span>" + esc(label) + "</span></div>"; }
+  function smStudentHtml(dash, queue, shown) {
+    const stats = '<div class="sm-stats">' + smStat("Due today", dash.due_today) + smStat("New", dash.new_cards) + smStat("Mastered", dash.mastered) + smStat("Needs practice", dash.needs_practice) + smStat("Day streak", dash.streak_days) + "</div>";
+    if (!queue.length) {
+      return head("SmartMemory", "Flashcards that come back at the right time.") + stats +
+        card("All caught up", '<p class="hint">No cards are due right now. Come back tomorrow, or ask your tutor for new cards.</p>');
+    }
+    const c = queue[0];
+    const body = '<div class="sm-card sm-kind-' + esc(c.kind) + '"><div class="sm-face">' + esc(c.front) + "</div>" +
+      (c.hint && !shown ? '<p class="hint sm-hint">Hint: ' + esc(c.hint) + "</p>" : "") +
+      (shown ? '<div class="sm-back" role="region" aria-label="Answer">' + esc(c.back) + "</div>" : "") + "</div>";
+    const actions = !shown
+      ? '<div class="row mt-20"><button class="btn btn-primary btn-lg" type="button" data-action="sm-show">Show answer</button></div>'
+      : '<p class="hint mt-20">How well did you remember it?</p><div class="sm-rate">' + SM_RATINGS.map(function (r) {
+          return '<button class="btn sm-rate-' + r[0] + '" type="button" data-action="sm-rate" data-id="' + esc(c.card_id) + '" data-rating="' + r[0] + '">' + r[1] + "</button>";
+        }).join("") + "</div>";
+    return head("SmartMemory", queue.length + " card" + (queue.length === 1 ? "" : "s") + " to review") + stats +
+      card("Review", '<p class="hint">' + esc(c.subject) + " · card " + (c.is_new ? "new" : "due") + "</p>" + body + actions);
+  }
+  sections["student.memory"] = async function () {
+    const [dash, due] = await Promise.all([DB.rpc("sm_dashboard", {}), DB.rpc("sm_due_cards", { _limit: 30 })]);
+    return smStudentHtml(dash || {}, due || [], !!state.smShown);
+  };
+  function smFormHtml(circle) {
+    return '<h3>New flashcard</h3><p class="hint">Saved as a draft. Approve it before students see it.</p>' +
+      '<label>Subject<input id="sm-subject" maxlength="80" value="' + esc(circle.subject || "") + '"></label>' +
+      '<label>Level<select id="sm-level">' + SM_LEVELS.map(function (l) { return '<option value="' + l[0] + '">' + l[1] + "</option>"; }).join("") + "</select></label>" +
+      '<label>Type<select id="sm-kind"><option value="qa">Question and answer</option><option value="vocabulary">Vocabulary</option><option value="formula">Formula</option><option value="fill_blank">Fill in the blank</option></select></label>' +
+      '<label>Front (question or term)<textarea id="sm-front" maxlength="500" rows="3"></textarea></label>' +
+      '<label>Back (answer)<textarea id="sm-back" maxlength="800" rows="3"></textarea></label>' +
+      '<label>Hint (optional)<input id="sm-hint" maxlength="200"></label>' +
+      '<label>Language<input id="sm-lang" maxlength="8" value="en"></label>' +
+      '<div class="row mt-20"><button class="btn btn-primary" type="button" data-action="sm-save">Save draft</button></div>';
+  }
+  sections["tutor.memory"] = async function () {
+    const circles = await DB.select("study_circles", "select=id,name,subject&tutor_id=eq." + state.me.id + "&order=name.asc");
+    if (!circles.length) return head("SmartMemory", "Flashcards for your Study Circles.") + card("No Study Circles", '<p class="hint">Create a Study Circle first, then add flashcards for it.</p>');
+    if (!state.smCircle || !circles.some(function (c) { return c.id === state.smCircle; })) state.smCircle = circles[0].id;
+    const cur = circles.find(function (c) { return c.id === state.smCircle; });
+    const cards = await DB.rpc("sm_tutor_cards", { _circle: state.smCircle }) || [];
+    const picker = '<div class="row" role="group" aria-label="Study Circle">' + circles.map(function (c) {
+      return '<button class="btn btn-sm ' + (c.id === state.smCircle ? "btn-primary" : "btn-outline") + '" type="button" data-action="sm-circle" data-id="' + esc(c.id) + '" aria-pressed="' + (c.id === state.smCircle) + '">' + esc(c.name) + "</button>";
+    }).join("") + "</div>";
+    const rows = cards.length ? cards.map(function (c) {
+      const act = c.status === "draft"
+        ? '<button class="btn btn-sm btn-primary" type="button" data-action="sm-status" data-id="' + esc(c.id) + '" data-status="approved">Approve</button>'
+        : c.status === "approved" ? '<button class="btn btn-sm btn-outline" type="button" data-action="sm-status" data-id="' + esc(c.id) + '" data-status="archived">Archive</button>' : "";
+      return '<li class="sm-row"><div><strong>' + esc(c.front) + "</strong><div class=\"hint\">" + esc(c.subject) + " · " + esc(c.level) + " · " + esc(c.kind) + " · " + esc(c.status) + "</div></div>" + act + "</li>";
+    }).join("") : '<p class="hint">No flashcards yet.</p>';
+    return head("SmartMemory", "Write flashcards. Students only see cards you approve.") +
+      card("Flashcards for " + esc(cur.name), picker + '<div class="row mt-20"><button class="btn btn-primary" type="button" data-action="sm-new">New flashcard</button></div>' + '<ul class="sm-list">' + rows + "</ul>");
+  };
+
   sections["student.takequiz"] = async function () {
     if (state.lastResult) {
       const r = state.lastResult;
@@ -3415,15 +3471,19 @@
     if (!t) { location.hash = "#student/quizzes"; return ""; }
     const kid = levelFor(state.profile) === "elementary";
     setTimeout(startQuizTimers, 0);
-    return '<div class="take' + (kid ? " take-kid" : "") + '">' +
-      '<div class="take-bar"><div><strong>' + esc(t.title) + '</strong><span class="hint"> · attempt ' + t.attempt_no + " of " + t.max_attempts + '</span></div>' +
-        '<div class="take-meta"><span id="take-progress">' + answeredCount() + " of " + t.questions.length + " answered</span>" + (t.expires_at ? '<span class="timer" id="take-timer" role="timer" aria-live="off">--:--</span>' : "") + '<span class="hint" id="take-saved" role="status"></span></div></div>' +
+    const total = t.questions.length || 1, done = answeredCount();
+    return '<div class="take qz-look' + (kid ? " take-kid" : "") + '">' +
+      '<div class="qz-top"><a class="qz-back" href="#student/quizzes" aria-label="Back to quizzes"><span aria-hidden="true">&#8249;</span></a>' +
+        '<div class="qz-top-title">' + esc(t.title) + '</div><span class="hint" id="take-saved" role="status"></span></div>' +
+      '<div class="qz-prog"><div><div class="qz-prog-t"><strong id="take-progress">' + done + " of " + total + ' answered</strong></div><div class="hint">Attempt ' + t.attempt_no + " of " + t.max_attempts + '</div></div>' +
+        '<div class="qz-ring" id="take-ring" style="--p:' + Math.round(100 * done / total) + '" aria-hidden="true"><span>' + Math.round(100 * done / total) + '%</span></div></div>' +
+      (t.expires_at ? '<div class="qz-time"><span>Time</span><div class="qz-track"><i id="take-fill"></i></div><span class="timer" id="take-timer" role="timer" aria-live="off">--:--</span></div>' : "") +
       (t.instructions ? '<p class="take-ins">' + esc(t.instructions) + "</p>" : "") +
       (t.has_ai ? '<p class="hint">Some questions were drafted with AI and checked by your professional.</p>' : "") +
       '<ol class="take-list">' + t.questions.map(function (x, i) {
         return '<li class="take-q"><fieldset><legend class="take-prompt">' + esc(x.prompt) + ' <span class="hint">· ' + Number(x.points) + " pt" + (Number(x.points) === 1 ? "" : "s") + "</span></legend>" +
           x.options.map(function (o, k) {
-            return '<label class="take-opt choice"><input type="radio" name="tq-' + i + '" value="' + k + '" data-answer="' + esc(x.id) + '"' + (state.attemptAnswers[x.id] === k ? " checked" : "") + "><span>" + esc(o) + "</span></label>";
+            return '<label class="take-opt choice"><input type="radio" name="tq-' + i + '" value="' + k + '" data-answer="' + esc(x.id) + '"' + (state.attemptAnswers[x.id] === k ? " checked" : "") + '><span class="take-letter" aria-hidden="true">' + String.fromCharCode(65 + k) + '</span><span>' + esc(o) + '</span><span class="take-radio" aria-hidden="true"></span></label>';
           }).join("") + "</fieldset></li>";
       }).join("") + "</ol>" +
       '<div class="row take-submit"><button class="btn btn-primary btn-lg" type="button" data-action="quiz-submit">Submit answers</button><span class="hint">You can\'t change answers after submitting.</span></div></div>';
@@ -3441,6 +3501,7 @@
       const el = e.target.closest("[data-answer]"); if (!el) return;
       state.attemptAnswers[el.dataset.answer] = Number(el.value); dirty = true;
       const p = $("take-progress"); if (p) p.textContent = answeredCount() + " of " + t.questions.length + " answered";
+      const rg = $("take-ring"); if (rg) { const pc = Math.round(100 * answeredCount() / (t.questions.length || 1)); rg.style.setProperty("--p", pc); rg.firstElementChild.textContent = pc + "%"; }
       const s = $("take-saved"); if (s) s.textContent = "Saving…";
     };
     view.addEventListener("change", onPick);
@@ -3448,8 +3509,10 @@
     let tick = null;
     if (t.expires_at) {
       const end = new Date(t.expires_at).getTime();
+      const total0 = Math.max(1, Math.round((end - Date.now()) / 1000));
       const draw = function () {
         const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+        const fill = $("take-fill"); if (fill) fill.style.width = Math.max(0, Math.min(100, 100 * left / total0)) + "%";
         const el = $("take-timer");
         if (el) { el.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"); el.classList.toggle("low", left <= 60); el.setAttribute("aria-label", Math.ceil(left / 60) + " minutes left"); }
         if (left === 60) toast("1 minute left");
@@ -3617,6 +3680,24 @@
           .concat(rows.map(function (r) { return [r.student, r.title, r.subject, r.best_percent, r.passed ? "yes" : "no", r.attempts, new Date(r.submitted_at).toLocaleString()]; })));
         break;
       }
+      case "sm-show": state.smShown = true; rerender(); break;
+      case "sm-rate": {
+        const ok = await act(function () { return DB.rpc("sm_rate_card", { _card: d.id, _rating: d.rating }); }, "Saved");
+        state.smShown = false;
+        if (ok) rerender();
+        break;
+      }
+      case "sm-circle": state.smCircle = d.id; rerender(); break;
+      case "sm-new": openModal(smFormHtml({ subject: "" })); break;
+      case "sm-save": {
+        const ok = await act(function () {
+          return DB.rpc("sm_create_card", { _circle: state.smCircle, _subject: $("sm-subject").value, _level: $("sm-level").value, _kind: $("sm-kind").value,
+            _front: $("sm-front").value, _back: $("sm-back").value, _hint: $("sm-hint").value, _lang: $("sm-lang").value || "en" });
+        }, "Saved as a draft");
+        if (ok) { closeModal(); rerender(); }
+        break;
+      }
+      case "sm-status": if (await act(function () { return DB.rpc("sm_set_card_status", { _card: d.id, _status: d.status }); }, d.status === "approved" ? "Approved" : "Archived")) rerender(); break;
       case "bank-new": openModal(bankForm()); break;
       case "bank-delete": if (await ask("Delete this question from your bank?") && await act(function () { return DB.remove("question_bank", "id=eq." + q(d.id)); }, "Deleted")) rerender(); break;
       case "bank-use": {

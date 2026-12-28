@@ -1,0 +1,19 @@
+/* SmartMemory: flashcards, review stats, and tutor card list. Uses the existing theme tokens. */
+.sm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.sm-stat { border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); padding: 12px; display: grid; gap: 2px; }
+.sm-stat strong { font-size: 22px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.sm-stat span { font-size: 12px; color: var(--text-secondary); }
+.sm-card { border-radius: 18px; padding: 28px 18px; background: linear-gradient(135deg, #e6f1fb 0%, #fbeaf0 50%, #faeeda 100%); text-align: center; }
+.sm-face { font-size: clamp(20px, 4vw, 28px); font-weight: 500; line-height: 1.35; color: var(--text-primary); overflow-wrap: anywhere; }
+.sm-back { margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--border-strong); font-size: 18px; line-height: 1.4; color: var(--text-primary); overflow-wrap: anywhere; }
+.sm-hint { margin: 10px 0 0; }
+.sm-rate { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.sm-rate .btn { min-height: 48px; }
+.sm-rate-again { background: #fcebeb; color: #791f1f; border: 1px solid #f7c1c1; }
+.sm-rate-hard { background: #faeeda; color: #633806; border: 1px solid #fac775; }
+.sm-rate-good { background: #e1f5ee; color: #085041; border: 1px solid #9fe1cb; }
+.sm-rate-easy { background: #e6f1fb; color: #0c447c; border: 1px solid #b5d4f4; }
+.sm-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
+.sm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface-2); }
+@media (max-width: 480px) { .sm-rate { grid-template-columns: repeat(2, 1fr); } }
+.sm-row .btn { white-space: nowrap; }
